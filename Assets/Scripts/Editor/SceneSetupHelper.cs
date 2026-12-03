@@ -326,6 +326,87 @@ namespace BlockMergePuzzle.Editor
             }
         }
 
+        public static void EnsureBoosterCountBadgeAssets()
+        {
+            EnsureHomeLevelFontAsset();
+
+            const string boosterUiDir = "Assets/Resources/Sprites/BoosterUI";
+            if (!System.IO.Directory.Exists(boosterUiDir))
+            {
+                System.IO.Directory.CreateDirectory(boosterUiDir);
+            }
+
+            ExportProceduralLoseSprite(
+                boosterUiDir + "/booster_count_badge.png",
+                BlockMergePuzzle.Utils.SpriteGenerator.GetBoosterCountBadgeSprite(),
+                Vector4.zero);
+            ExportProceduralLoseSprite(
+                boosterUiDir + "/booster_count_badge_empty.png",
+                BlockMergePuzzle.Utils.SpriteGenerator.GetBoosterCountBadgeEmptySprite(),
+                Vector4.zero);
+
+            AssetDatabase.Refresh();
+        }
+
+        [MenuItem("Tools/Block Merge Puzzle/Update Booster Count Badges (All Levels + MainScene)")]
+        public static void UpdateBoosterCountBadgesAllScenes()
+        {
+            EnsureBoosterCountBadgeAssets();
+
+            var startScene = EditorSceneManager.GetActiveScene();
+            string originalScenePath = startScene.path;
+            if (startScene.isDirty)
+            {
+                EditorSceneManager.SaveScene(startScene);
+            }
+
+            var scenePaths = new System.Collections.Generic.List<string>();
+            const string mainScenePath = "Assets/Scenes/MainScene.unity";
+            if (System.IO.File.Exists(mainScenePath))
+            {
+                scenePaths.Add(mainScenePath);
+            }
+
+            if (System.IO.Directory.Exists("Assets/Scenes"))
+            {
+                string[] levelFiles = System.IO.Directory.GetFiles("Assets/Scenes", "Level*.unity", System.IO.SearchOption.TopDirectoryOnly);
+                System.Array.Sort(levelFiles, System.StringComparer.OrdinalIgnoreCase);
+                foreach (string lf in levelFiles)
+                {
+                    scenePaths.Add(lf.Replace("\\", "/"));
+                }
+            }
+
+            int updatedCount = 0;
+            foreach (string path in scenePaths)
+            {
+                var opened = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                GameUI ui = FindObj<GameUI>();
+                if (ui == null)
+                {
+                    GameObject uiObj = GameObject.Find("GameUI");
+                    if (uiObj != null) ui = uiObj.GetComponent<GameUI>();
+                }
+
+                if (ui != null)
+                {
+                    ui.EnsureBoosterBar();
+                    ui.UpdateBoosterUnlockStates();
+                    EditorSceneManager.MarkSceneDirty(opened);
+                    EditorSceneManager.SaveScene(opened);
+                    updatedCount++;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(originalScenePath) && System.IO.File.Exists(originalScenePath))
+            {
+                EditorSceneManager.OpenScene(originalScenePath, OpenSceneMode.Single);
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[UpdateBoosterCountBadges] Updated booster count badges across {updatedCount} scenes.");
+        }
+
         [MenuItem("Tools/Block Merge Puzzle/Verify Merge Slam")]
         public static void VerifyMergeSlam()
         {
@@ -353,9 +434,25 @@ namespace BlockMergePuzzle.Editor
             Debug.Log("[VerifyMergeSlam] PASS: merge flash, portal dissolve shader, booster sprites, setting UI & sounds verified.");
         }
 
+        public static void EnsureSettingHomeButtonSpriteAsset()
+        {
+            const string assetPath = "Assets/Resources/Sprites/SettingUI/btn_home_setting.png";
+            if (!System.IO.File.Exists(assetPath))
+            {
+                Debug.LogWarning($"[EnsureSettingHomeButton] Missing sprite file at {assetPath}");
+                return;
+            }
+
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+            ConfigureSpriteImporter(assetPath, Vector4.zero, maxSize: 1024);
+            AssetDatabase.Refresh();
+        }
+
         [MenuItem("Tools/Block Merge Puzzle/Upgrade Settings Panel to New Style")]
         public static void UpgradeSettingsPanel()
         {
+            EnsureSettingHomeButtonSpriteAsset();
+
             GameUI ui = FindObj<GameUI>();
             if (ui == null)
             {
@@ -371,6 +468,64 @@ namespace BlockMergePuzzle.Editor
                 EditorSceneManager.SaveScene(activeScene);
                 Debug.Log("[UpgradeSettingsPanel] Settings panel upgraded to new purple crystal style matching Image #11.");
             }
+        }
+
+        [MenuItem("Tools/Block Merge Puzzle/Upgrade Settings Panel (All Levels + MainScene)")]
+        public static void UpgradeSettingsPanelAllScenes()
+        {
+            EnsureSettingHomeButtonSpriteAsset();
+
+            var startScene = EditorSceneManager.GetActiveScene();
+            string originalScenePath = startScene.path;
+            if (startScene.isDirty)
+            {
+                EditorSceneManager.SaveScene(startScene);
+            }
+
+            var scenePaths = new System.Collections.Generic.List<string>();
+            const string mainScenePath = "Assets/Scenes/MainScene.unity";
+            if (System.IO.File.Exists(mainScenePath))
+            {
+                scenePaths.Add(mainScenePath);
+            }
+
+            if (System.IO.Directory.Exists("Assets/Scenes"))
+            {
+                string[] levelFiles = System.IO.Directory.GetFiles("Assets/Scenes", "Level*.unity", System.IO.SearchOption.TopDirectoryOnly);
+                System.Array.Sort(levelFiles, System.StringComparer.OrdinalIgnoreCase);
+                foreach (string lf in levelFiles)
+                {
+                    scenePaths.Add(lf.Replace("\\", "/"));
+                }
+            }
+
+            int updatedCount = 0;
+            foreach (string path in scenePaths)
+            {
+                var opened = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                GameUI ui = FindObj<GameUI>();
+                if (ui == null)
+                {
+                    GameObject uiObj = GameObject.Find("GameUI");
+                    if (uiObj != null) ui = uiObj.GetComponent<GameUI>();
+                }
+
+                if (ui != null)
+                {
+                    ui.RebuildPausePanel();
+                    EditorSceneManager.MarkSceneDirty(opened);
+                    EditorSceneManager.SaveScene(opened);
+                    updatedCount++;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(originalScenePath) && System.IO.File.Exists(originalScenePath))
+            {
+                EditorSceneManager.OpenScene(originalScenePath, OpenSceneMode.Single);
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[UpgradeSettingsPanelAllScenes] Updated PausePanel across {updatedCount} scenes.");
         }
 
         [MenuItem("Tools/Block Merge Puzzle/Update Level Banner & Settings Close X")]
@@ -463,7 +618,7 @@ namespace BlockMergePuzzle.Editor
             if (!needsWrite)
             {
                 byte[] existing = System.IO.File.ReadAllBytes(assetPath);
-                if (existing.Length != png.Length) needsWrite = true;
+                if (!System.Linq.Enumerable.SequenceEqual(existing, png)) needsWrite = true;
             }
             if (needsWrite)
             {
@@ -646,7 +801,7 @@ namespace BlockMergePuzzle.Editor
             if (!needsWrite)
             {
                 byte[] existing = System.IO.File.ReadAllBytes(assetPath);
-                if (existing.Length != png.Length) needsWrite = true;
+                if (!System.Linq.Enumerable.SequenceEqual(existing, png)) needsWrite = true;
             }
             if (needsWrite)
             {
@@ -676,6 +831,7 @@ namespace BlockMergePuzzle.Editor
         public static void UpgradeTimeOutScreenActiveScene()
         {
             EnsureLoseSceneSpriteAssets();
+            EnsureShopSceneSpriteAssets();
             GameUI ui = FindObj<GameUI>();
             if (ui == null)
             {
@@ -693,10 +849,11 @@ namespace BlockMergePuzzle.Editor
             }
         }
 
-        [MenuItem("Tools/Block Merge Puzzle/Upgrade Time Out Screen (All 10 Levels + MainScene)")]
+        [MenuItem("Tools/Block Merge Puzzle/Upgrade Time Out Screen (All 20 Levels + MainScene)")]
         public static void UpgradeTimeOutScreenAllScenes()
         {
             EnsureLoseSceneSpriteAssets();
+            EnsureShopSceneSpriteAssets();
 
             var startScene = EditorSceneManager.GetActiveScene();
             string originalScenePath = startScene.path;
@@ -705,9 +862,9 @@ namespace BlockMergePuzzle.Editor
                 EditorSceneManager.SaveScene(startScene);
             }
 
-            string[] scenePaths = new string[11];
+            string[] scenePaths = new string[21];
             scenePaths[0] = "Assets/Scenes/MainScene.unity";
-            for (int i = 1; i <= 10; i++)
+            for (int i = 1; i <= 20; i++)
             {
                 scenePaths[i] = $"Assets/Scenes/Level{i}.unity";
             }
@@ -881,6 +1038,145 @@ namespace BlockMergePuzzle.Editor
             ExportProceduralLoseSprite(homeUiDir + "/home_fb_icon.png", BlockMergePuzzle.Utils.SpriteGenerator.GetHomeFacebookIconSprite(), Vector4.zero);
             ExportProceduralLoseSprite(homeUiDir + "/home_badge_pill.png", BlockMergePuzzle.Utils.SpriteGenerator.GetHomeBadgePillSprite(), new Vector4(20f, 14f, 20f, 14f));
             EnsureRemoveAdsSpriteAssets();
+            EnsureAddLivesSpriteAssets();
+            EnsureShopSceneSpriteAssets();
+            EnsureLoadingScreenSpriteAssets();
+            AssetDatabase.Refresh();
+        }
+
+        public static void EnsureLoadingScreenSpriteAssets()
+        {
+            const string loadingDir = "Assets/Resources/Sprites/LoadingUI";
+            if (!System.IO.Directory.Exists(loadingDir))
+            {
+                System.IO.Directory.CreateDirectory(loadingDir);
+            }
+
+            string logoPath = loadingDir + "/game_logo.png";
+            if (System.IO.File.Exists(logoPath))
+            {
+                ConfigureSpriteImporter(logoPath, Vector4.zero, maxSize: 2048);
+            }
+
+            string patternPath = loadingDir + "/loading_diamond_pattern.png";
+            Texture2D patternTex = BlockMergePuzzle.Utils.SpriteGenerator.GetLoadingDiamondPatternTexture();
+            if (patternTex != null)
+            {
+                byte[] png = patternTex.EncodeToPNG();
+                if (png != null && png.Length > 0)
+                {
+                    bool writePattern = !System.IO.File.Exists(patternPath);
+                    if (!writePattern && !System.Linq.Enumerable.SequenceEqual(System.IO.File.ReadAllBytes(patternPath), png)) writePattern = true;
+                    if (writePattern)
+                    {
+                        System.IO.File.WriteAllBytes(patternPath, png);
+                        AssetDatabase.ImportAsset(patternPath, ImportAssetOptions.ForceUpdate);
+                    }
+                    TextureImporter pImp = AssetImporter.GetAtPath(patternPath) as TextureImporter;
+                    if (pImp != null && (pImp.textureType != TextureImporterType.Default ||
+                                         pImp.wrapMode != TextureWrapMode.Repeat ||
+                                         pImp.filterMode != FilterMode.Bilinear ||
+                                         pImp.mipmapEnabled ||
+                                         !pImp.sRGBTexture ||
+                                         pImp.maxTextureSize < 512))
+                    {
+                        pImp.textureType = TextureImporterType.Default;
+                        pImp.wrapMode = TextureWrapMode.Repeat;
+                        pImp.filterMode = FilterMode.Bilinear;
+                        pImp.mipmapEnabled = false;
+                        pImp.sRGBTexture = true;
+                        pImp.maxTextureSize = 512;
+                        pImp.SaveAndReimport();
+                    }
+                }
+            }
+
+            ExportProceduralLoseSprite(loadingDir + "/loading_pulse_circle.png", BlockMergePuzzle.Utils.SpriteGenerator.GetLoadingPulseCircleSprite(), Vector4.zero);
+            ExportProceduralLoseSprite(loadingDir + "/startup_vignette.png", BlockMergePuzzle.Utils.SpriteGenerator.GetStartupLoadingVignetteSprite(), Vector4.zero);
+            ExportProceduralLoseSprite(loadingDir + "/startup_vortex_ring.png", BlockMergePuzzle.Utils.SpriteGenerator.GetStartupLoadingVortexRingSprite(), Vector4.zero);
+            ExportProceduralLoseSprite(loadingDir + "/startup_bar_track.png", BlockMergePuzzle.Utils.SpriteGenerator.GetStartupLoadingBarTrackSprite(), Vector4.zero);
+            ExportProceduralLoseSprite(loadingDir + "/startup_bar_mask.png", BlockMergePuzzle.Utils.SpriteGenerator.GetStartupLoadingBarMaskSprite(), Vector4.zero);
+            ExportProceduralLoseSprite(loadingDir + "/startup_bar_fill.png", BlockMergePuzzle.Utils.SpriteGenerator.GetStartupLoadingBarFillSprite(), Vector4.zero);
+            ExportProceduralLoseSprite(loadingDir + "/startup_bar_frame.png", BlockMergePuzzle.Utils.SpriteGenerator.GetStartupLoadingBarFrameSprite(), Vector4.zero);
+            AssetDatabase.Refresh();
+        }
+
+        public static void EnsureShopSceneSpriteAssets()
+        {
+            AssetDatabase.Refresh();
+
+            const string shopSrcDir = "Assets/Sprites/shop scene/UI B1 (17)";
+            if (System.IO.Directory.Exists(shopSrcDir))
+            {
+                string[] pngs = System.IO.Directory.GetFiles(shopSrcDir, "*.png", System.IO.SearchOption.TopDirectoryOnly);
+                foreach (string f in pngs)
+                {
+                    ConfigureSpriteImporter(f.Replace("\\", "/"), Vector4.zero, maxSize: 2048);
+                }
+            }
+
+            const string shopUiDir = "Assets/Resources/Sprites/ShopUI";
+            if (!System.IO.Directory.Exists(shopUiDir))
+            {
+                System.IO.Directory.CreateDirectory(shopUiDir);
+            }
+
+            ExportProceduralLoseSprite(shopUiDir + "/shop_no_ads_circle.png", BlockMergePuzzle.Utils.SpriteGenerator.GetShopNoAdsCircleSprite(), Vector4.zero);
+
+            string coinBagPath = shopUiDir + "/shop_coin_bag.png";
+            if (System.IO.File.Exists(coinBagPath))
+            {
+                ConfigureSpriteImporter(coinBagPath, Vector4.zero, maxSize: 512);
+            }
+
+            AssetDatabase.Refresh();
+        }
+
+        public static string ImportShopCoinBagFromRaw(string rawImagePath)
+        {
+            string res = ImportChromaGreenSprite(rawImagePath, "Assets/Resources/Sprites/ShopUI/shop_coin_bag.png", maxSize: 512, removeInteriorGreen: false);
+            EnsureShopSceneSpriteAssets();
+            return res;
+        }
+
+        public static void EnsureAddLivesSpriteAssets()
+        {
+            const string addLivesDir = "Assets/Resources/Sprites/AddLivesUI";
+            if (!System.IO.Directory.Exists(addLivesDir))
+            {
+                System.IO.Directory.CreateDirectory(addLivesDir);
+            }
+
+            string cardPath = addLivesDir + "/add_lives_card_frame.png";
+            if (System.IO.File.Exists(cardPath))
+            {
+                ConfigureSpriteImporter(cardPath, Vector4.zero, maxSize: 2048);
+            }
+            else
+            {
+                ExportProceduralLoseSprite(cardPath, BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesCardFrameSprite(), new Vector4(90f, 90f, 90f, 90f));
+            }
+
+            string heartPath = addLivesDir + "/add_lives_hero_heart.png";
+            if (System.IO.File.Exists(heartPath))
+            {
+                ConfigureSpriteImporter(heartPath, Vector4.zero, maxSize: 1024);
+            }
+            else
+            {
+                ExportProceduralLoseSprite(heartPath, BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesHeroHeartSprite(), Vector4.zero);
+            }
+
+            ExportProceduralLoseSprite(addLivesDir + "/add_lives_header_banner.png", BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesHeaderBannerSprite(), new Vector4(64f, 32f, 64f, 32f));
+            ExportProceduralLoseSprite(addLivesDir + "/add_lives_green_btn.png", BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesGreenButtonSprite(), new Vector4(48f, 36f, 48f, 36f));
+            ExportProceduralLoseSprite(addLivesDir + "/add_lives_purple_btn.png", BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesPurpleButtonSprite(), new Vector4(48f, 36f, 48f, 36f));
+            ExportProceduralLoseSprite(addLivesDir + "/add_lives_ad_play_icon.png", BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesAdPlayIconSprite(), Vector4.zero);
+            ExportProceduralLoseSprite(addLivesDir + "/add_lives_offer_box.png", BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesOfferBoxSprite(), new Vector4(44f, 44f, 44f, 44f));
+            ExportProceduralLoseSprite(addLivesDir + "/add_lives_booster_tray.png", BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesBoosterTraySprite(), new Vector4(44f, 44f, 44f, 44f));
+            ExportProceduralLoseSprite(addLivesDir + "/add_lives_discount_tag.png", BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesDiscountTagSprite(), Vector4.zero);
+            ExportProceduralLoseSprite(addLivesDir + "/add_lives_starter_bar.png", BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesStarterBarSprite(), new Vector4(48f, 40f, 48f, 40f));
+            ExportProceduralLoseSprite(addLivesDir + "/add_lives_price_pill.png", BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesPricePillSprite(), new Vector4(40f, 28f, 40f, 28f));
+
             AssetDatabase.Refresh();
         }
 
@@ -900,9 +1196,25 @@ namespace BlockMergePuzzle.Editor
 
         public static string ImportRemoveAdsCardFromChromaGreen(string rawImagePath)
         {
+            return ImportChromaGreenSprite(rawImagePath, "Assets/Resources/Sprites/RemoveAdsUI/remove_ads_card_bg.png", maxSize: 2048, removeInteriorGreen: false);
+        }
+
+        public static string ImportAddLivesHeroSpritesFromRaw(string cardRawPath, string heartRawPath)
+        {
+            string r1 = ImportChromaGreenSprite(cardRawPath, "Assets/Resources/Sprites/AddLivesUI/add_lives_card_frame.png", maxSize: 2048, removeInteriorGreen: false);
+            string r2 = ImportChromaGreenSprite(heartRawPath, "Assets/Resources/Sprites/AddLivesUI/add_lives_hero_heart.png", maxSize: 1024, removeInteriorGreen: true);
+            EnsureAddLivesSpriteAssets();
+            return $"Card: {r1} | Heart: {r2}";
+        }
+
+        /// <summary>
+        /// Flood-fills chroma-green background pixels to transparent, despills 2px edges, crops tightly, and configures a Sprite importer.
+        /// </summary>
+        public static string ImportChromaGreenSprite(string rawImagePath, string outAssetPath, int maxSize = 2048, bool removeInteriorGreen = false)
+        {
             if (string.IsNullOrEmpty(rawImagePath) || !System.IO.File.Exists(rawImagePath))
             {
-                Debug.LogError($"[ImportRemoveAdsCard] Source image not found: {rawImagePath}");
+                Debug.LogError($"[ImportChromaGreenSprite] Source image not found: {rawImagePath}");
                 return "Missing source image";
             }
 
@@ -911,7 +1223,7 @@ namespace BlockMergePuzzle.Editor
             if (!ImageConversion.LoadImage(src, rawBytes))
             {
                 Object.DestroyImmediate(src);
-                Debug.LogError("[ImportRemoveAdsCard] Failed to decode source image.");
+                Debug.LogError("[ImportChromaGreenSprite] Failed to decode source image.");
                 return "Decode failed";
             }
 
@@ -946,6 +1258,25 @@ namespace BlockMergePuzzle.Editor
             {
                 EnqueueIfGreen(0, y);
                 EnqueueIfGreen(w - 1, y);
+            }
+
+            if (removeInteriorGreen)
+            {
+                for (int y = 1; y < h - 1; y++)
+                {
+                    for (int x = 1; x < w - 1; x++)
+                    {
+                        int idx = y * w + x;
+                        if (isExterior[idx]) continue;
+                        Color32 c = pixels[idx];
+                        int maxRB = c.r > c.b ? c.r : c.b;
+                        if (c.g > 150 && (c.g - maxRB) > 70)
+                        {
+                            isExterior[idx] = true;
+                            queue.Enqueue(idx);
+                        }
+                    }
+                }
             }
 
             while (queue.Count > 0)
@@ -1049,17 +1380,16 @@ namespace BlockMergePuzzle.Editor
             Object.DestroyImmediate(src);
             Object.DestroyImmediate(dst);
 
-            const string removeAdsDir = "Assets/Resources/Sprites/RemoveAdsUI";
-            if (!System.IO.Directory.Exists(removeAdsDir))
+            string outDir = System.IO.Path.GetDirectoryName(outAssetPath);
+            if (!string.IsNullOrEmpty(outDir) && !System.IO.Directory.Exists(outDir))
             {
-                System.IO.Directory.CreateDirectory(removeAdsDir);
+                System.IO.Directory.CreateDirectory(outDir);
             }
-            const string outAssetPath = removeAdsDir + "/remove_ads_card_bg.png";
             System.IO.File.WriteAllBytes(outAssetPath, outPng);
             AssetDatabase.ImportAsset(outAssetPath, ImportAssetOptions.ForceUpdate);
-            ConfigureSpriteImporter(outAssetPath, Vector4.zero, maxSize: 2048);
+            ConfigureSpriteImporter(outAssetPath, Vector4.zero, maxSize: maxSize);
 
-            Debug.Log($"[ImportRemoveAdsCard] Exported cropped transparent card ({cropW}x{cropH}) to {outAssetPath}");
+            Debug.Log($"[ImportChromaGreenSprite] Exported cropped transparent sprite ({cropW}x{cropH}) to {outAssetPath}");
             return $"OK ({cropW}x{cropH}) -> {outAssetPath}";
         }
 
@@ -1142,6 +1472,74 @@ namespace BlockMergePuzzle.Editor
             Debug.Log("[BuildAndOpenHomeScene] Built & saved Assets/Scenes/HomeScene.unity and registered at Build Index 0.");
         }
 
+        [MenuItem("Tools/Block Merge Puzzle/Build & Open Loading Scene")]
+        public static void BuildAndOpenLoadingScene()
+        {
+            EnsureHomeSceneSpriteAssets();
+            EnsureWinSceneSpriteAssets();
+            EnsureLoadingScreenSpriteAssets();
+
+            var activeScene = EditorSceneManager.GetActiveScene();
+            if (activeScene.isDirty && !string.IsNullOrEmpty(activeScene.path))
+            {
+                EditorSceneManager.SaveScene(activeScene);
+            }
+
+            var loadingScene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            GameObject camObj = new GameObject("Main Camera");
+            Camera cam = camObj.AddComponent<Camera>();
+            camObj.tag = "MainCamera";
+            camObj.AddComponent<AudioListener>();
+            cam.orthographic = true;
+            cam.orthographicSize = 5f;
+            cam.transform.position = new Vector3(0f, 0f, -10f);
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.05f, 0.03f, 0.12f);
+
+            GameObject esObj = new GameObject("EventSystem");
+            esObj.AddComponent<EventSystem>();
+            esObj.AddComponent<StandaloneInputModule>();
+
+            GameObject smObj = new GameObject("SoundManager");
+            smObj.AddComponent<SoundManager>();
+
+            GameObject canvasObj = new GameObject("LoadingCanvas");
+            StartupLoadingUI loadingUi = canvasObj.AddComponent<StartupLoadingUI>();
+            loadingUi.RebuildLoadingUI();
+
+            const string loadingScenePath = "Assets/Scenes/LoadingScene.unity";
+            EditorSceneManager.SaveScene(loadingScene, loadingScenePath);
+
+            // Register LoadingScene.unity right after FreshStart.unity (Build Index 1, before HomeScene.unity)
+            const string freshStartPath = "Assets/Scenes/FreshStart.unity";
+            var existingScenes = EditorBuildSettings.scenes;
+            var newBuildList = new System.Collections.Generic.List<EditorBuildSettingsScene>();
+            bool addedLoading = false;
+
+            foreach (var s in existingScenes)
+            {
+                if (string.Equals(s.path, loadingScenePath, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                newBuildList.Add(s);
+                if (!addedLoading && string.Equals(s.path, freshStartPath, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    newBuildList.Add(new EditorBuildSettingsScene(loadingScenePath, true));
+                    addedLoading = true;
+                }
+            }
+            if (!addedLoading)
+            {
+                newBuildList.Insert(0, new EditorBuildSettingsScene(loadingScenePath, true));
+            }
+            EditorBuildSettings.scenes = newBuildList.ToArray();
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("[BuildAndOpenLoadingScene] Built & saved Assets/Scenes/LoadingScene.unity and registered in Build Settings.");
+        }
+
         [MenuItem("Tools/Block Merge Puzzle/Preview Home Difficulty - Easy (Lv 1)")]
         public static void PreviewHomeDifficultyEasy() => PreviewHomeDifficultyLevel(1);
 
@@ -1150,6 +1548,113 @@ namespace BlockMergePuzzle.Editor
 
         [MenuItem("Tools/Block Merge Puzzle/Preview Home Difficulty - Super Hard (Lv 15)")]
         public static void PreviewHomeDifficultySuperHard() => PreviewHomeDifficultyLevel(15);
+
+        [MenuItem("Tools/Block Merge Puzzle/Preview Add More Lives Popup (Edit Mode)")]
+        public static void PreviewAddMoreLivesPopupEditMode()
+        {
+            EnsureHomeSceneSpriteAssets();
+            EnsureLoseSceneSpriteAssets();
+            EnsureWinSceneSpriteAssets();
+
+            HomeUI homeUi = FindObj<HomeUI>();
+            if (homeUi == null)
+            {
+                EditorSceneManager.OpenScene("Assets/Scenes/HomeScene.unity", OpenSceneMode.Single);
+                homeUi = FindObj<HomeUI>();
+                if (homeUi == null)
+                {
+                    BuildAndOpenHomeScene();
+                    homeUi = FindObj<HomeUI>();
+                }
+            }
+            if (homeUi != null)
+            {
+                homeUi.RebuildAddLivesPanel();
+                homeUi.SetAddLivesOpen(true, animate: false);
+                SceneView.RepaintAll();
+                UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+                Debug.Log("[PreviewAddMoreLives] AddLivesPanel preview opened.");
+            }
+        }
+
+        [MenuItem("Tools/Block Merge Puzzle/Hide Add More Lives Preview (Edit Mode)")]
+        public static void HideAddMoreLivesPreviewEditMode()
+        {
+            HomeUI homeUi = FindObj<HomeUI>();
+            if (homeUi != null)
+            {
+                homeUi.SetAddLivesOpen(false, animate: false);
+                EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+                EditorSceneManager.SaveOpenScenes();
+                SceneView.RepaintAll();
+                UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+                Debug.Log("[PreviewAddMoreLives] AddLivesPanel hidden and HomeScene saved.");
+            }
+        }
+
+        [MenuItem("Tools/Block Merge Puzzle/Preview Shop Tab (Edit Mode)")]
+        public static void PreviewShopTabEditMode()
+        {
+            EnsureHomeSceneSpriteAssets();
+            EnsureLoseSceneSpriteAssets();
+            EnsureWinSceneSpriteAssets();
+
+            HomeUI homeUi = FindObj<HomeUI>();
+            if (homeUi == null)
+            {
+                EditorSceneManager.OpenScene("Assets/Scenes/HomeScene.unity", OpenSceneMode.Single);
+                homeUi = FindObj<HomeUI>();
+                if (homeUi == null)
+                {
+                    BuildAndOpenHomeScene();
+                    homeUi = FindObj<HomeUI>();
+                }
+            }
+            if (homeUi != null)
+            {
+                homeUi.RebuildShopPanel();
+                homeUi.SetActiveTab(0, playSound: false);
+                homeUi.SetShopScrollPosition(1f);
+                SceneView.RepaintAll();
+                UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+                Debug.Log("[PreviewShopTab] ShopPanel preview opened.");
+            }
+        }
+
+        [MenuItem("Tools/Block Merge Puzzle/Hide Shop Preview (Edit Mode)")]
+        public static void HideShopPreviewEditMode()
+        {
+            HomeUI homeUi = FindObj<HomeUI>();
+            if (homeUi != null)
+            {
+                homeUi.SetShopScrollPosition(1f);
+                homeUi.SetActiveTab(1, playSound: false);
+                EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+                EditorSceneManager.SaveOpenScenes();
+                SceneView.RepaintAll();
+                UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+                Debug.Log("[HideShopPreview] Returned to Home tab and HomeScene saved.");
+            }
+        }
+
+        [MenuItem("Tools/Block Merge Puzzle/Preview Level Loading Screen (Edit Mode)")]
+        public static void PreviewLevelLoadingScreenEditMode()
+        {
+            EnsureLoadingScreenSpriteAssets();
+            LevelLoadingTransition.ShowEditorPreview();
+            SceneView.RepaintAll();
+            UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+            Debug.Log("[PreviewLoadingScreen] LevelLoadingTransition preview opened.");
+        }
+
+        [MenuItem("Tools/Block Merge Puzzle/Hide Level Loading Preview (Edit Mode)")]
+        public static void HideLevelLoadingPreviewEditMode()
+        {
+            LevelLoadingTransition.HideEditorPreview();
+            SceneView.RepaintAll();
+            UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+            Debug.Log("[HideLoadingScreen] LevelLoadingTransition preview hidden.");
+        }
 
         [MenuItem("Tools/Block Merge Puzzle/Preview Remove Ads Popup (Edit Mode)")]
         public static void PreviewRemoveAdsPopupEditMode()

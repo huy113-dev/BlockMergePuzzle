@@ -3,7 +3,7 @@
     "levelNumber": 16,
     "name": "Cosmic Ice Vault",
     "difficulty": "Easy",
-    "timeSeconds": 120,
+    "timeSeconds": 80,
     "columns": 10,
     "rows": 12,
     "boardScale": 0.9700000286102295,
@@ -32,7 +32,8 @@
                 "x": 3,
                 "y": 8
             },
-            "span": 2
+            "span": 2,
+            "iceCount": 0
         },
         {
             "color": "Green",
@@ -42,7 +43,8 @@
                 "x": 5,
                 "y": 8
             },
-            "span": 2
+            "span": 2,
+            "iceCount": 0
         },
         {
             "color": "Red",
@@ -52,7 +54,8 @@
                 "x": 3,
                 "y": 1
             },
-            "span": 2
+            "span": 2,
+            "iceCount": 0
         },
         {
             "color": "Blue",
@@ -62,7 +65,8 @@
                 "x": 5,
                 "y": 1
             },
-            "span": 2
+            "span": 2,
+            "iceCount": 0
         }
     ],
     "pieces": [

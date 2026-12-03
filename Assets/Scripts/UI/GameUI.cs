@@ -195,6 +195,31 @@ namespace BlockMergePuzzle.UI
         [SerializeField] private string _starterBundlePrice = "₫52,000";
 
         private GameObject _pausePanel;
+        private GameObject _quitConfirmPanel;
+        private RectTransform _quitConfirmCardRect;
+        private CanvasGroup _quitConfirmCanvasGroup;
+        private RectTransform _quitHeartLeftRect;
+        private RectTransform _quitHeartRightRect;
+        private Text _quitLivesCountText;
+        private Text _quitLivesStatusText;
+        private Text _quitCoinsCountText;
+        private enum LifeConfirmMode
+        {
+            QuitToHome,
+            ReplayLevel
+        }
+
+        private LifeConfirmMode _lifeConfirmMode = LifeConfirmMode.QuitToHome;
+        private Button _quitConfirmBtn;
+        private Text _quitConfirmBtnLabel;
+        private RectTransform _quitHeartGraphicRect;
+        private Image _quitConfirmBtnImg;
+        private Sprite _quitConfirmReplayBtnSprite;
+        private Sprite _quitConfirmQuitBtnSprite;
+        private Sprite _quitConfirmFallbackBtnSprite;
+        private bool _quitConfirmUsesCustomHeartSprite;
+        private Coroutine _quitConfirmAnimCoroutine;
+        private bool _isQuittingToHome = false;
         private GameObject _victoryPanel;
         private CanvasGroup _victoryCanvasGroup;
         private RectTransform _winTopBarRect;
@@ -314,6 +339,12 @@ namespace BlockMergePuzzle.UI
         private float _timeOutIdleTime = 0f;
         private float _timeOutLifeRegenSeconds = 28f * 60f + 16f;
         private int _timeOutLastTickSecond = -1;
+        private const int LowTimeWarningSeconds = 15;
+        private GameObject _lowTimeVignetteObj;
+        private CanvasGroup _lowTimeVignetteGroup;
+        private Image _lowTimeVignetteImg;
+        private float _lowTimeBeatFlash = 0f;
+        private Coroutine _timerPulseCoroutine;
         private Coroutine _timeOutAnimCoroutine;
         private Coroutine _timeOutTransitionCoroutine;
         private Coroutine _timeOutReviveCoroutine;
@@ -343,12 +374,16 @@ namespace BlockMergePuzzle.UI
 
         // Boosters Bar
         public const int BoosterFreezeUnlockLevel = 8;
-        public const int BoosterMagnetUnlockLevel = 12;
+        public const int BoosterMagnetUnlockLevel = 13;
         public const int BoosterWandUnlockLevel = 16;
+        public const int IceBlocksIntroLevel = 6;
+        public const int IceGateIntroLevel = 11;
         public const float FreezeBoosterDuration = 15f;
         private const string PrefFreezeTutorialSeenKey = "BMP_FreezeTutorialSeen";
         private const string PrefMagnetTutorialSeenKey = "BMP_MagnetTutorialSeen";
         private const string PrefWandTutorialSeenKey = "BMP_WandTutorialSeen";
+        private const string PrefIceBlocksIntroSeenKey = "BMP_IceBlocksIntroSeen";
+        private const string PrefIceGateIntroSeenKey = "BMP_IceGateIntroSeen";
 
         private GameObject _boosterBar;
         private Button _boosterFreezeBtn;
@@ -367,8 +402,16 @@ namespace BlockMergePuzzle.UI
         private FreezeBoosterEffectController _freezeEffectController;
         private MagnetBoosterController _magnetController;
         private WandBoosterController _wandController;
+        private IceBlocksIntroController _iceBlocksIntroController;
+        private DifficultyWarningController _difficultyWarningController;
+
+        public bool IsIceBlocksIntroShowing => _iceBlocksIntroController != null && _iceBlocksIntroController.IsShowing;
+        public bool IsDifficultyWarningShowing => _difficultyWarningController != null && _difficultyWarningController.IsShowing;
+        public bool IsDifficultyWarningBlockingInput => _difficultyWarningController != null && _difficultyWarningController.IsBlockingInput;
 
         public bool IsBoosterTutorialShowing =>
+            IsIceBlocksIntroShowing ||
+            IsDifficultyWarningBlockingInput ||
             (_freezeEffectController != null && _freezeEffectController.IsTutorialShowing) ||
             (_magnetController != null && _magnetController.IsTutorialShowing) ||
             (_wandController != null && _wandController.IsTutorialShowing);
@@ -413,6 +456,51 @@ namespace BlockMergePuzzle.UI
                 _wandController = GetOrAddComponent<WandBoosterController>(gameObject);
             }
             return _wandController;
+        }
+
+        private IceBlocksIntroController EnsureIceBlocksIntroController()
+        {
+            if (_iceBlocksIntroController == null)
+            {
+                _iceBlocksIntroController = GetOrAddComponent<IceBlocksIntroController>(gameObject);
+            }
+            return _iceBlocksIntroController;
+        }
+
+        private DifficultyWarningController EnsureDifficultyWarningController()
+        {
+            if (_difficultyWarningController == null)
+            {
+                _difficultyWarningController = GetOrAddComponent<DifficultyWarningController>(gameObject);
+            }
+            return _difficultyWarningController;
+        }
+
+        public HomeLevelDifficulty GetCurrentLevelDifficulty()
+        {
+            LevelManager lm = LevelManager.Instance;
+            if (lm != null && lm.ActiveCustomLevelData != null && !string.IsNullOrEmpty(lm.ActiveCustomLevelData.difficulty))
+            {
+                if (System.Enum.TryParse(lm.ActiveCustomLevelData.difficulty, true, out HomeLevelDifficulty customDiff))
+                {
+                    return customDiff;
+                }
+            }
+            return HomeUI.GetLevelDifficulty(GetCurrentLevelNumber());
+        }
+
+        [ContextMenu("Reset Ice Blocks Intro")]
+        public void ResetIceBlocksIntro()
+        {
+            PlayerPrefs.DeleteKey(PrefIceBlocksIntroSeenKey);
+            PlayerPrefs.Save();
+        }
+
+        [ContextMenu("Reset Ice Gate Intro")]
+        public void ResetIceGateIntro()
+        {
+            PlayerPrefs.DeleteKey(PrefIceGateIntroSeenKey);
+            PlayerPrefs.Save();
         }
 
         [ContextMenu("Reset Freeze Booster Tutorial")]
@@ -460,6 +548,7 @@ namespace BlockMergePuzzle.UI
             if (SoundManager.Instance != null)
             {
                 SoundManager.Instance.SoundEnabled = _soundEnabled;
+                SoundManager.Instance.MusicEnabled = _musicEnabled;
             }
 
             if (transform.childCount > 0)
@@ -753,8 +842,8 @@ namespace BlockMergePuzzle.UI
             Transform dialog = _pausePanel.transform.Find("DialogBox");
             if (dialog == null) return;
 
-            // Upgrade legacy blue PausePanel automatically while keeping rest of scene UI intact
-            if (dialog.Find("TitleBanner") != null || dialog.Find("Btn_NoAds") != null)
+            // Upgrade legacy blue PausePanel or missing Home button automatically while keeping rest of scene UI intact
+            if (dialog.Find("TitleBanner") != null || dialog.Find("Btn_NoAds") != null || dialog.Find("Btn_Home") == null)
             {
                 RebuildPausePanel();
                 return;
@@ -792,6 +881,50 @@ namespace BlockMergePuzzle.UI
                 BindSettingRow(settingsCard.Find("SoundRow"), ref _soundIconImg, ref _soundToggleImg, ToggleSound);
                 BindSettingRow(settingsCard.Find("MusicRow"), ref _musicIconImg, ref _musicToggleImg, ToggleMusic);
                 BindSettingRow(settingsCard.Find("VibrationRow"), ref _vibrationIconImg, ref _vibrationToggleImg, ToggleVibration);
+            }
+
+            Transform homeTr = dialog.Find("Btn_Home");
+            if (homeTr != null)
+            {
+                Sprite homeBtnSprite = GemSpriteManager.GetSettingSprite("btn_home_setting");
+                Image homeBg = homeTr.GetComponent<Image>();
+                if (homeBg != null)
+                {
+                    if (homeBtnSprite != null)
+                    {
+                        homeBg.sprite = homeBtnSprite;
+                        homeBg.type = Image.Type.Simple;
+                        homeBg.preserveAspect = true;
+                        homeBg.color = Color.white;
+                    }
+                    else
+                    {
+                        homeBg.sprite = SpriteGenerator.GetPurpleHomeButtonSprite();
+                        homeBg.type = Image.Type.Sliced;
+                        homeBg.color = Color.white;
+                    }
+                }
+                if (homeBtnSprite != null)
+                {
+                    RectTransform homeRect = homeTr.GetComponent<RectTransform>();
+                    if (homeRect != null)
+                    {
+                        homeRect.anchoredPosition = new Vector2(0f, -252f);
+                        homeRect.sizeDelta = new Vector2(336f, 164f);
+                    }
+                    for (int i = homeTr.childCount - 1; i >= 0; i--)
+                    {
+                        GameObject childGo = homeTr.GetChild(i).gameObject;
+                        if (Application.isPlaying) Destroy(childGo);
+                        else DestroyImmediate(childGo);
+                    }
+                }
+                Button homeBtn = homeTr.GetComponent<Button>();
+                if (homeBtn != null)
+                {
+                    homeBtn.onClick.RemoveAllListeners();
+                    homeBtn.onClick.AddListener(OnPauseHomeClicked);
+                }
             }
 
             UpdatePauseSettingViews();
@@ -1110,11 +1243,7 @@ namespace BlockMergePuzzle.UI
                 btnRef.onClick.AddListener(onClick);
             }
 
-            Transform badgeTr = slotTr.Find("Badge_Count");
-            if (badgeTr != null)
-            {
-                countTextRef = badgeTr.GetComponentInChildren<Text>(true);
-            }
+            countTextRef = EnsureBoosterCountBadge(slotTr, null);
 
             Transform lockTr = slotTr.Find("LockedVisual") ?? slotTr.Find("Lock");
             if (lockTr != null)
@@ -1257,6 +1386,183 @@ namespace BlockMergePuzzle.UI
             return lockedObj;
         }
 
+        private Text EnsureBoosterCountBadge(Transform slotTr, Font fallbackFont)
+        {
+            if (slotTr == null) return null;
+
+            Font cosmicFont = GetCosmicDisplayFont(out FontStyle cosmicStyle);
+            if (cosmicFont == null)
+            {
+                cosmicFont = fallbackFont ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
+                cosmicStyle = FontStyle.Bold;
+            }
+
+            Transform existing = slotTr.Find("Badge_Count");
+            GameObject badgeObj = existing != null ? existing.gameObject : new GameObject("Badge_Count", typeof(RectTransform));
+            if (existing == null)
+            {
+                badgeObj.transform.SetParent(slotTr, false);
+            }
+
+            // Position & size relative to aspect-fitted BG booster.png (393x416) so all 3 slots align identically
+            RectTransform slotRect = slotTr as RectTransform;
+            float sw = (slotRect != null && slotRect.rect.width > 1f) ? slotRect.rect.width : (slotRect != null ? slotRect.sizeDelta.x : 210f);
+            float sh = (slotRect != null && slotRect.rect.height > 1f) ? slotRect.rect.height : (slotRect != null ? slotRect.sizeDelta.y : 222f);
+            const float bgAspect = 393f / 416f;
+            float fittedW = (sw / Mathf.Max(1f, sh) > bgAspect) ? sh * bgAspect : sw;
+            float fittedH = fittedW / bgAspect;
+
+            RectTransform bRect = GetOrAddComponent<RectTransform>(badgeObj);
+            bRect.anchorMin = new Vector2(0.5f, 0.5f);
+            bRect.anchorMax = new Vector2(0.5f, 0.5f);
+            bRect.pivot = new Vector2(0.5f, 0.5f);
+            bRect.anchoredPosition = new Vector2(fittedW * 0.255f, -fittedH * 0.245f);
+            float badgeSize = fittedW * 0.295f;
+            bRect.sizeDelta = new Vector2(badgeSize, badgeSize);
+            bRect.localScale = Vector3.one;
+
+            // Remove any legacy square outline/shadow on the badge container itself
+            Outline legacyOutline = badgeObj.GetComponent<Outline>();
+            if (legacyOutline != null)
+            {
+                if (Application.isPlaying) Destroy(legacyOutline);
+                else DestroyImmediate(legacyOutline);
+            }
+            Shadow legacyShadow = badgeObj.GetComponent<Shadow>();
+            if (legacyShadow != null)
+            {
+                if (Application.isPlaying) Destroy(legacyShadow);
+                else DestroyImmediate(legacyShadow);
+            }
+
+            Image bImg = GetOrAddComponent<Image>(badgeObj);
+            bImg.sprite = GemSpriteManager.GetBoosterSprite("booster_count_badge") ?? SpriteGenerator.GetBoosterCountBadgeSprite();
+            bImg.type = Image.Type.Simple;
+            bImg.preserveAspect = true;
+            bImg.color = Color.white;
+            bImg.raycastTarget = false;
+
+            Transform countTr = badgeObj.transform.Find("CountText");
+            GameObject countObj = countTr != null ? countTr.gameObject : new GameObject("CountText", typeof(RectTransform));
+            if (countTr == null)
+            {
+                countObj.transform.SetParent(badgeObj.transform, false);
+            }
+
+            RectTransform cRect = GetOrAddComponent<RectTransform>(countObj);
+            cRect.anchorMin = new Vector2(0.16f, 0.17f);
+            cRect.anchorMax = new Vector2(0.84f, 0.85f);
+            cRect.pivot = new Vector2(0.5f, 0.5f);
+            cRect.offsetMin = Vector2.zero;
+            cRect.offsetMax = Vector2.zero;
+            cRect.localScale = Vector3.one;
+
+            Text countText = GetOrAddComponent<Text>(countObj);
+            countText.font = cosmicFont;
+            countText.fontStyle = cosmicStyle;
+            countText.fontSize = 38;
+            countText.resizeTextForBestFit = true;
+            countText.resizeTextMinSize = 18;
+            countText.resizeTextMaxSize = 44;
+            countText.alignment = TextAnchor.MiddleCenter;
+            countText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            countText.verticalOverflow = VerticalWrapMode.Overflow;
+            countText.color = new Color(1.0f, 0.99f, 0.93f, 1.0f);
+            countText.raycastTarget = false;
+
+            Outline cOutline = GetOrAddComponent<Outline>(countObj);
+            cOutline.effectColor = new Color(0.09f, 0.04f, 0.22f, 0.96f);
+            cOutline.effectDistance = new Vector2(2.2f, -2.2f);
+
+            Shadow cShadow = GetOrAddComponent<Shadow>(countObj);
+            cShadow.effectColor = new Color(0.035f, 0.012f, 0.11f, 0.92f);
+            cShadow.effectDistance = new Vector2(0f, -3.0f);
+
+            // Keep Icon -> Badge_Count -> LockedVisual order
+            badgeObj.transform.SetAsLastSibling();
+            Transform lockedTr = slotTr.Find("LockedVisual");
+            if (lockedTr != null)
+            {
+                lockedTr.SetAsLastSibling();
+            }
+
+            return countText;
+        }
+
+        private void ApplyBoosterCountBadgeVisual(Transform badgeTr, int count, bool animatePulse = false)
+        {
+            if (badgeTr == null) return;
+            int safeCount = Mathf.Max(0, count);
+            bool isEmpty = safeCount <= 0;
+
+            Image bImg = badgeTr.GetComponent<Image>();
+            if (bImg != null)
+            {
+                bImg.sprite = isEmpty
+                    ? (GemSpriteManager.GetBoosterSprite("booster_count_badge_empty") ?? SpriteGenerator.GetBoosterCountBadgeEmptySprite())
+                    : (GemSpriteManager.GetBoosterSprite("booster_count_badge") ?? SpriteGenerator.GetBoosterCountBadgeSprite());
+                bImg.preserveAspect = true;
+                bImg.color = Color.white;
+            }
+
+            Text text = badgeTr.GetComponentInChildren<Text>(true);
+            if (text != null)
+            {
+                text.text = safeCount.ToString();
+                text.color = isEmpty
+                    ? new Color(1.0f, 0.80f, 0.84f, 1.0f)
+                    : new Color(1.0f, 0.99f, 0.93f, 1.0f);
+
+                Outline cOutline = text.GetComponent<Outline>();
+                if (cOutline != null)
+                {
+                    cOutline.effectColor = isEmpty
+                        ? new Color(0.26f, 0.04f, 0.11f, 0.96f)
+                        : new Color(0.09f, 0.04f, 0.22f, 0.96f);
+                }
+            }
+
+            if (animatePulse && Application.isPlaying && isActiveAndEnabled)
+            {
+                badgeTr.localScale = Vector3.one;
+                StartCoroutine(CoPulseTransform(badgeTr, 1.24f, 0.22f));
+            }
+        }
+
+        private void RefreshSingleBoosterVisual(string slotName, int count, bool animatePulse)
+        {
+            if (_boosterBar == null)
+            {
+                Transform barTr = transform.Find("BoosterBar");
+                if (barTr != null) _boosterBar = barTr.gameObject;
+            }
+            if (_boosterBar == null) return;
+
+            Transform slotTr = _boosterBar.transform.Find(slotName);
+            if (slotTr == null) return;
+
+            Transform badgeTr = slotTr.Find("Badge_Count");
+            if (badgeTr == null)
+            {
+                EnsureBoosterCountBadge(slotTr, null);
+                badgeTr = slotTr.Find("Badge_Count");
+            }
+            if (badgeTr != null)
+            {
+                ApplyBoosterCountBadgeVisual(badgeTr, count, animatePulse);
+            }
+
+            Transform iconTr = slotTr.Find("Icon");
+            if (iconTr != null)
+            {
+                Image iconImg = iconTr.GetComponent<Image>();
+                if (iconImg != null)
+                {
+                    iconImg.color = count > 0 ? Color.white : new Color(0.76f, 0.76f, 0.84f, 0.92f);
+                }
+            }
+        }
+
         private void SetBoosterSlotVisual(Transform slotTr, bool isUnlocked, int unlockLevel, int currentCount)
         {
             if (slotTr == null) return;
@@ -1273,6 +1579,7 @@ namespace BlockMergePuzzle.UI
                 }
             }
 
+            EnsureBoosterCountBadge(slotTr, font);
             GameObject lockedVisual = EnsureLockedBoosterVisual(slotTr, font);
             Image bgImg = slotTr.GetComponent<Image>();
             Transform iconTr = slotTr.Find("Icon");
@@ -1312,32 +1619,14 @@ namespace BlockMergePuzzle.UI
                 Image iconImg = iconTr.GetComponent<Image>();
                 if (iconImg != null)
                 {
-                    iconImg.color = Color.white;
+                    iconImg.color = currentCount > 0 ? Color.white : new Color(0.76f, 0.76f, 0.84f, 0.92f);
                 }
             }
 
             if (badgeTr != null)
             {
                 badgeTr.gameObject.SetActive(true);
-                Image bImg = badgeTr.GetComponent<Image>();
-                if (bImg != null)
-                {
-                    bImg.color = new Color(0.10f, 0.14f, 0.28f, 0.96f);
-                }
-
-                Outline outline = badgeTr.GetComponent<Outline>();
-                if (outline != null)
-                {
-                    outline.effectColor = new Color(0.35f, 0.90f, 1.0f, 0.92f);
-                }
-
-                Text text = badgeTr.GetComponentInChildren<Text>(true);
-                if (text != null)
-                {
-                    text.text = "x" + currentCount;
-                    text.fontSize = 26;
-                    text.color = new Color(0.99f, 0.95f, 0.70f);
-                }
+                ApplyBoosterCountBadgeVisual(badgeTr, currentCount, animatePulse: false);
             }
         }
 
@@ -1352,9 +1641,7 @@ namespace BlockMergePuzzle.UI
             UpdateLevelDisplay();
             UpdateBoosterUnlockStates();
             StartTimer();
-            TryShowFreezeBoosterTutorial();
-            TryShowMagnetBoosterTutorial();
-            TryShowWandBoosterTutorial();
+            ScheduleLevelStartOverlays();
         }
 
         private void HandleLevelInitialized()
@@ -1365,9 +1652,91 @@ namespace BlockMergePuzzle.UI
             {
                 ResetTimer();
             }
+            ScheduleLevelStartOverlays();
+        }
+
+        private Coroutine _startOverlaysCoroutine;
+
+        private void ScheduleLevelStartOverlays()
+        {
+            if (_startOverlaysCoroutine != null)
+            {
+                StopCoroutine(_startOverlaysCoroutine);
+                _startOverlaysCoroutine = null;
+            }
+
+            if (LevelLoadingTransition.IsTransitioning)
+            {
+                _startOverlaysCoroutine = StartCoroutine(CoTriggerLevelStartOverlaysAfterTransition());
+            }
+            else
+            {
+                TriggerLevelStartOverlays();
+            }
+        }
+
+        private IEnumerator CoTriggerLevelStartOverlaysAfterTransition()
+        {
+            while (LevelLoadingTransition.IsTransitioning)
+            {
+                yield return null;
+            }
+            _startOverlaysCoroutine = null;
+            TriggerLevelStartOverlays();
+        }
+
+        private void TriggerLevelStartOverlays()
+        {
+            TryShowIceBlocksIntro();
+            TryShowIceGateIntro();
             TryShowFreezeBoosterTutorial();
             TryShowMagnetBoosterTutorial();
             TryShowWandBoosterTutorial();
+            TryShowDifficultyWarning();
+        }
+
+        private void TryShowDifficultyWarning()
+        {
+            if (!Application.isPlaying) return;
+            if (IsVictoryShowing || IsTimeOutShowing || IsBoosterTutorialShowing || IsDifficultyWarningShowing) return;
+
+            HomeLevelDifficulty diff = GetCurrentLevelDifficulty();
+            if (diff == HomeLevelDifficulty.Hard)
+            {
+                EnsureDifficultyWarningController().ShowWarning(isSuperHard: false);
+            }
+            else if (diff == HomeLevelDifficulty.SuperHard)
+            {
+                EnsureDifficultyWarningController().ShowWarning(isSuperHard: true);
+            }
+        }
+
+        private void TryShowIceBlocksIntro()
+        {
+            if (!Application.isPlaying) return;
+            if (IsVictoryShowing || IsTimeOutShowing) return;
+            if (GetCurrentLevelNumber() != IceBlocksIntroLevel) return;
+            if (PlayerPrefs.GetInt(PrefIceBlocksIntroSeenKey, 0) != 0) return;
+
+            EnsureIceBlocksIntroController().ShowIntro(() =>
+            {
+                PlayerPrefs.SetInt(PrefIceBlocksIntroSeenKey, 1);
+                PlayerPrefs.Save();
+            });
+        }
+
+        private void TryShowIceGateIntro()
+        {
+            if (!Application.isPlaying) return;
+            if (IsVictoryShowing || IsTimeOutShowing) return;
+            if (GetCurrentLevelNumber() != IceGateIntroLevel) return;
+            if (PlayerPrefs.GetInt(PrefIceGateIntroSeenKey, 0) != 0) return;
+
+            EnsureIceBlocksIntroController().ShowIceGateIntro(() =>
+            {
+                PlayerPrefs.SetInt(PrefIceGateIntroSeenKey, 1);
+                PlayerPrefs.Save();
+            });
         }
 
         private void TryShowFreezeBoosterTutorial()
@@ -1440,9 +1809,13 @@ namespace BlockMergePuzzle.UI
         {
             CleanupWinEffects();
             CleanupTimeOutEffects();
+            ClearLowTimeWarningVisuals();
+            HideQuitConfirmPanel();
             _freezeEffectController?.StopImmediate();
             _magnetController?.StopImmediate();
             _wandController?.StopImmediate();
+            _iceBlocksIntroController?.StopImmediate();
+            _difficultyWarningController?.StopImmediate();
             if (Instance == this)
             {
                 Instance = null;
@@ -1516,11 +1889,22 @@ namespace BlockMergePuzzle.UI
             if (IsTimeOutShowing)
             {
                 float dt = Time.unscaledDeltaTime;
-                _timeOutLifeRegenSeconds -= dt;
-                if (_timeOutLifeRegenSeconds <= 0f) _timeOutLifeRegenSeconds = 30f * 60f;
-                if (_timeOutLivesTimerText != null)
+                int currentLives = PlayerPrefs.HasKey(PrefLivesKey) ? PlayerPrefs.GetInt(PrefLivesKey, DefaultLives) : DefaultLives;
+                if (currentLives >= MaxLives)
                 {
-                    _timeOutLivesTimerText.text = FormatTimeMMSS(_timeOutLifeRegenSeconds);
+                    if (_timeOutLivesTimerText != null && _timeOutLivesTimerText.text != "Full")
+                    {
+                        _timeOutLivesTimerText.text = "Full";
+                    }
+                }
+                else
+                {
+                    _timeOutLifeRegenSeconds -= dt;
+                    if (_timeOutLifeRegenSeconds <= 0f) _timeOutLifeRegenSeconds = 30f * 60f;
+                    if (_timeOutLivesTimerText != null)
+                    {
+                        _timeOutLivesTimerText.text = FormatTimeMMSS(_timeOutLifeRegenSeconds);
+                    }
                 }
 
                 if (_timeOutIntroComplete)
@@ -1545,9 +1929,11 @@ namespace BlockMergePuzzle.UI
             if (_freezeEffectController != null && _freezeEffectController.IsActivating)
             {
                 // Keep level timer frozen while Freeze booster flies to the timer banner
+                ClearLowTimeWarningVisuals();
             }
             else if (_freezeTimerRemaining > 0f)
             {
+                ClearLowTimeWarningVisuals();
                 if (!_isPaused && !IsVictoryShowing && !IsTimeOutShowing)
                 {
                     _freezeTimerRemaining -= Time.deltaTime;
@@ -1566,28 +1952,45 @@ namespace BlockMergePuzzle.UI
                 if (_timeRemaining <= 0f)
                 {
                     _timeRemaining = 0f;
-                    _timeOutLastTickSecond = -1;
+                    ClearLowTimeWarningVisuals();
                     _isTimerRunning = false;
                     UpdateTimeDisplay();
                     OnTimeExpired();
                 }
                 else
                 {
-                    UpdateTimeDisplay();
-                    if (_timeRemaining <= 5f)
+                    int displaySec = Mathf.FloorToInt(_timeRemaining);
+                    bool isLowTime = _timeRemaining > 0f && displaySec <= LowTimeWarningSeconds;
+                    bool isUrgent = isLowTime && displaySec <= 5;
+
+                    if (isLowTime)
                     {
-                        int wholeSec = Mathf.CeilToInt(_timeRemaining);
-                        if (wholeSec != _timeOutLastTickSecond)
+                        if (displaySec != _timeOutLastTickSecond)
                         {
-                            _timeOutLastTickSecond = wholeSec;
-                            if (_timeText != null) StartCoroutine(CoPulseTransform(_timeText.transform, 1.20f, 0.22f));
+                            _timeOutLastTickSecond = displaySec;
+                            _lowTimeBeatFlash = 1f;
+                            if (_timeText != null)
+                            {
+                                if (_timerPulseCoroutine != null) StopCoroutine(_timerPulseCoroutine);
+                                _timeText.transform.localScale = Vector3.one;
+                                _timerPulseCoroutine = StartCoroutine(CoPulseTransform(_timeText.transform, isUrgent ? 1.24f : 1.15f, isUrgent ? 0.22f : 0.24f));
+                            }
                         }
+                        SoundManager.Instance?.SetLowTimeTickLoop(true, isUrgent);
                     }
                     else
                     {
                         _timeOutLastTickSecond = -1;
                     }
+
+                    UpdateLowTimeWarningEffects(isLowTime, isUrgent);
+                    UpdateTimeDisplay();
                 }
+            }
+            else if (_lowTimeVignetteObj != null && _lowTimeVignetteObj.activeSelf)
+            {
+                UpdateLowTimeWarningEffects(false, false);
+                UpdateTimeDisplay();
             }
         }
 
@@ -1862,44 +2265,8 @@ namespace BlockMergePuzzle.UI
             iconImg.raycastTarget = false;
 
             // Count Badge
-            GameObject badgeObj = new GameObject("Badge_Count");
-            badgeObj.transform.SetParent(slotObj.transform, false);
-            RectTransform bRect = badgeObj.AddComponent<RectTransform>();
-            bRect.anchorMin = new Vector2(0.5f, 0.5f);
-            bRect.anchorMax = new Vector2(0.5f, 0.5f);
-            bRect.pivot = new Vector2(0.5f, 0.5f);
-            bRect.anchoredPosition = new Vector2(64f, -64f);
-            bRect.sizeDelta = new Vector2(64f, 64f);
-
-            Image bImg = badgeObj.AddComponent<Image>();
-            bImg.color = new Color(0.10f, 0.14f, 0.28f, 0.96f);
-            bImg.raycastTarget = false;
-
-            Outline bOutline = badgeObj.AddComponent<Outline>();
-            bOutline.effectColor = new Color(0.35f, 0.90f, 1.0f, 0.92f);
-            bOutline.effectDistance = new Vector2(2f, -2f);
-
-            GameObject countObj = new GameObject("CountText");
-            countObj.transform.SetParent(badgeObj.transform, false);
-            RectTransform cRect = countObj.AddComponent<RectTransform>();
-            cRect.anchorMin = Vector2.zero;
-            cRect.anchorMax = Vector2.one;
-            cRect.offsetMin = Vector2.zero;
-            cRect.offsetMax = Vector2.zero;
-
-            Text countText = countObj.AddComponent<Text>();
-            countText.text = "x" + initialCount;
-            countText.font = font;
-            countText.fontSize = 26;
-            countText.fontStyle = FontStyle.Bold;
-            countText.alignment = TextAnchor.MiddleCenter;
-            countText.color = new Color(0.99f, 0.95f, 0.70f);
-            countText.raycastTarget = false;
-
-            Shadow cShadow = countObj.AddComponent<Shadow>();
-            cShadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            cShadow.effectDistance = new Vector2(1.5f, -1.5f);
-            countTextRef = countText;
+            countTextRef = EnsureBoosterCountBadge(slotObj.transform, font);
+            ApplyBoosterCountBadgeVisual(slotObj.transform.Find("Badge_Count"), initialCount, animatePulse: false);
 
             // Locked Visual (glossy cyan-blue + curved red cup + padlock + Lv.X)
             lockRef = EnsureLockedBoosterVisual(slotObj.transform, font);
@@ -1961,6 +2328,27 @@ namespace BlockMergePuzzle.UI
             _tutorialGuide.SetupComponents(bannerObj, bText);
         }
 
+        private static Font GetCosmicDisplayFont(out FontStyle style)
+        {
+            Font custom = Resources.Load<Font>("Fonts/HomeLevelFont");
+#if UNITY_EDITOR
+            if (custom == null)
+            {
+                custom = UnityEditor.AssetDatabase.LoadAssetAtPath<Font>("Assets/Resources/Fonts/HomeLevelFont.ttf");
+            }
+#endif
+            if (custom != null)
+            {
+                style = FontStyle.Normal;
+                return custom;
+            }
+
+            style = FontStyle.Bold;
+            Font fallback = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (fallback == null) fallback = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            return fallback;
+        }
+
         private void BuildPausePanel(Font font)
         {
             // 1. Fullscreen dark backdrop dimming the active game view underneath
@@ -1995,11 +2383,11 @@ namespace BlockMergePuzzle.UI
             closeBtn.onClick.AddListener(ResumeGame);
 
             // 4. Settings Rows Container (3 purple rounded cards matching Image #11)
-            GameObject settingsCard = CreateUIPanel("SettingsCard", dialog.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -44f), new Vector2(740f, 460f));
+            GameObject settingsCard = CreateUIPanel("SettingsCard", dialog.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 16f), new Vector2(740f, 380f));
             SetImageColor(settingsCard, Color.clear);
 
             // Row 1: Sound
-            BuildSettingRow(settingsCard.transform, "SoundRow", 156f, "Sound", font,
+            BuildSettingRow(settingsCard.transform, "SoundRow", 126f, "Sound", font,
                 ref _soundIconImg, _soundEnabled ? "Vector 389" : "Vector 390",
                 ref _soundToggleImg, _soundEnabled ? "Group 334" : "Group 333",
                 ToggleSound);
@@ -2011,10 +2399,89 @@ namespace BlockMergePuzzle.UI
                 ToggleMusic);
 
             // Row 3: Vibration
-            BuildSettingRow(settingsCard.transform, "VibrationRow", -156f, "Vibration", font,
+            BuildSettingRow(settingsCard.transform, "VibrationRow", -126f, "Vibration", font,
                 ref _vibrationIconImg, _vibrationEnabled ? "Vector 394" : "Vector 395",
                 ref _vibrationToggleImg, _vibrationEnabled ? "Group 334" : "Group 333",
                 ToggleVibration);
+
+            // 5. Smooth 3D Lavender-Purple Home Button at bottom inside DialogBox
+            Sprite homeBtnSprite = GemSpriteManager.GetSettingSprite("btn_home_setting");
+            GameObject homeObj = CreateUIPanel(
+                "Btn_Home",
+                dialog.transform,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                homeBtnSprite != null ? new Vector2(0f, -252f) : new Vector2(0f, -244f),
+                homeBtnSprite != null ? new Vector2(336f, 164f) : new Vector2(356f, 112f));
+            Image homeBg = homeObj.GetComponent<Image>();
+            if (homeBg != null)
+            {
+                if (homeBtnSprite != null)
+                {
+                    homeBg.sprite = homeBtnSprite;
+                    homeBg.type = Image.Type.Simple;
+                    homeBg.preserveAspect = true;
+                    homeBg.color = Color.white;
+                }
+                else
+                {
+                    homeBg.sprite = SpriteGenerator.GetPurpleHomeButtonSprite();
+                    homeBg.type = Image.Type.Sliced;
+                    homeBg.color = Color.white;
+                }
+            }
+            Button homeBtn = homeObj.AddComponent<Button>();
+            homeBtn.targetGraphic = homeBg;
+            homeBtn.onClick.AddListener(OnPauseHomeClicked);
+
+            if (homeBtnSprite == null)
+            {
+                GameObject homeIconObj = new GameObject("HomeIcon");
+                homeIconObj.transform.SetParent(homeObj.transform, false);
+                RectTransform homeIconRect = homeIconObj.AddComponent<RectTransform>();
+                homeIconRect.anchorMin = new Vector2(0.5f, 0.5f);
+                homeIconRect.anchorMax = new Vector2(0.5f, 0.5f);
+                homeIconRect.pivot = new Vector2(0.5f, 0.5f);
+                homeIconRect.anchoredPosition = new Vector2(-72f, 4f);
+                homeIconRect.sizeDelta = new Vector2(46f, 46f);
+
+                Image homeIconImg = homeIconObj.AddComponent<Image>();
+                homeIconImg.sprite = GemSpriteManager.GetHomeSceneSprite("home");
+                homeIconImg.preserveAspect = true;
+                homeIconImg.color = Color.white;
+                homeIconImg.raycastTarget = false;
+
+                Shadow homeIconShadow = homeIconObj.AddComponent<Shadow>();
+                homeIconShadow.effectColor = new Color(0.24f, 0.06f, 0.50f, 0.55f);
+                homeIconShadow.effectDistance = new Vector2(0f, -3f);
+
+                Font cosmicFont = GetCosmicDisplayFont(out FontStyle cosmicStyle);
+                GameObject homeLabelObj = new GameObject("HomeLabel");
+                homeLabelObj.transform.SetParent(homeObj.transform, false);
+                RectTransform homeLabelRect = homeLabelObj.AddComponent<RectTransform>();
+                homeLabelRect.anchorMin = new Vector2(0.5f, 0.5f);
+                homeLabelRect.anchorMax = new Vector2(0.5f, 0.5f);
+                homeLabelRect.pivot = new Vector2(0.5f, 0.5f);
+                homeLabelRect.anchoredPosition = new Vector2(24f, 4f);
+                homeLabelRect.sizeDelta = new Vector2(180f, 64f);
+
+                Text homeLabelText = homeLabelObj.AddComponent<Text>();
+                homeLabelText.text = "Home";
+                homeLabelText.font = cosmicFont;
+                homeLabelText.fontStyle = cosmicStyle;
+                homeLabelText.fontSize = 40;
+                homeLabelText.alignment = TextAnchor.MiddleCenter;
+                homeLabelText.color = Color.white;
+                homeLabelText.raycastTarget = false;
+
+                Outline homeLabelOutline = homeLabelObj.AddComponent<Outline>();
+                homeLabelOutline.effectColor = new Color(0.32f, 0.10f, 0.62f, 0.35f);
+                homeLabelOutline.effectDistance = new Vector2(1f, -1f);
+
+                Shadow homeLabelShadow = homeLabelObj.AddComponent<Shadow>();
+                homeLabelShadow.effectColor = new Color(0.24f, 0.06f, 0.50f, 0.62f);
+                homeLabelShadow.effectDistance = new Vector2(0f, -3.5f);
+            }
 
             UpdatePauseSettingViews();
             _pausePanel.SetActive(false);
@@ -2032,7 +2499,7 @@ namespace BlockMergePuzzle.UI
             rowRect.anchorMax = new Vector2(0.5f, 0.5f);
             rowRect.pivot = new Vector2(0.5f, 0.5f);
             rowRect.anchoredPosition = new Vector2(0f, posY);
-            rowRect.sizeDelta = new Vector2(720f, 134f);
+            rowRect.sizeDelta = new Vector2(710f, 108f);
 
             Image rowBg = rowObj.AddComponent<Image>();
             rowBg.sprite = SpriteGenerator.GetSettingRowSprite();
@@ -2047,8 +2514,8 @@ namespace BlockMergePuzzle.UI
             iconRect.anchorMin = new Vector2(0f, 0.5f);
             iconRect.anchorMax = new Vector2(0f, 0.5f);
             iconRect.pivot = new Vector2(0.5f, 0.5f);
-            iconRect.anchoredPosition = new Vector2(78f, 0f);
-            iconRect.sizeDelta = new Vector2(72f, 68f);
+            iconRect.anchoredPosition = new Vector2(68f, 0f);
+            iconRect.sizeDelta = new Vector2(58f, 56f);
 
             iconImgRef = iconObj.AddComponent<Image>();
             iconImgRef.sprite = GemSpriteManager.GetSettingSprite(iconSpriteName) ?? GemSpriteManager.GetPauseSprite(iconSpriteName);
@@ -2063,13 +2530,13 @@ namespace BlockMergePuzzle.UI
             labelRect.anchorMin = new Vector2(0f, 0.5f);
             labelRect.anchorMax = new Vector2(0f, 0.5f);
             labelRect.pivot = new Vector2(0f, 0.5f);
-            labelRect.anchoredPosition = new Vector2(168f, 0f);
-            labelRect.sizeDelta = new Vector2(300f, 68f);
+            labelRect.anchoredPosition = new Vector2(148f, 0f);
+            labelRect.sizeDelta = new Vector2(300f, 64f);
 
             Text labelText = labelObj.AddComponent<Text>();
             labelText.text = title;
             labelText.font = font;
-            labelText.fontSize = 42;
+            labelText.fontSize = 38;
             labelText.fontStyle = FontStyle.Bold;
             labelText.alignment = TextAnchor.MiddleLeft;
             labelText.color = new Color(0.95f, 0.91f, 1.0f);
@@ -2086,8 +2553,8 @@ namespace BlockMergePuzzle.UI
             toggleRect.anchorMin = new Vector2(1f, 0.5f);
             toggleRect.anchorMax = new Vector2(1f, 0.5f);
             toggleRect.pivot = new Vector2(0.5f, 0.5f);
-            toggleRect.anchoredPosition = new Vector2(-115f, 0f);
-            toggleRect.sizeDelta = new Vector2(158f, 72f);
+            toggleRect.anchoredPosition = new Vector2(-104f, 0f);
+            toggleRect.sizeDelta = new Vector2(140f, 64f);
 
             toggleImgRef = toggleObj.AddComponent<Image>();
             toggleImgRef.sprite = GemSpriteManager.GetSettingSprite(toggleSpriteName) ?? GemSpriteManager.GetPauseSprite(toggleSpriteName);
@@ -2138,6 +2605,10 @@ namespace BlockMergePuzzle.UI
             PlayerPrefs.Save();
             if (SoundManager.Instance != null)
             {
+                if (_soundEnabled)
+                {
+                    SoundManager.Instance.EnsureAudibleForChannelEnable();
+                }
                 SoundManager.Instance.SoundEnabled = _soundEnabled;
                 if (_soundEnabled) SoundManager.Instance.PlayButton();
             }
@@ -2150,9 +2621,17 @@ namespace BlockMergePuzzle.UI
             _musicEnabled = !_musicEnabled;
             PlayerPrefs.SetInt(PrefMusicKey, _musicEnabled ? 1 : 0);
             PlayerPrefs.Save();
-            if (SoundManager.Instance != null && _soundEnabled)
+            if (SoundManager.Instance != null)
             {
-                SoundManager.Instance.PlayButton();
+                if (_musicEnabled)
+                {
+                    SoundManager.Instance.EnsureAudibleForChannelEnable();
+                }
+                SoundManager.Instance.MusicEnabled = _musicEnabled;
+                if (_soundEnabled)
+                {
+                    SoundManager.Instance.PlayButton();
+                }
             }
             if (_musicToggleImg != null) StartCoroutine(CoButtonPunch(_musicToggleImg.transform));
             UpdatePauseSettingViews();
@@ -2595,6 +3074,7 @@ namespace BlockMergePuzzle.UI
             _timeRemaining = GetLevelDurationSeconds();
             _freezeTimerRemaining = 0f;
             _freezeEffectController?.StopFreezeEffectsOnly();
+            ClearLowTimeWarningVisuals();
             _magnetController?.StopTargetingOnly();
             _wandController?.StopTargetingOnly();
             _hasTimerStartedByInput = false;
@@ -2606,12 +3086,13 @@ namespace BlockMergePuzzle.UI
         public void StopTimer()
         {
             _isTimerRunning = false;
+            ClearLowTimeWarningVisuals();
         }
 
         public void BeginTimerOnFirstInteraction()
         {
             if (_hasTimerStartedByInput || _isTimerRunning) return;
-            if (IsVictoryShowing || IsTimeOutShowing) return;
+            if (IsVictoryShowing || IsTimeOutShowing || IsIceBlocksIntroShowing || IsDifficultyWarningBlockingInput) return;
             if (_timeRemaining <= 0f) return;
             _hasTimerStartedByInput = true;
             _isTimerRunning = true;
@@ -2622,12 +3103,107 @@ namespace BlockMergePuzzle.UI
             _timeRemaining = GetLevelDurationSeconds();
             _freezeTimerRemaining = 0f;
             _freezeEffectController?.StopFreezeEffectsOnly();
+            ClearLowTimeWarningVisuals();
             _magnetController?.StopTargetingOnly();
             _wandController?.StopTargetingOnly();
             _hasTimerStartedByInput = false;
             _isTimerRunning = false;
             _isPaused = false;
             UpdateTimeDisplay();
+        }
+
+        private void EnsureLowTimeWarningOverlay()
+        {
+            if (_lowTimeVignetteObj != null) return;
+
+            _lowTimeVignetteObj = new GameObject("LowTimeVignetteOverlay", typeof(RectTransform));
+            _lowTimeVignetteObj.transform.SetParent(transform, false);
+
+            RectTransform rt = _lowTimeVignetteObj.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            // Keep below Pause/Victory/TimeOut modals, above BoosterBar & board
+            Transform boosterBar = transform.Find("BoosterBar");
+            if (boosterBar != null)
+            {
+                _lowTimeVignetteObj.transform.SetSiblingIndex(boosterBar.GetSiblingIndex() + 1);
+            }
+            else
+            {
+                Transform pausePanel = transform.Find("PausePanel");
+                if (pausePanel != null)
+                {
+                    _lowTimeVignetteObj.transform.SetSiblingIndex(Mathf.Max(0, pausePanel.GetSiblingIndex()));
+                }
+            }
+
+            _lowTimeVignetteImg = _lowTimeVignetteObj.AddComponent<Image>();
+            _lowTimeVignetteImg.sprite = SpriteGenerator.GetLowTimeVignetteSprite();
+            _lowTimeVignetteImg.color = Color.white;
+            _lowTimeVignetteImg.raycastTarget = false;
+
+            _lowTimeVignetteGroup = _lowTimeVignetteObj.AddComponent<CanvasGroup>();
+            _lowTimeVignetteGroup.alpha = 0f;
+            _lowTimeVignetteGroup.blocksRaycasts = false;
+            _lowTimeVignetteGroup.interactable = false;
+
+            _lowTimeVignetteObj.SetActive(false);
+        }
+
+        private void ClearLowTimeWarningVisuals()
+        {
+            _lowTimeBeatFlash = 0f;
+            _timeOutLastTickSecond = -1;
+            SoundManager.Instance?.StopLowTimeTickLoop();
+            if (_timerPulseCoroutine != null)
+            {
+                StopCoroutine(_timerPulseCoroutine);
+                _timerPulseCoroutine = null;
+            }
+            if (_timeText != null)
+            {
+                _timeText.transform.localScale = Vector3.one;
+            }
+            if (_lowTimeVignetteGroup != null)
+            {
+                _lowTimeVignetteGroup.alpha = 0f;
+            }
+            if (_lowTimeVignetteObj != null)
+            {
+                _lowTimeVignetteObj.SetActive(false);
+            }
+        }
+
+        private void UpdateLowTimeWarningEffects(bool active, bool isUrgent)
+        {
+            if (!active)
+            {
+                SoundManager.Instance?.StopLowTimeTickLoop();
+                if (_lowTimeVignetteGroup != null) _lowTimeVignetteGroup.alpha = 0f;
+                if (_lowTimeVignetteObj != null && _lowTimeVignetteObj.activeSelf) _lowTimeVignetteObj.SetActive(false);
+                _lowTimeBeatFlash = 0f;
+                return;
+            }
+
+            EnsureLowTimeWarningOverlay();
+            if (!_lowTimeVignetteObj.activeSelf)
+            {
+                _lowTimeVignetteObj.SetActive(true);
+            }
+
+            _lowTimeBeatFlash = Mathf.MoveTowards(_lowTimeBeatFlash, 0f, Time.deltaTime * (isUrgent ? 2.1f : 1.55f));
+            float breath = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * (isUrgent ? 9.5f : 6.2f));
+            float floorAlpha = isUrgent ? 0.14f : 0.08f;
+            float peakAlpha = isUrgent ? 0.54f : 0.42f;
+            float flashAlpha = Mathf.Clamp01(Mathf.Lerp(floorAlpha + breath * 0.08f, peakAlpha, _lowTimeBeatFlash));
+            if (_lowTimeVignetteGroup != null)
+            {
+                _lowTimeVignetteGroup.alpha = flashAlpha;
+            }
         }
 
         private void UpdateTimeDisplay()
@@ -2639,13 +3215,19 @@ namespace BlockMergePuzzle.UI
             _lastDisplayedTimeString = _timeText.text;
 
             bool isFrozenState = _freezeTimerRemaining > 0f || (_freezeEffectController != null && _freezeEffectController.IsActivating);
+            bool isLowTime = _timeRemaining > 0f && Mathf.FloorToInt(_timeRemaining) <= LowTimeWarningSeconds;
             if (isFrozenState)
             {
                 _timeText.color = new Color(0.75f, 0.97f, 1.0f);
             }
-            else if (_timeRemaining < 20f && _timeRemaining > 0f)
+            else if (isLowTime && _isTimerRunning && !_isPaused && !IsVictoryShowing && !IsTimeOutShowing)
             {
-                _timeText.color = new Color(1f, 0.35f, 0.35f); // Red warning when low on time
+                float pulse = Mathf.Clamp01(_lowTimeBeatFlash * 0.85f + (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) * 0.15f);
+                _timeText.color = Color.Lerp(new Color(1.00f, 0.76f, 0.76f, 1f), new Color(1.00f, 0.10f, 0.12f, 1f), pulse);
+            }
+            else if (isLowTime)
+            {
+                _timeText.color = new Color(1f, 0.30f, 0.30f, 1f);
             }
             else
             {
@@ -2660,14 +3242,29 @@ namespace BlockMergePuzzle.UI
 
         public void OnReturnClicked()
         {
+            if (IsVictoryShowing || IsTimeOutShowing || IsIceBlocksIntroShowing || IsDifficultyWarningBlockingInput || _isQuittingToHome) return;
+            if (_freezeEffectController != null && (_freezeEffectController.IsTutorialShowing || _freezeEffectController.IsActivating)) return;
+            if (_magnetController != null && (_magnetController.IsTutorialShowing || _magnetController.IsExecuting)) return;
+            if (_wandController != null && (_wandController.IsTutorialShowing || _wandController.IsExecuting)) return;
+
+            if (_magnetController != null && _magnetController.IsTargeting)
+            {
+                _magnetController.CancelTargeting();
+            }
+            if (_wandController != null && _wandController.IsTargeting)
+            {
+                _wandController.CancelTargeting();
+            }
+            Gameplay.PlayerPieceController.Instance?.CancelActiveDragIfNeeded();
+
             if (SoundManager.Instance != null) SoundManager.Instance.PlayButton();
             if (_returnButtonImg != null) StartCoroutine(CoButtonPunch(_returnButtonImg.transform));
-            RestartLevel();
+            OpenLifeConfirmPanel(LifeConfirmMode.ReplayLevel);
         }
 
         public void OnPauseClicked()
         {
-            if (IsVictoryShowing || IsTimeOutShowing) return;
+            if (IsVictoryShowing || IsTimeOutShowing || IsIceBlocksIntroShowing) return;
             if (SoundManager.Instance != null) SoundManager.Instance.PlayButton();
             if (_pauseButtonImg != null) StartCoroutine(CoButtonPunch(_pauseButtonImg.transform));
             TogglePause();
@@ -2675,7 +3272,7 @@ namespace BlockMergePuzzle.UI
 
         public void OnBoosterFreezeClicked()
         {
-            if (IsVictoryShowing || IsTimeOutShowing || _isPaused) return;
+            if (IsVictoryShowing || IsTimeOutShowing || _isPaused || IsIceBlocksIntroShowing) return;
             if (_magnetController != null && (_magnetController.IsTutorialShowing || _magnetController.IsExecuting)) return;
             if (_wandController != null && (_wandController.IsTutorialShowing || _wandController.IsExecuting)) return;
             FreezeBoosterEffectController fx = EnsureFreezeEffectController();
@@ -2713,7 +3310,7 @@ namespace BlockMergePuzzle.UI
 
             _freezeCount--;
             SaveBoosterCounts();
-            if (_boosterFreezeCountText != null) _boosterFreezeCountText.text = "x" + _freezeCount;
+            RefreshSingleBoosterVisual("Booster_Freeze", _freezeCount, animatePulse: true);
 
             _freezeTimerRemaining = FreezeBoosterDuration;
             UpdateTimeDisplay();
@@ -2733,7 +3330,7 @@ namespace BlockMergePuzzle.UI
 
         public void OnBoosterMagnetClicked()
         {
-            if (IsVictoryShowing || IsTimeOutShowing || _isPaused) return;
+            if (IsVictoryShowing || IsTimeOutShowing || _isPaused || IsIceBlocksIntroShowing) return;
             if (_freezeEffectController != null && (_freezeEffectController.IsTutorialShowing || _freezeEffectController.IsActivating)) return;
             if (_wandController != null && (_wandController.IsTutorialShowing || _wandController.IsExecuting)) return;
 
@@ -2782,13 +3379,13 @@ namespace BlockMergePuzzle.UI
             {
                 _magnetCount = Mathf.Max(0, _magnetCount - 1);
                 SaveBoosterCounts();
-                if (_boosterMagnetCountText != null) _boosterMagnetCountText.text = "x" + _magnetCount;
+                RefreshSingleBoosterVisual("Booster_Magnet", _magnetCount, animatePulse: true);
             });
         }
 
         public void OnBoosterWandClicked()
         {
-            if (IsVictoryShowing || IsTimeOutShowing || _isPaused) return;
+            if (IsVictoryShowing || IsTimeOutShowing || _isPaused || IsIceBlocksIntroShowing) return;
             if (_freezeEffectController != null && (_freezeEffectController.IsTutorialShowing || _freezeEffectController.IsActivating)) return;
             if (_magnetController != null && (_magnetController.IsTutorialShowing || _magnetController.IsExecuting)) return;
 
@@ -2837,7 +3434,7 @@ namespace BlockMergePuzzle.UI
             {
                 _wandCount = Mathf.Max(0, _wandCount - 1);
                 SaveBoosterCounts();
-                if (_boosterWandCountText != null) _boosterWandCountText.text = "x" + _wandCount;
+                RefreshSingleBoosterVisual("Booster_Wand", _wandCount, animatePulse: true);
             });
         }
 
@@ -2875,8 +3472,24 @@ namespace BlockMergePuzzle.UI
 
         public void TogglePause()
         {
-            if (IsVictoryShowing || IsTimeOutShowing || IsBoosterTutorialShowing) return;
+            if (IsVictoryShowing || IsTimeOutShowing || IsBoosterTutorialShowing || _isQuittingToHome) return;
+            if (_quitConfirmPanel != null && _quitConfirmPanel.activeSelf)
+            {
+                OnQuitConfirmCancelClicked();
+                return;
+            }
             _isPaused = !_isPaused;
+            if (_isPaused)
+            {
+                _soundEnabled = SoundManager.Instance != null
+                    ? SoundManager.Instance.SoundEnabled
+                    : PlayerPrefs.GetInt(PrefSoundKey, 1) == 1;
+                _musicEnabled = SoundManager.Instance != null
+                    ? SoundManager.Instance.MusicEnabled
+                    : PlayerPrefs.GetInt(PrefMusicKey, 1) == 1;
+                _vibrationEnabled = PlayerPrefs.GetInt(PrefVibrationKey, 1) == 1;
+                UpdatePauseSettingViews();
+            }
             if (_pausePanel != null)
             {
                 if (_isPaused) _pausePanel.transform.SetAsLastSibling();
@@ -2887,13 +3500,501 @@ namespace BlockMergePuzzle.UI
 
         public void ResumeGame()
         {
+            if (_isQuittingToHome) return;
             if (SoundManager.Instance != null) SoundManager.Instance.PlayButton();
             _isPaused = false;
+            HideQuitConfirmPanel();
             if (_pausePanel != null)
             {
                 _pausePanel.SetActive(false);
             }
             Time.timeScale = 1f;
+        }
+
+        public void OnPauseHomeClicked()
+        {
+            if (IsVictoryShowing || IsTimeOutShowing || _isQuittingToHome) return;
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayButton();
+            OpenLifeConfirmPanel(LifeConfirmMode.QuitToHome);
+        }
+
+        private void ApplyLifeConfirmButtonVisual(LifeConfirmMode mode)
+        {
+            if (_quitConfirmBtnImg == null) return;
+
+            Sprite customBtnSprite = (mode == LifeConfirmMode.ReplayLevel)
+                ? _quitConfirmReplayBtnSprite
+                : _quitConfirmQuitBtnSprite;
+            if (customBtnSprite != null)
+            {
+                _quitConfirmBtnImg.sprite = customBtnSprite;
+                _quitConfirmBtnImg.type = Image.Type.Simple;
+                _quitConfirmBtnImg.preserveAspect = true;
+                if (_quitConfirmBtnLabel != null)
+                {
+                    _quitConfirmBtnLabel.gameObject.SetActive(false);
+                }
+            }
+            else
+            {
+                _quitConfirmBtnImg.sprite = _quitConfirmFallbackBtnSprite;
+                _quitConfirmBtnImg.type = Image.Type.Simple;
+                _quitConfirmBtnImg.preserveAspect = false;
+                if (_quitConfirmBtnLabel != null)
+                {
+                    _quitConfirmBtnLabel.gameObject.SetActive(true);
+                    _quitConfirmBtnLabel.text = (mode == LifeConfirmMode.ReplayLevel) ? "REPLAY" : "QUIT";
+                }
+            }
+        }
+
+        private void OpenLifeConfirmPanel(LifeConfirmMode mode)
+        {
+            _lifeConfirmMode = mode;
+            if (_pausePanel != null) _pausePanel.SetActive(false);
+            _isPaused = true;
+            Time.timeScale = 0f;
+
+            EnsureQuitConfirmPanel();
+
+            ApplyLifeConfirmButtonVisual(mode);
+
+            int lives = PlayerPrefs.HasKey(PrefLivesKey) ? PlayerPrefs.GetInt(PrefLivesKey, DefaultLives) : DefaultLives;
+            lives = Mathf.Clamp(lives, 0, MaxLives);
+            int coins = PlayerPrefs.HasKey(PrefCoinsKey) ? PlayerPrefs.GetInt(PrefCoinsKey, DefaultStartingCoinsIfUnset) : DefaultStartingCoinsIfUnset;
+
+            if (_quitLivesCountText != null) _quitLivesCountText.text = lives.ToString();
+            if (_quitLivesStatusText != null) _quitLivesStatusText.text = lives >= MaxLives ? "Full" : "30:00";
+            if (_quitCoinsCountText != null) _quitCoinsCountText.text = coins.ToString();
+
+            if (_quitHeartLeftRect != null)
+            {
+                _quitHeartLeftRect.anchoredPosition = new Vector2(-7f, 2f);
+                _quitHeartLeftRect.localEulerAngles = new Vector3(0f, 0f, 4f);
+            }
+            if (_quitHeartRightRect != null)
+            {
+                _quitHeartRightRect.anchoredPosition = new Vector2(7f, 2f);
+                _quitHeartRightRect.localEulerAngles = new Vector3(0f, 0f, -4f);
+            }
+            if (_quitHeartGraphicRect != null)
+            {
+                _quitHeartGraphicRect.anchoredPosition = Vector2.zero;
+                _quitHeartGraphicRect.localScale = Vector3.one;
+                _quitHeartGraphicRect.localEulerAngles = Vector3.zero;
+            }
+            if (_quitConfirmBtn != null) _quitConfirmBtn.interactable = true;
+
+            _quitConfirmPanel.transform.SetAsLastSibling();
+            _quitConfirmPanel.SetActive(true);
+
+            if (Application.isPlaying)
+            {
+                if (_quitConfirmAnimCoroutine != null) StopCoroutine(_quitConfirmAnimCoroutine);
+                _quitConfirmAnimCoroutine = StartCoroutine(CoShowQuitConfirmIntro());
+            }
+            else
+            {
+                if (_quitConfirmCanvasGroup != null) _quitConfirmCanvasGroup.alpha = 1f;
+                if (_quitConfirmCardRect != null) _quitConfirmCardRect.localScale = Vector3.one;
+            }
+        }
+
+        public void OnQuitConfirmCancelClicked()
+        {
+            if (_isQuittingToHome) return;
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayButton();
+            HideQuitConfirmPanel();
+            _isPaused = false;
+            if (_pausePanel != null) _pausePanel.SetActive(false);
+            Time.timeScale = 1f;
+        }
+
+        public void OnConfirmQuitToHomeClicked()
+        {
+            if (_isQuittingToHome) return;
+            _isQuittingToHome = true;
+            if (_quitConfirmBtn != null) _quitConfirmBtn.interactable = false;
+            StartCoroutine(CoConfirmLoseLifeAndExecute(_lifeConfirmMode));
+        }
+
+        private void HideQuitConfirmPanel()
+        {
+            if (_quitConfirmAnimCoroutine != null)
+            {
+                StopCoroutine(_quitConfirmAnimCoroutine);
+                _quitConfirmAnimCoroutine = null;
+            }
+            if (_quitConfirmPanel != null)
+            {
+                _quitConfirmPanel.SetActive(false);
+            }
+        }
+
+        private void EnsureQuitConfirmPanel()
+        {
+            if (_quitConfirmPanel != null) return;
+
+            Font cosmicFont = GetCosmicDisplayFont(out FontStyle cosmicStyle);
+            Sprite homeHeartSp = GemSpriteManager.GetHomeSceneSprite("heart");
+            Sprite homeCoinsSp = GemSpriteManager.GetHomeSceneSprite("coins");
+
+            Sprite customCardSp = GemSpriteManager.GetReplayConfirmSprite("replay_confirm_card", "Group 758");
+            Sprite customReplayBtnSp = GemSpriteManager.GetReplayConfirmSprite("replay_confirm_btn", "Group 759");
+            Sprite customQuitBtnSp = GemSpriteManager.GetReplayConfirmSprite("quit_confirm_btn", "Group 763");
+            Sprite customHeartSp = GemSpriteManager.GetReplayConfirmSprite("replay_confirm_heart", "Group 760");
+
+            bool usesCustomCard = customCardSp != null;
+            _quitConfirmUsesCustomHeartSprite = customHeartSp != null;
+            _quitConfirmReplayBtnSprite = customReplayBtnSp;
+            _quitConfirmQuitBtnSprite = customQuitBtnSp;
+            _quitConfirmFallbackBtnSprite = SpriteGenerator.GetQuitConfirmOrangeButtonSprite();
+
+            Sprite cardSp = customCardSp ?? SpriteGenerator.GetQuitConfirmCardSprite();
+            Sprite insetBoxSp = usesCustomCard ? null : SpriteGenerator.GetQuitConfirmInsetBoxSprite();
+            Sprite closeSp = SpriteGenerator.GetQuitConfirmCloseButtonSprite();
+            Sprite heartLeftSp = _quitConfirmUsesCustomHeartSprite ? null : SpriteGenerator.GetQuitConfirmHeartLeftSprite();
+            Sprite heartRightSp = _quitConfirmUsesCustomHeartSprite ? null : SpriteGenerator.GetQuitConfirmHeartRightSprite();
+
+            _quitConfirmPanel = CreateUIPanel("QuitConfirmPanel", transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            SetImageColor(_quitConfirmPanel, new Color(0.02f, 0.015f, 0.06f, 0.84f));
+            Button backdropBtn = _quitConfirmPanel.AddComponent<Button>();
+            backdropBtn.transition = Selectable.Transition.None;
+            backdropBtn.onClick.AddListener(OnQuitConfirmCancelClicked);
+
+            _quitConfirmCanvasGroup = _quitConfirmPanel.AddComponent<CanvasGroup>();
+            _quitConfirmCanvasGroup.alpha = 0f;
+
+            // 1. Top Resource Pills (matching HomeScene Heart & Coins)
+            GameObject topBarObj = CreateUIContainer("QuitTopBar", _quitConfirmPanel.transform,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(680f, 118f));
+            RectTransform quitTopBarRect = topBarObj.GetComponent<RectTransform>();
+
+            Image livesPill = CreateWinImage("QuitLivesPill", quitTopBarRect, new Vector2(-156f, 0f), new Vector2(274f, 102f),
+                homeHeartSp, Color.white, preserveAspect: true);
+            _quitLivesCountText = CreateStyledText("LivesCountText", livesPill.transform, DefaultLives.ToString(), cosmicFont, 38,
+                Color.white, new Vector2(-86f, 7f), new Vector2(64f, 52f), true,
+                new Color(0.20f, 0.02f, 0.09f, 0.90f), new Vector2(0f, -2.5f));
+            Outline lCntOut = _quitLivesCountText.gameObject.AddComponent<Outline>();
+            lCntOut.effectColor = new Color(0.361f, 0.055f, 0.157f, 0.98f);
+            lCntOut.effectDistance = new Vector2(2.2f, -2.2f);
+
+            _quitLivesStatusText = CreateStyledText("LivesStatusText", livesPill.transform, "Full", cosmicFont, 33,
+                new Color(0.153f, 0.094f, 0.329f), new Vector2(46f, 2f), new Vector2(148f, 52f), true,
+                new Color(1f, 1f, 1f, 0.55f), new Vector2(0f, -1f));
+
+            Image coinsPill = CreateWinImage("QuitCoinsPill", quitTopBarRect, new Vector2(156f, 0f), new Vector2(284f, 112f),
+                homeCoinsSp, Color.white, preserveAspect: true);
+            _quitCoinsCountText = CreateStyledText("CoinsCountText", coinsPill.transform, "0", cosmicFont, 36,
+                new Color(0.153f, 0.094f, 0.329f), new Vector2(46f, 3f), new Vector2(156f, 54f), true,
+                new Color(1f, 1f, 1f, 0.55f), new Vector2(0f, -1f));
+
+            // 2. Center Lavender-Stone Card with Integrated Royal-Purple Header ("ARE YOU SURE?")
+            Vector2 cardSize = usesCustomCard ? new Vector2(840f, 860f) : new Vector2(760f, 760f);
+            GameObject cardObj = CreateUIPanel("QuitConfirmCard", _quitConfirmPanel.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -16f), cardSize);
+            _quitConfirmCardRect = cardObj.GetComponent<RectTransform>();
+            Image cardImg = cardObj.GetComponent<Image>();
+            if (cardImg != null)
+            {
+                cardImg.sprite = cardSp;
+                cardImg.type = Image.Type.Simple;
+                cardImg.preserveAspect = usesCustomCard;
+                cardImg.color = Color.white;
+            }
+
+            // Header Title inside the integrated purple top bar
+            GameObject headerTxtObj = new GameObject("HeaderText");
+            headerTxtObj.transform.SetParent(cardObj.transform, false);
+            RectTransform headerTxtRect = headerTxtObj.AddComponent<RectTransform>();
+            headerTxtRect.anchorMin = new Vector2(0.5f, 0.5f);
+            headerTxtRect.anchorMax = new Vector2(0.5f, 0.5f);
+            headerTxtRect.pivot = new Vector2(0.5f, 0.5f);
+            headerTxtRect.anchoredPosition = usesCustomCard ? new Vector2(0f, 364f) : new Vector2(0f, 314f);
+            headerTxtRect.sizeDelta = usesCustomCard ? new Vector2(560f, 96f) : new Vector2(540f, 96f);
+            Text headerText = headerTxtObj.AddComponent<Text>();
+            headerText.text = "ARE YOU SURE?";
+            headerText.font = cosmicFont;
+            headerText.fontStyle = cosmicStyle;
+            headerText.fontSize = usesCustomCard ? 54 : 50;
+            headerText.alignment = TextAnchor.MiddleCenter;
+            headerText.color = Color.white;
+            headerText.raycastTarget = false;
+            Outline hOut = headerTxtObj.AddComponent<Outline>();
+            hOut.effectColor = new Color(0.14f, 0.04f, 0.36f, 0.96f);
+            hOut.effectDistance = new Vector2(2.5f, -2.5f);
+            Shadow hShad = headerTxtObj.AddComponent<Shadow>();
+            hShad.effectColor = new Color(0.08f, 0.02f, 0.22f, 0.85f);
+            hShad.effectDistance = new Vector2(0f, -4f);
+
+            // Close 'X' Circular Purple Button inside upper-right of header
+            Vector2 closePos = usesCustomCard ? new Vector2(348f, 364f) : new Vector2(306f, 314f);
+            Vector2 closeSize = usesCustomCard ? new Vector2(78f, 78f) : new Vector2(76f, 76f);
+            GameObject closeObj = CreateUIPanel("Btn_Close", cardObj.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), closePos, closeSize);
+            Image closeImg = closeObj.GetComponent<Image>();
+            if (closeImg != null)
+            {
+                closeImg.sprite = closeSp;
+                closeImg.preserveAspect = true;
+                closeImg.color = Color.white;
+            }
+            Button closeBtn = closeObj.AddComponent<Button>();
+            closeBtn.targetGraphic = closeImg;
+            closeBtn.onClick.AddListener(OnQuitConfirmCancelClicked);
+
+            // Medium-Lavender Inset Box (only for procedural fallback; Group 758.png includes the inset box)
+            if (!usesCustomCard)
+            {
+                GameObject showcaseBox = CreateUIPanel("HeartShowcaseBox", cardObj.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 84f), new Vector2(648f, 286f));
+                Image showcaseImg = showcaseBox.GetComponent<Image>();
+                if (showcaseImg != null)
+                {
+                    showcaseImg.sprite = insetBoxSp;
+                    showcaseImg.type = Image.Type.Simple;
+                    showcaseImg.preserveAspect = false;
+                    showcaseImg.color = Color.white;
+                    showcaseImg.raycastTarget = false;
+                }
+            }
+
+            // Glossy 3D Scarlet Cracked Heart + "-1"
+            Vector2 heartRootPos = usesCustomCard ? new Vector2(0f, 82f) : new Vector2(0f, 84f);
+            Vector2 heartRootSize = usesCustomCard ? new Vector2(340f, 294f) : new Vector2(300f, 260f);
+            GameObject heartRoot = CreateUIPanel("HeartRoot", cardObj.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), heartRootPos, heartRootSize);
+            SetImageColor(heartRoot, Color.clear);
+            if (heartRoot.GetComponent<Image>() != null) heartRoot.GetComponent<Image>().raycastTarget = false;
+
+            if (_quitConfirmUsesCustomHeartSprite)
+            {
+                GameObject heartGraphicObj = CreateUIPanel("HeartGraphic", heartRoot.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(330f, 284f));
+                _quitHeartGraphicRect = heartGraphicObj.GetComponent<RectTransform>();
+                Image hgImg = heartGraphicObj.GetComponent<Image>();
+                if (hgImg != null)
+                {
+                    hgImg.sprite = customHeartSp;
+                    hgImg.preserveAspect = true;
+                    hgImg.color = Color.white;
+                    hgImg.raycastTarget = false;
+                }
+                _quitHeartLeftRect = null;
+                _quitHeartRightRect = null;
+            }
+            else
+            {
+                _quitHeartGraphicRect = null;
+
+                GameObject hlObj = CreateUIPanel("HeartLeft", heartRoot.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-7f, 2f), new Vector2(264f, 264f));
+                _quitHeartLeftRect = hlObj.GetComponent<RectTransform>();
+                _quitHeartLeftRect.localEulerAngles = new Vector3(0f, 0f, 4f);
+                Image hlImg = hlObj.GetComponent<Image>();
+                if (hlImg != null)
+                {
+                    hlImg.sprite = heartLeftSp;
+                    hlImg.preserveAspect = true;
+                    hlImg.color = Color.white;
+                    hlImg.raycastTarget = false;
+                }
+
+                GameObject hrObj = CreateUIPanel("HeartRight", heartRoot.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(7f, 2f), new Vector2(264f, 264f));
+                _quitHeartRightRect = hrObj.GetComponent<RectTransform>();
+                _quitHeartRightRect.localEulerAngles = new Vector3(0f, 0f, -4f);
+                Image hrImg = hrObj.GetComponent<Image>();
+                if (hrImg != null)
+                {
+                    hrImg.sprite = heartRightSp;
+                    hrImg.preserveAspect = true;
+                    hrImg.color = Color.white;
+                    hrImg.raycastTarget = false;
+                }
+
+                GameObject minusObj = new GameObject("MinusOneLabel");
+                minusObj.transform.SetParent(heartRoot.transform, false);
+                RectTransform minusRect = minusObj.AddComponent<RectTransform>();
+                minusRect.anchorMin = new Vector2(0.5f, 0.5f);
+                minusRect.anchorMax = new Vector2(0.5f, 0.5f);
+                minusRect.pivot = new Vector2(0.5f, 0.5f);
+                minusRect.anchoredPosition = new Vector2(-2f, -2f);
+                minusRect.sizeDelta = new Vector2(200f, 120f);
+                Text minusText = minusObj.AddComponent<Text>();
+                minusText.text = "-1";
+                minusText.font = cosmicFont;
+                minusText.fontStyle = cosmicStyle;
+                minusText.fontSize = 88;
+                minusText.alignment = TextAnchor.MiddleCenter;
+                minusText.color = Color.white;
+                minusText.raycastTarget = false;
+                Outline mOut = minusObj.AddComponent<Outline>();
+                mOut.effectColor = new Color(0.36f, 0.02f, 0.06f, 0.98f);
+                mOut.effectDistance = new Vector2(4f, -4f);
+                Shadow mShad = minusObj.AddComponent<Shadow>();
+                mShad.effectColor = new Color(0.18f, 0.01f, 0.03f, 0.90f);
+                mShad.effectDistance = new Vector2(0f, -6f);
+            }
+
+            // Warning Description on light lavender background
+            GameObject warnObj = new GameObject("WarningText");
+            warnObj.transform.SetParent(cardObj.transform, false);
+            RectTransform warnRect = warnObj.AddComponent<RectTransform>();
+            warnRect.anchorMin = new Vector2(0.5f, 0.5f);
+            warnRect.anchorMax = new Vector2(0.5f, 0.5f);
+            warnRect.pivot = new Vector2(0.5f, 0.5f);
+            warnRect.anchoredPosition = usesCustomCard ? new Vector2(0f, -155f) : new Vector2(0f, -118f);
+            warnRect.sizeDelta = usesCustomCard ? new Vector2(740f, 68f) : new Vector2(660f, 72f);
+            Text warnText = warnObj.AddComponent<Text>();
+            warnText.text = "You will lose <color=#D93829>1 life</color> if you proceed.";
+            warnText.supportRichText = true;
+            warnText.font = cosmicFont;
+            warnText.fontStyle = cosmicStyle;
+            warnText.fontSize = usesCustomCard ? 35 : 33;
+            warnText.alignment = TextAnchor.MiddleCenter;
+            warnText.color = new Color(0.176f, 0.145f, 0.361f, 1f);
+            warnText.raycastTarget = false;
+
+            // Confirm Action Button (Beveled Orange-Red Stone REPLAY / QUIT)
+            Vector2 btnPos = usesCustomCard ? new Vector2(0f, -284f) : new Vector2(0f, -242f);
+            Vector2 btnSize = usesCustomCard ? new Vector2(396f, 163f) : new Vector2(410f, 128f);
+            GameObject quitObj = CreateUIPanel("Btn_Quit", cardObj.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), btnPos, btnSize);
+            Image quitImg = quitObj.GetComponent<Image>();
+            _quitConfirmBtnImg = quitImg;
+            if (quitImg != null)
+            {
+                quitImg.sprite = _quitConfirmFallbackBtnSprite;
+                quitImg.type = Image.Type.Simple;
+                quitImg.preserveAspect = false;
+                quitImg.color = Color.white;
+            }
+            _quitConfirmBtn = quitObj.AddComponent<Button>();
+            _quitConfirmBtn.targetGraphic = quitImg;
+            _quitConfirmBtn.onClick.AddListener(OnConfirmQuitToHomeClicked);
+
+            GameObject quitTxtObj = new GameObject("QuitLabel");
+            quitTxtObj.transform.SetParent(quitObj.transform, false);
+            RectTransform quitTxtRect = quitTxtObj.AddComponent<RectTransform>();
+            quitTxtRect.anchorMin = Vector2.zero;
+            quitTxtRect.anchorMax = Vector2.one;
+            quitTxtRect.offsetMin = new Vector2(0f, 8f);
+            quitTxtRect.offsetMax = Vector2.zero;
+            Text quitText = quitTxtObj.AddComponent<Text>();
+            quitText.text = (_lifeConfirmMode == LifeConfirmMode.ReplayLevel) ? "REPLAY" : "QUIT";
+            _quitConfirmBtnLabel = quitText;
+            quitText.font = cosmicFont;
+            quitText.fontStyle = cosmicStyle;
+            quitText.fontSize = 54;
+            quitText.alignment = TextAnchor.MiddleCenter;
+            quitText.color = Color.white;
+            quitText.raycastTarget = false;
+            Outline qOut = quitTxtObj.AddComponent<Outline>();
+            qOut.effectColor = new Color(0.42f, 0.05f, 0.02f, 0.98f);
+            qOut.effectDistance = new Vector2(3f, -3f);
+            Shadow qShad = quitTxtObj.AddComponent<Shadow>();
+            qShad.effectColor = new Color(0.24f, 0.02f, 0.01f, 0.88f);
+            qShad.effectDistance = new Vector2(0f, -5f);
+
+            ApplyLifeConfirmButtonVisual(_lifeConfirmMode);
+
+            _quitConfirmPanel.SetActive(false);
+        }
+
+        private IEnumerator CoShowQuitConfirmIntro()
+        {
+            const float dur = 0.22f;
+            float elapsed = 0f;
+            if (_quitConfirmCanvasGroup != null) _quitConfirmCanvasGroup.alpha = 0f;
+            if (_quitConfirmCardRect != null) _quitConfirmCardRect.localScale = Vector3.one * 0.82f;
+
+            while (elapsed < dur && _quitConfirmPanel != null && _quitConfirmPanel.activeSelf)
+            {
+                elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.04f);
+                float t = Mathf.Clamp01(elapsed / dur);
+                if (_quitConfirmCanvasGroup != null) _quitConfirmCanvasGroup.alpha = Mathf.Clamp01(t * 1.35f);
+                if (_quitConfirmCardRect != null)
+                {
+                    float s = EvaluateOvershootScale(t, 0.55f, 1.06f, 1.0f, 0.82f);
+                    _quitConfirmCardRect.localScale = new Vector3(s, s, 1f);
+                }
+                yield return null;
+            }
+
+            if (_quitConfirmCanvasGroup != null) _quitConfirmCanvasGroup.alpha = 1f;
+            if (_quitConfirmCardRect != null) _quitConfirmCardRect.localScale = Vector3.one;
+            _quitConfirmAnimCoroutine = null;
+        }
+
+        private IEnumerator CoConfirmLoseLifeAndExecute(LifeConfirmMode mode)
+        {
+            int lives = PlayerPrefs.HasKey(PrefLivesKey) ? PlayerPrefs.GetInt(PrefLivesKey, DefaultLives) : DefaultLives;
+            lives = Mathf.Max(0, lives - 1);
+            PlayerPrefs.SetInt(PrefLivesKey, lives);
+            PlayerPrefs.Save();
+
+            if (_quitLivesCountText != null) _quitLivesCountText.text = lives.ToString();
+            if (_quitLivesStatusText != null) _quitLivesStatusText.text = lives >= MaxLives ? "Full" : "30:00";
+
+            SoundManager.Instance?.PlayHeartBreak();
+            if (_quitConfirmBtn != null) StartCoroutine(CoButtonPunch(_quitConfirmBtn.transform));
+
+            const float splitDur = 0.32f;
+            float elapsed = 0f;
+            while (elapsed < splitDur)
+            {
+                elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.04f);
+                float t = Mathf.Clamp01(elapsed / splitDur);
+                float ease = 1f - Mathf.Pow(1f - t, 2f);
+                if (_quitHeartGraphicRect != null)
+                {
+                    float punchScale = 1f + 0.08f * Mathf.Sin(t * Mathf.PI);
+                    float wobbleZ = Mathf.Sin(t * Mathf.PI * 5f) * 9f * (1f - t);
+                    _quitHeartGraphicRect.anchoredPosition = new Vector2(0f, Mathf.Lerp(0f, -10f, ease));
+                    _quitHeartGraphicRect.localScale = new Vector3(punchScale, punchScale, 1f);
+                    _quitHeartGraphicRect.localEulerAngles = new Vector3(0f, 0f, wobbleZ);
+                }
+                if (_quitHeartLeftRect != null)
+                {
+                    _quitHeartLeftRect.anchoredPosition = new Vector2(Mathf.Lerp(-7f, -24f, ease), Mathf.Lerp(2f, -6f, ease));
+                    _quitHeartLeftRect.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(4f, 14f, ease));
+                }
+                if (_quitHeartRightRect != null)
+                {
+                    _quitHeartRightRect.anchoredPosition = new Vector2(Mathf.Lerp(7f, 24f, ease), Mathf.Lerp(2f, -6f, ease));
+                    _quitHeartRightRect.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(-4f, -14f, ease));
+                }
+                yield return null;
+            }
+
+            Time.timeScale = 1f;
+            _isPaused = false;
+            _freezeTimerRemaining = 0f;
+            _freezeEffectController?.StopImmediate();
+            _magnetController?.StopImmediate();
+            _wandController?.StopImmediate();
+            _iceBlocksIntroController?.StopImmediate();
+            _difficultyWarningController?.StopImmediate();
+            HideQuitConfirmPanel();
+            if (_pausePanel != null) _pausePanel.SetActive(false);
+
+            _isQuittingToHome = false;
+
+            if (mode == LifeConfirmMode.ReplayLevel)
+            {
+                RestartLevel();
+                yield break;
+            }
+
+            StopTimer();
+
+            if (Application.CanStreamedLevelBeLoaded("HomeScene"))
+            {
+                _isLoadingNextLevel = true;
+                SceneManager.LoadScene("HomeScene");
+                yield break;
+            }
+            if (Application.CanStreamedLevelBeLoaded("FreshStart"))
+            {
+                _isLoadingNextLevel = true;
+                SceneManager.LoadScene("FreshStart");
+                yield break;
+            }
+
+            RestartLevel();
         }
 
         public void OnVictoryNextClicked()
@@ -2986,6 +4087,7 @@ namespace BlockMergePuzzle.UI
             CleanupWinEffects();
             if (_victoryPanel != null) _victoryPanel.SetActive(false);
             _hasClaimedWinReward = false;
+            _difficultyWarningController?.StopImmediate();
 
             int currentLevel = GetCurrentLevelNumber();
             int maxLvl = GetMaxLevelNumber();
@@ -3000,7 +4102,7 @@ namespace BlockMergePuzzle.UI
             if (Application.CanStreamedLevelBeLoaded(nextSceneName))
             {
                 _isLoadingNextLevel = true;
-                SceneManager.LoadScene(nextSceneName);
+                LevelLoadingTransition.LoadScene(nextSceneName);
                 return;
             }
 
@@ -3030,14 +4132,17 @@ namespace BlockMergePuzzle.UI
         public void RestartLevel()
         {
             _isLoadingNextLevel = false;
+            _isQuittingToHome = false;
             Time.timeScale = 1f;
             _isPaused = false;
+            HideQuitConfirmPanel();
             if (_pausePanel != null) _pausePanel.SetActive(false);
             HideGameOver();
             HideTimeOutPopup();
             CleanupWinEffects();
             if (_victoryPanel != null) _victoryPanel.SetActive(false);
             _hasClaimedWinReward = false;
+            _difficultyWarningController?.StopImmediate();
 
             if (LevelManager.Instance != null && LevelManager.Instance.HasActiveCustomLevel)
             {
@@ -3053,7 +4158,7 @@ namespace BlockMergePuzzle.UI
             if (activeScene.buildIndex >= 0 &&
                 (LevelManager.Instance == null || LevelManager.Instance.CurrentLevel == LevelManager.Instance.InitialSceneLevel))
             {
-                SceneManager.LoadScene(activeScene.buildIndex);
+                LevelLoadingTransition.LoadScene(activeScene.buildIndex);
                 return;
             }
 
@@ -3190,6 +4295,7 @@ namespace BlockMergePuzzle.UI
             if (_victoryPanel == null || _victoryPanel.activeSelf) return;
 
             HideTimeOutPopup();
+            HideQuitConfirmPanel();
             _hasClaimedWinReward = false;
             _isPaused = false;
             Time.timeScale = 1f;
@@ -3200,6 +4306,8 @@ namespace BlockMergePuzzle.UI
             _freezeEffectController?.StopImmediate();
             _magnetController?.StopImmediate();
             _wandController?.StopImmediate();
+            _iceBlocksIntroController?.StopImmediate();
+            _difficultyWarningController?.StopImmediate();
             Gameplay.PlayerPieceController.Instance?.ResetSelection();
 
             UpdateVictoryBannerContent();
@@ -4065,8 +5173,8 @@ namespace BlockMergePuzzle.UI
                     Mathf.Sin(baseAngle) * radius * 0.85f + 70f);
                 scatterPos.x = Mathf.Clamp(scatterPos.x, -380f, 380f);
 
-                float launchDelay = 0.24f + i * 0.026f;
-                float flightDur = UnityEngine.Random.Range(0.38f, 0.48f);
+                float launchDelay = 0.22f + i * 0.042f;
+                float flightDur = UnityEngine.Random.Range(0.36f, 0.42f);
                 Vector2 mid = Vector2.Lerp(scatterPos, targetPos, 0.45f);
                 Vector2 controlPos = mid + new Vector2(
                     UnityEngine.Random.Range(-220f, 220f),
@@ -4158,11 +5266,11 @@ namespace BlockMergePuzzle.UI
                             }
                             pillPunchTimer = 0.14f;
 
+                            SoundManager.Instance?.PlayCoinTick(0.94f + 0.34f * progress);
                             if (arrivedCount == 1 || arrivedCount == count || arrivedCount % 2 == 0)
                             {
                                 StartCoroutine(CoSpawnFlashBurst(_winEffectsLayer, targetPos, flareSp,
                                     new Color(1.0f, 0.92f, 0.42f, 0.95f), 0.25f, 1.15f, 0.20f));
-                                SoundManager.Instance?.PlayCoinTick(0.94f + 0.34f * progress);
                             }
                         }
                     }
@@ -4417,9 +5525,18 @@ namespace BlockMergePuzzle.UI
             Transform tapContinue = centerStack?.Find("Btn_TapToContinue");
 
             if (topBar == null || centerStack == null || mainCard == null || offerCard == null || tapContinue == null ||
+                topBar.Find("LivesPill/LivesCountText") == null ||
+                topBar.Find("LivesPill/LivesStatusText") == null ||
+                topBar.Find("LivesPill/HeartIcon") != null ||
+                topBar.Find("CoinsPill/CoinIcon") != null ||
+                mainCard.Find("HeaderTitleText") == null ||
+                mainCard.Find("Btn_Close") == null ||
+                mainCard.Find("TimeOutContent/StopwatchRoot/StopwatchIcon") == null ||
+                mainCard.Find("TimeOutContent/StopwatchRoot/StopwatchSunburst") == null ||
+                mainCard.Find("TimeOutContent/ExtraTimeText") == null ||
                 mainCard.Find("TimeOutContent/ButtonsRow/Btn_BuyTime") == null ||
                 mainCard.Find("TimeOutContent/ButtonsRow/Btn_AdTime") == null ||
-                mainCard.Find("LevelFailedContent/BrokenHeartRoot/HeartLeft") == null ||
+                mainCard.Find("LevelFailedContent/BrokenHeartRoot/HeartGraphic") == null ||
                 offerCard.Find("ReviveOfferContent/BoostersCluster/BoosterFreeze") == null ||
                 offerCard.Find("StarterOfferContent/BoostersCluster/BoosterFreeze") == null)
             {
@@ -4443,14 +5560,12 @@ namespace BlockMergePuzzle.UI
             {
                 _timeOutLivesPillRect = livesPillTr as RectTransform;
                 _timeOutLivesPillImg = livesPillTr.GetComponent<Image>();
-                _timeOutLivesCountText = livesPillTr.Find("HeartIcon/LivesCountText")?.GetComponent<Text>();
-                _timeOutLivesTimerText = livesPillTr.Find("LivesTimerText")?.GetComponent<Text>();
-                Button addLivesBtn = livesPillTr.Find("Btn_AddLives")?.GetComponent<Button>();
-                if (addLivesBtn != null)
-                {
-                    addLivesBtn.onClick.RemoveAllListeners();
-                    addLivesBtn.onClick.AddListener(OnTimeOutAddLivesClicked);
-                }
+                _timeOutLivesCountText = livesPillTr.Find("LivesCountText")?.GetComponent<Text>();
+                _timeOutLivesTimerText = livesPillTr.Find("LivesStatusText")?.GetComponent<Text>();
+                Button livesPillBtn = livesPillTr.GetComponent<Button>() ?? livesPillTr.gameObject.AddComponent<Button>();
+                livesPillBtn.targetGraphic = _timeOutLivesPillImg;
+                livesPillBtn.onClick.RemoveAllListeners();
+                livesPillBtn.onClick.AddListener(OnTimeOutAddLivesClicked);
             }
 
             Transform coinsPillTr = topBar.Find("CoinsPill");
@@ -4458,25 +5573,25 @@ namespace BlockMergePuzzle.UI
             {
                 _timeOutCoinsPillRect = coinsPillTr as RectTransform;
                 _timeOutCoinsCountText = coinsPillTr.Find("CoinsCountText")?.GetComponent<Text>();
-                Button addCoinsBtn = coinsPillTr.Find("Btn_AddCoins")?.GetComponent<Button>();
-                if (addCoinsBtn != null)
-                {
-                    addCoinsBtn.onClick.RemoveAllListeners();
-                    addCoinsBtn.onClick.AddListener(OnTimeOutAddCoinsClicked);
-                }
+                Button coinsPillBtn = coinsPillTr.GetComponent<Button>() ?? coinsPillTr.gameObject.AddComponent<Button>();
+                coinsPillBtn.targetGraphic = coinsPillTr.GetComponent<Image>();
+                coinsPillBtn.onClick.RemoveAllListeners();
+                coinsPillBtn.onClick.AddListener(OnTimeOutAddCoinsClicked);
             }
 
             _timeOutCenterStackRect = centerStack as RectTransform;
             _timeOutMainCardRect = mainCard as RectTransform;
-            _timeOutPlanetRingedRect = mainCard.Find("PlanetRinged") as RectTransform;
-            _timeOutPlanetMiniRect = mainCard.Find("PlanetMini") as RectTransform;
-            _timeOutCardSparklesRoot = mainCard.Find("CardSparkles") as RectTransform;
+            _timeOutPlanetRingedRect = null;
+            _timeOutPlanetMiniRect = null;
+            _timeOutCardSparklesRoot = null;
+            _timeOutHeaderImg = null;
+            _timeOutHeaderText = mainCard.Find("HeaderTitleText")?.GetComponent<Text>();
 
-            Transform headerTr = mainCard.Find("HeaderBanner");
-            if (headerTr != null)
+            Button cardCloseBtn = mainCard.Find("Btn_Close")?.GetComponent<Button>();
+            if (cardCloseBtn != null)
             {
-                _timeOutHeaderImg = headerTr.GetComponent<Image>();
-                _timeOutHeaderText = headerTr.Find("HeaderTitleText")?.GetComponent<Text>();
+                cardCloseBtn.onClick.RemoveAllListeners();
+                cardCloseBtn.onClick.AddListener(OnTimeOutContinueClicked);
             }
 
             Transform timeOutTr = mainCard.Find("TimeOutContent");
@@ -4526,12 +5641,12 @@ namespace BlockMergePuzzle.UI
                 Transform heartRootTr = failedTr.Find("BrokenHeartRoot");
                 _failedHeartRoot = heartRootTr as RectTransform;
                 _failedAuraRect = heartRootTr?.Find("FailAura") as RectTransform;
-                _failedHeartLeftRect = heartRootTr?.Find("HeartLeft") as RectTransform;
-                _failedHeartRightRect = heartRootTr?.Find("HeartRight") as RectTransform;
+                _failedHeartLeftRect = null;
+                _failedHeartRightRect = null;
                 Transform crackGlowTr = heartRootTr?.Find("CrackGlow");
                 _failedCrackGlowRect = crackGlowTr as RectTransform;
                 _failedCrackGlowImg = crackGlowTr?.GetComponent<Image>();
-                _failedMinusOneText = heartRootTr?.Find("MinusOneText")?.GetComponent<Text>();
+                _failedMinusOneText = null;
                 _failedSubtitleText = failedTr.Find("FailedSubtitle")?.GetComponent<Text>();
 
                 Transform retryTr = failedTr.Find("Btn_Retry");
@@ -4573,7 +5688,7 @@ namespace BlockMergePuzzle.UI
             if (starterOfferTr != null)
             {
                 _starterOfferRoot = starterOfferTr.gameObject;
-                _bestOfferRibbonRect = starterOfferTr.Find("BestOfferRibbon") as RectTransform;
+                _bestOfferRibbonRect = null;
                 _starterOfferCoinsText = starterOfferTr.Find("CoinsBundle/CoinsText")?.GetComponent<Text>();
                 Transform buyStarterTr = starterOfferTr.Find("FooterRow/Btn_BuyStarterPack");
                 if (buyStarterTr != null)
@@ -4610,61 +5725,66 @@ namespace BlockMergePuzzle.UI
         {
             if (_timeOutPanel == null) return;
 
-            Sprite cardFrameSp = GemSpriteManager.GetLoseHelperSprite("lose_card_frame") ?? SpriteGenerator.GetLoseCardFrameSprite();
-            Sprite headerSp = GemSpriteManager.GetLoseHelperSprite("lose_header_banner") ?? SpriteGenerator.GetLoseHeaderBannerSprite();
-            Sprite offerCardSp = GemSpriteManager.GetLoseHelperSprite("lose_offer_card") ?? SpriteGenerator.GetLoseOfferCardSprite();
-            Sprite ribbonSp = GemSpriteManager.GetLoseHelperSprite("lose_best_offer_ribbon") ?? SpriteGenerator.GetLoseBestOfferRibbonSprite();
-            Sprite greenBtnSp = GemSpriteManager.GetLoseHelperSprite("lose_btn_green") ?? SpriteGenerator.GetLoseGreenButtonSprite();
-            Sprite pillSp = GemSpriteManager.GetLoseHelperSprite("lose_resource_pill") ?? SpriteGenerator.GetLoseResourcePillSprite();
-            Sprite plusSp = GemSpriteManager.GetLoseHelperSprite("lose_plus_badge") ?? SpriteGenerator.GetLosePlusBadgeSprite();
-            Sprite stopwatchSp = GemSpriteManager.GetLoseHelperSprite("lose_stopwatch") ?? SpriteGenerator.GetLoseStopwatchSprite();
-            Sprite heartLeftSp = GemSpriteManager.GetLoseHelperSprite("lose_heart_left") ?? SpriteGenerator.GetLoseHeartLeftSprite();
-            Sprite heartRightSp = GemSpriteManager.GetLoseHelperSprite("lose_heart_right") ?? SpriteGenerator.GetLoseHeartRightSprite();
-            Sprite heartSmallSp = GemSpriteManager.GetLoseHelperSprite("lose_heart_small") ?? SpriteGenerator.GetLoseHeartSmallSprite();
-            Sprite wingsSp = GemSpriteManager.GetLoseHelperSprite("lose_revive_wings") ?? SpriteGenerator.GetLoseReviveWingsSprite();
-            Sprite planetRingedSp = GemSpriteManager.GetLoseHelperSprite("lose_planet_ringed") ?? SpriteGenerator.GetLosePlanetRingedSprite();
-            Sprite planetMiniSp = GemSpriteManager.GetLoseHelperSprite("lose_planet_mini") ?? SpriteGenerator.GetLosePlanetMiniSprite();
+            Sprite cardSp = GemSpriteManager.GetReplayConfirmSprite("replay_confirm_card", "Group 758")
+                ?? GemSpriteManager.GetLoseHelperSprite("lose_card_frame")
+                ?? SpriteGenerator.GetLoseCardFrameSprite();
+            Sprite closeSp = GemSpriteManager.GetSettingSprite("X (1)") ?? GemSpriteManager.GetPauseSprite("X");
+            Sprite stopwatchSp = GemSpriteManager.GetLoseHelperSprite("lose_stopwatch")
+                ?? SpriteGenerator.GetLoseStopwatchSprite();
+            Sprite buyBtnSp = GemSpriteManager.GetWinSceneSprite("Button1")
+                ?? GemSpriteManager.GetLoseHelperSprite("lose_btn_green")
+                ?? SpriteGenerator.GetLoseGreenButtonSprite();
+            Sprite adBtnSp = GemSpriteManager.GetWinSceneSprite("Button2");
+            Sprite adsSp = GemSpriteManager.GetWinSceneSprite("ADS");
+            Sprite coinSp = GemSpriteManager.GetWinSceneSprite("Coin");
+
+            Sprite heartHeroSp = GemSpriteManager.GetReplayConfirmSprite("replay_confirm_heart", "Group 760")
+                ?? SpriteGenerator.GetQuitConfirmHeartLeftSprite();
+            Sprite replayBtnSp = GemSpriteManager.GetReplayConfirmSprite("replay_confirm_btn", "Group 759");
+            Sprite replayFallbackSp = GemSpriteManager.GetLoseHelperSprite("lose_btn_green") ?? SpriteGenerator.GetLoseGreenButtonSprite();
+
+            Sprite offerCardSp = GemSpriteManager.GetShopSceneSprite("Group 405")
+                ?? GemSpriteManager.GetLoseHelperSprite("lose_offer_card")
+                ?? SpriteGenerator.GetLoseOfferCardSprite();
+            Sprite priceBtnSp = GemSpriteManager.GetShopSceneSprite("Group 396")
+                ?? GemSpriteManager.GetLoseHelperSprite("lose_btn_green")
+                ?? SpriteGenerator.GetLoseGreenButtonSprite();
+            Sprite reviveCoinsSp = GemSpriteManager.GetShopSceneSprite("Group 413") ?? GemSpriteManager.GetWinSceneSprite("Coins");
+            Sprite starterCoinsSp = GemSpriteManager.GetShopSceneSprite("Group 412") ?? GemSpriteManager.GetWinSceneSprite("Coins");
+
+            Sprite freezeSp = GemSpriteManager.GetShopSceneSprite("Group 389-1") ?? GemSpriteManager.GetBoosterSprite("booster1");
+            Sprite wandSp = GemSpriteManager.GetShopSceneSprite("Group 389-2") ?? GemSpriteManager.GetBoosterSprite("booster3");
+            Sprite magnetSp = GemSpriteManager.GetShopSceneSprite("Group 389") ?? GemSpriteManager.GetBoosterSprite("booster2");
 
             Sprite glowSp = GemSpriteManager.GetWinHelperSprite("win_radial_glow") ?? SpriteGenerator.GetRadialGlowSprite();
-            Sprite flareSp = GemSpriteManager.GetWinHelperSprite("win_star_flare") ?? SpriteGenerator.GetStarFlareSprite();
             Sprite sunburstSp = GemSpriteManager.GetWinHelperSprite("win_sunburst") ?? SpriteGenerator.GetWinSunburstSprite();
+            Sprite flareSp = GemSpriteManager.GetWinHelperSprite("win_star_flare") ?? SpriteGenerator.GetStarFlareSprite();
             Sprite shineSp = GemSpriteManager.GetWinHelperSprite("win_shine_sweep") ?? SpriteGenerator.GetWinShineSweepSprite();
-
-            Sprite coinSp = GemSpriteManager.GetWinSceneSprite("Coin");
-            Sprite coinsSp = GemSpriteManager.GetWinSceneSprite("Coins");
-            Sprite adsSp = GemSpriteManager.GetWinSceneSprite("ADS");
-            Sprite adBtnSp = GemSpriteManager.GetWinSceneSprite("Button2");
-
-            Sprite freezeSp = GemSpriteManager.GetBoosterSprite("booster1");
-            Sprite magnetSp = GemSpriteManager.GetBoosterSprite("booster2");
-            Sprite wandSp = GemSpriteManager.GetBoosterSprite("booster3");
 
             Transform topBar = _timeOutPanel.transform.Find("TopResourceBar");
             if (topBar != null)
             {
-                SetImageSpriteForce(topBar.Find("LivesPill"), pillSp, Image.Type.Sliced);
-                SetImageSpriteForce(topBar.Find("LivesPill/HeartIcon"), heartSmallSp, Image.Type.Simple);
-                SetImageSpriteForce(topBar.Find("LivesPill/Btn_AddLives"), plusSp, Image.Type.Simple);
-                SetImageSpriteForce(topBar.Find("CoinsPill"), pillSp, Image.Type.Sliced);
-                SetImageSpriteForce(topBar.Find("CoinsPill/CoinIcon"), coinSp, Image.Type.Simple);
-                SetImageSpriteForce(topBar.Find("CoinsPill/Btn_AddCoins"), plusSp, Image.Type.Simple);
+                Sprite homeHeartSp = GemSpriteManager.GetHomeSceneSprite("heart");
+                Sprite homeCoinsSp = GemSpriteManager.GetHomeSceneSprite("coins");
+                SetImageSpriteForce(topBar.Find("LivesPill"), homeHeartSp, Image.Type.Simple);
+                Image livesImg = topBar.Find("LivesPill")?.GetComponent<Image>();
+                if (livesImg != null) livesImg.preserveAspect = true;
+                SetImageSpriteForce(topBar.Find("CoinsPill"), homeCoinsSp, Image.Type.Simple);
+                Image coinsImg = topBar.Find("CoinsPill")?.GetComponent<Image>();
+                if (coinsImg != null) coinsImg.preserveAspect = true;
             }
 
             Transform mainCard = _timeOutPanel.transform.Find("CenterStack/MainCard");
             if (mainCard != null)
             {
-                SetImageSpriteForce(mainCard, cardFrameSp, Image.Type.Sliced);
-                SetImageSpriteForce(mainCard.Find("PlanetRinged"), planetRingedSp, Image.Type.Simple);
-                SetImageSpriteForce(mainCard.Find("PlanetMini"), planetMiniSp, Image.Type.Simple);
-                SetImageSpriteForce(mainCard.Find("HeaderBanner"), headerSp, Image.Type.Sliced);
+                SetImageSpriteForce(mainCard, cardSp, Image.Type.Simple);
+                Image mcImg = mainCard.GetComponent<Image>();
+                if (mcImg != null) mcImg.preserveAspect = true;
 
-                if (_timeOutCardSparklesRoot != null)
-                {
-                    for (int i = 0; i < _timeOutCardSparklesRoot.childCount; i++)
-                    {
-                        SetImageSpriteForce(_timeOutCardSparklesRoot.GetChild(i), flareSp, Image.Type.Simple);
-                    }
-                }
+                Transform closeTr = mainCard.Find("Btn_Close");
+                SetImageSpriteForce(closeTr, closeSp, Image.Type.Simple);
+                Image closeImg = closeTr?.GetComponent<Image>();
+                if (closeImg != null) closeImg.preserveAspect = true;
 
                 Transform swTr = mainCard.Find("TimeOutContent/StopwatchRoot");
                 if (swTr != null)
@@ -4672,59 +5792,83 @@ namespace BlockMergePuzzle.UI
                     SetImageSpriteForce(swTr.Find("StopwatchAura"), glowSp, Image.Type.Simple);
                     SetImageSpriteForce(swTr.Find("StopwatchSunburst"), sunburstSp, Image.Type.Simple);
                     SetImageSpriteForce(swTr.Find("StopwatchIcon"), stopwatchSp, Image.Type.Simple);
+                    Image swImg = swTr.Find("StopwatchIcon")?.GetComponent<Image>();
+                    if (swImg != null) swImg.preserveAspect = true;
                     for (int i = 0; i < 3; i++)
                     {
                         SetImageSpriteForce(swTr.Find("SwSparkle_" + i), flareSp, Image.Type.Simple);
                     }
                 }
 
-                SetImageSpriteForce(mainCard.Find("TimeOutContent/ButtonsRow/Btn_BuyTime"), greenBtnSp, Image.Type.Sliced);
-                SetImageSpriteForce(mainCard.Find("TimeOutContent/ButtonsRow/Btn_BuyTime/CoinIcon"), coinSp, Image.Type.Simple);
-                SetImageSpriteForce(mainCard.Find("TimeOutContent/ButtonsRow/Btn_AdTime"), adBtnSp, Image.Type.Simple);
-                SetImageSpriteForce(mainCard.Find("TimeOutContent/ButtonsRow/Btn_AdTime/AdIcon"), adsSp, Image.Type.Simple);
-                SetImageSpriteForce(mainCard.Find("TimeOutContent/ButtonsRow/Btn_AdTime/ShineClip/ShineSweep"), shineSp, Image.Type.Simple);
+                Transform buyTr = mainCard.Find("TimeOutContent/ButtonsRow/Btn_BuyTime");
+                SetImageSpriteForce(buyTr, buyBtnSp, Image.Type.Simple);
+                Image buyImg = buyTr?.GetComponent<Image>();
+                if (buyImg != null) buyImg.preserveAspect = true;
+                SetImageSpriteForce(buyTr?.Find("CoinIcon"), coinSp, Image.Type.Simple);
+
+                Transform adTr = mainCard.Find("TimeOutContent/ButtonsRow/Btn_AdTime");
+                SetImageSpriteForce(adTr, adBtnSp, Image.Type.Simple);
+                Image adImg = adTr?.GetComponent<Image>();
+                if (adImg != null) adImg.preserveAspect = true;
+                SetImageSpriteForce(adTr?.Find("AdIcon"), adsSp, Image.Type.Simple);
+                SetImageSpriteForce(adTr?.Find("ShineClip/ShineSweep"), shineSp, Image.Type.Simple);
 
                 Transform heartTr = mainCard.Find("LevelFailedContent/BrokenHeartRoot");
                 if (heartTr != null)
                 {
                     SetImageSpriteForce(heartTr.Find("FailAura"), glowSp, Image.Type.Simple);
-                    SetImageSpriteForce(heartTr.Find("HeartLeft"), heartLeftSp, Image.Type.Simple);
-                    SetImageSpriteForce(heartTr.Find("HeartRight"), heartRightSp, Image.Type.Simple);
+                    SetImageSpriteForce(heartTr.Find("HeartGraphic"), heartHeroSp, Image.Type.Simple);
+                    Image hgImg = heartTr.Find("HeartGraphic")?.GetComponent<Image>();
+                    if (hgImg != null) hgImg.preserveAspect = true;
                     SetImageSpriteForce(heartTr.Find("CrackGlow"), flareSp, Image.Type.Simple);
                 }
 
-                SetImageSpriteForce(mainCard.Find("LevelFailedContent/Btn_Retry"), greenBtnSp, Image.Type.Sliced);
-                SetImageSpriteForce(mainCard.Find("LevelFailedContent/Btn_Retry/ShineClip/ShineSweep"), shineSp, Image.Type.Simple);
+                Transform retryTr = mainCard.Find("LevelFailedContent/Btn_Retry");
+                if (retryTr != null)
+                {
+                    bool hasCustomReplay = replayBtnSp != null;
+                    SetImageSpriteForce(retryTr, hasCustomReplay ? replayBtnSp : replayFallbackSp, hasCustomReplay ? Image.Type.Simple : Image.Type.Sliced);
+                    Image rImg = retryTr.GetComponent<Image>();
+                    if (rImg != null) rImg.preserveAspect = hasCustomReplay;
+                    Transform rTxtTr = retryTr.Find("RetryText");
+                    if (rTxtTr != null) rTxtTr.gameObject.SetActive(!hasCustomReplay);
+                    SetImageSpriteForce(retryTr.Find("ShineClip/ShineSweep"), shineSp, Image.Type.Simple);
+                }
             }
 
             Transform offerCard = _timeOutPanel.transform.Find("CenterStack/OfferBannerCard");
             if (offerCard != null)
             {
-                SetImageSpriteForce(offerCard, offerCardSp, Image.Type.Sliced);
-                SetImageSpriteForce(offerCard.Find("WatermarkPlanet"), planetRingedSp, Image.Type.Simple);
+                SetImageSpriteForce(offerCard, offerCardSp, Image.Type.Simple);
+                Image ocImg = offerCard.GetComponent<Image>();
+                if (ocImg != null) ocImg.preserveAspect = true;
 
                 Transform reviveTr = offerCard.Find("ReviveOfferContent");
                 if (reviveTr != null)
                 {
-                    SetImageSpriteForce(reviveTr.Find("CoinsBundle/CoinsImg"), coinsSp, Image.Type.Simple);
-                    SetImageSpriteForce(reviveTr.Find("BoostersCluster/BoosterWand"), wandSp, Image.Type.Simple);
+                    SetImageSpriteForce(reviveTr.Find("CoinsBundle/CoinsImg"), reviveCoinsSp, Image.Type.Simple);
                     SetImageSpriteForce(reviveTr.Find("BoostersCluster/BoosterFreeze"), freezeSp, Image.Type.Simple);
+                    SetImageSpriteForce(reviveTr.Find("BoostersCluster/BoosterWand"), wandSp, Image.Type.Simple);
                     SetImageSpriteForce(reviveTr.Find("BoostersCluster/BoosterMagnet"), magnetSp, Image.Type.Simple);
-                    SetImageSpriteForce(reviveTr.Find("ReviveWingsItem/WingsImg"), wingsSp, Image.Type.Simple);
-                    SetImageSpriteForce(reviveTr.Find("FooterRow/Btn_BuyRevivePack"), greenBtnSp, Image.Type.Sliced);
-                    SetImageSpriteForce(reviveTr.Find("FooterRow/Btn_BuyRevivePack/ShineClip/ShineSweep"), shineSp, Image.Type.Simple);
+                    Transform buyRevTr = reviveTr.Find("FooterRow/Btn_BuyRevivePack");
+                    SetImageSpriteForce(buyRevTr, priceBtnSp, Image.Type.Simple);
+                    Image brImg = buyRevTr?.GetComponent<Image>();
+                    if (brImg != null) brImg.preserveAspect = true;
+                    SetImageSpriteForce(buyRevTr?.Find("ShineClip/ShineSweep"), shineSp, Image.Type.Simple);
                 }
 
                 Transform starterTr = offerCard.Find("StarterOfferContent");
                 if (starterTr != null)
                 {
-                    SetImageSpriteForce(starterTr.Find("BestOfferRibbon"), ribbonSp, Image.Type.Sliced);
-                    SetImageSpriteForce(starterTr.Find("CoinsBundle/CoinsImg"), coinsSp, Image.Type.Simple);
-                    SetImageSpriteForce(starterTr.Find("BoostersCluster/BoosterWand"), wandSp, Image.Type.Simple);
+                    SetImageSpriteForce(starterTr.Find("CoinsBundle/CoinsImg"), starterCoinsSp, Image.Type.Simple);
                     SetImageSpriteForce(starterTr.Find("BoostersCluster/BoosterFreeze"), freezeSp, Image.Type.Simple);
+                    SetImageSpriteForce(starterTr.Find("BoostersCluster/BoosterWand"), wandSp, Image.Type.Simple);
                     SetImageSpriteForce(starterTr.Find("BoostersCluster/BoosterMagnet"), magnetSp, Image.Type.Simple);
-                    SetImageSpriteForce(starterTr.Find("FooterRow/Btn_BuyStarterPack"), greenBtnSp, Image.Type.Sliced);
-                    SetImageSpriteForce(starterTr.Find("FooterRow/Btn_BuyStarterPack/ShineClip/ShineSweep"), shineSp, Image.Type.Simple);
+                    Transform buyStTr = starterTr.Find("FooterRow/Btn_BuyStarterPack");
+                    SetImageSpriteForce(buyStTr, priceBtnSp, Image.Type.Simple);
+                    Image bsImg = buyStTr?.GetComponent<Image>();
+                    if (bsImg != null) bsImg.preserveAspect = true;
+                    SetImageSpriteForce(buyStTr?.Find("ShineClip/ShineSweep"), shineSp, Image.Type.Simple);
                 }
             }
         }
@@ -4740,8 +5884,10 @@ namespace BlockMergePuzzle.UI
 
         private void BuildTimeOutPanel(Font font)
         {
+            Font cosmicFont = GetCosmicDisplayFont(out FontStyle cosmicStyle);
+
             _timeOutPanel = CreateUIPanel("TimeOutPanel", transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            SetImageColor(_timeOutPanel, new Color(0.04f, 0.02f, 0.12f, 0.84f));
+            SetImageColor(_timeOutPanel, new Color(0.03f, 0.015f, 0.10f, 0.85f));
             _timeOutCanvasGroup = _timeOutPanel.AddComponent<CanvasGroup>();
             _timeOutCanvasGroup.alpha = 1f;
 
@@ -4749,399 +5895,358 @@ namespace BlockMergePuzzle.UI
             backdropBtn.transition = Selectable.Transition.None;
             backdropBtn.onClick.AddListener(OnTimeOutContinueClicked);
 
-            Sprite cardFrameSp = GemSpriteManager.GetLoseHelperSprite("lose_card_frame") ?? SpriteGenerator.GetLoseCardFrameSprite();
-            Sprite headerSp = GemSpriteManager.GetLoseHelperSprite("lose_header_banner") ?? SpriteGenerator.GetLoseHeaderBannerSprite();
-            Sprite offerCardSp = GemSpriteManager.GetLoseHelperSprite("lose_offer_card") ?? SpriteGenerator.GetLoseOfferCardSprite();
-            Sprite ribbonSp = GemSpriteManager.GetLoseHelperSprite("lose_best_offer_ribbon") ?? SpriteGenerator.GetLoseBestOfferRibbonSprite();
-            Sprite greenBtnSp = GemSpriteManager.GetLoseHelperSprite("lose_btn_green") ?? SpriteGenerator.GetLoseGreenButtonSprite();
-            Sprite pillSp = GemSpriteManager.GetLoseHelperSprite("lose_resource_pill") ?? SpriteGenerator.GetLoseResourcePillSprite();
-            Sprite plusSp = GemSpriteManager.GetLoseHelperSprite("lose_plus_badge") ?? SpriteGenerator.GetLosePlusBadgeSprite();
-            Sprite stopwatchSp = GemSpriteManager.GetLoseHelperSprite("lose_stopwatch") ?? SpriteGenerator.GetLoseStopwatchSprite();
-            Sprite heartLeftSp = GemSpriteManager.GetLoseHelperSprite("lose_heart_left") ?? SpriteGenerator.GetLoseHeartLeftSprite();
-            Sprite heartRightSp = GemSpriteManager.GetLoseHelperSprite("lose_heart_right") ?? SpriteGenerator.GetLoseHeartRightSprite();
-            Sprite heartSmallSp = GemSpriteManager.GetLoseHelperSprite("lose_heart_small") ?? SpriteGenerator.GetLoseHeartSmallSprite();
-            Sprite wingsSp = GemSpriteManager.GetLoseHelperSprite("lose_revive_wings") ?? SpriteGenerator.GetLoseReviveWingsSprite();
-            Sprite planetRingedSp = GemSpriteManager.GetLoseHelperSprite("lose_planet_ringed") ?? SpriteGenerator.GetLosePlanetRingedSprite();
-            Sprite planetMiniSp = GemSpriteManager.GetLoseHelperSprite("lose_planet_mini") ?? SpriteGenerator.GetLosePlanetMiniSprite();
+            Sprite cardSp = GemSpriteManager.GetReplayConfirmSprite("replay_confirm_card", "Group 758")
+                ?? GemSpriteManager.GetLoseHelperSprite("lose_card_frame")
+                ?? SpriteGenerator.GetLoseCardFrameSprite();
+            Sprite closeSp = GemSpriteManager.GetSettingSprite("X (1)") ?? GemSpriteManager.GetPauseSprite("X");
+            Sprite stopwatchSp = GemSpriteManager.GetLoseHelperSprite("lose_stopwatch")
+                ?? SpriteGenerator.GetLoseStopwatchSprite();
+            Sprite buyBtnSp = GemSpriteManager.GetWinSceneSprite("Button1")
+                ?? GemSpriteManager.GetLoseHelperSprite("lose_btn_green")
+                ?? SpriteGenerator.GetLoseGreenButtonSprite();
+            Sprite adBtnSp = GemSpriteManager.GetWinSceneSprite("Button2");
+            Sprite adsSp = GemSpriteManager.GetWinSceneSprite("ADS");
+            Sprite coinSp = GemSpriteManager.GetWinSceneSprite("Coin");
+
+            Sprite heartHeroSp = GemSpriteManager.GetReplayConfirmSprite("replay_confirm_heart", "Group 760")
+                ?? SpriteGenerator.GetQuitConfirmHeartLeftSprite();
+            Sprite replayBtnSp = GemSpriteManager.GetReplayConfirmSprite("replay_confirm_btn", "Group 759");
+            Sprite replayFallbackSp = GemSpriteManager.GetLoseHelperSprite("lose_btn_green") ?? SpriteGenerator.GetLoseGreenButtonSprite();
+
+            Sprite offerCardSp = GemSpriteManager.GetShopSceneSprite("Group 405")
+                ?? GemSpriteManager.GetLoseHelperSprite("lose_offer_card")
+                ?? SpriteGenerator.GetLoseOfferCardSprite();
+            Sprite priceBtnSp = GemSpriteManager.GetShopSceneSprite("Group 396")
+                ?? GemSpriteManager.GetLoseHelperSprite("lose_btn_green")
+                ?? SpriteGenerator.GetLoseGreenButtonSprite();
+            Sprite reviveCoinsSp = GemSpriteManager.GetShopSceneSprite("Group 413") ?? GemSpriteManager.GetWinSceneSprite("Coins");
+            Sprite starterCoinsSp = GemSpriteManager.GetShopSceneSprite("Group 412") ?? GemSpriteManager.GetWinSceneSprite("Coins");
+
+            Sprite freezeSp = GemSpriteManager.GetShopSceneSprite("Group 389-1") ?? GemSpriteManager.GetBoosterSprite("booster1");
+            Sprite wandSp = GemSpriteManager.GetShopSceneSprite("Group 389-2") ?? GemSpriteManager.GetBoosterSprite("booster3");
+            Sprite magnetSp = GemSpriteManager.GetShopSceneSprite("Group 389") ?? GemSpriteManager.GetBoosterSprite("booster2");
 
             Sprite glowSp = GemSpriteManager.GetWinHelperSprite("win_radial_glow") ?? SpriteGenerator.GetRadialGlowSprite();
-            Sprite flareSp = GemSpriteManager.GetWinHelperSprite("win_star_flare") ?? SpriteGenerator.GetStarFlareSprite();
             Sprite sunburstSp = GemSpriteManager.GetWinHelperSprite("win_sunburst") ?? SpriteGenerator.GetWinSunburstSprite();
+            Sprite flareSp = GemSpriteManager.GetWinHelperSprite("win_star_flare") ?? SpriteGenerator.GetStarFlareSprite();
             Sprite shineSp = GemSpriteManager.GetWinHelperSprite("win_shine_sweep") ?? SpriteGenerator.GetWinShineSweepSprite();
 
-            Sprite coinSp = GemSpriteManager.GetWinSceneSprite("Coin");
-            Sprite coinsSp = GemSpriteManager.GetWinSceneSprite("Coins");
-            Sprite adsSp = GemSpriteManager.GetWinSceneSprite("ADS");
-            Sprite adBtnSp = GemSpriteManager.GetWinSceneSprite("Button2");
-
-            Sprite freezeSp = GemSpriteManager.GetBoosterSprite("booster1");
-            Sprite magnetSp = GemSpriteManager.GetBoosterSprite("booster2");
-            Sprite wandSp = GemSpriteManager.GetBoosterSprite("booster3");
-
-            // 1. Top Resource Bar (Lives & Coins)
+            // 1. Top Resource Bar (Lives & Coins matching HomeScene)
             GameObject topBarObj = CreateUIContainer("TopResourceBar", _timeOutPanel.transform,
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -145f), new Vector2(840f, 88f));
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(680f, 118f));
             _timeOutTopBarRect = topBarObj.GetComponent<RectTransform>();
 
-            // Lives Pill
-            GameObject livesPillObj = CreateUIPanel("LivesPill", topBarObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-168f, 0f), new Vector2(330f, 82f));
-            _timeOutLivesPillRect = livesPillObj.GetComponent<RectTransform>();
-            _timeOutLivesPillImg = livesPillObj.GetComponent<Image>();
-            _timeOutLivesPillImg.sprite = pillSp;
-            _timeOutLivesPillImg.type = Image.Type.Sliced;
-            _timeOutLivesPillImg.color = Color.white;
-            _timeOutLivesPillImg.raycastTarget = true;
+            Image livesPill = CreateWinImage("LivesPill", _timeOutTopBarRect, new Vector2(-156f, 0f), new Vector2(274f, 102f),
+                GemSpriteManager.GetHomeSceneSprite("heart"), Color.white, preserveAspect: true);
+            _timeOutLivesPillRect = livesPill.rectTransform;
+            _timeOutLivesPillImg = livesPill;
+            livesPill.raycastTarget = true;
+            Button livesPillBtn = livesPill.gameObject.AddComponent<Button>();
+            livesPillBtn.targetGraphic = livesPill;
+            livesPillBtn.onClick.AddListener(OnTimeOutAddLivesClicked);
 
-            Image heartIcon = CreateWinImage("HeartIcon", livesPillObj.transform, new Vector2(-146f, 0f), new Vector2(80f, 80f),
-                heartSmallSp, Color.white, preserveAspect: true);
-            _timeOutLivesCountText = CreateOutlinedText("LivesCountText", heartIcon.transform, DefaultLives.ToString(), font, 34,
-                Color.white, new Vector2(0f, 2f), new Vector2(60f, 52f),
-                new Color(0.227f, 0.020f, 0.125f, 0.98f), new Vector2(2f, -2f), TextAnchor.MiddleCenter);
+            _timeOutLivesCountText = CreateStyledText("LivesCountText", livesPill.transform, DefaultLives.ToString(), font, 38,
+                Color.white, new Vector2(-86f, 7f), new Vector2(64f, 52f), true,
+                new Color(0.20f, 0.02f, 0.09f, 0.90f), new Vector2(0f, -2.5f));
+            Outline timeOutLivesOutline = _timeOutLivesCountText.gameObject.AddComponent<Outline>();
+            timeOutLivesOutline.effectColor = new Color(0.361f, 0.055f, 0.157f, 0.98f);
+            timeOutLivesOutline.effectDistance = new Vector2(2.2f, -2.2f);
 
-            _timeOutLivesTimerText = CreateOutlinedText("LivesTimerText", livesPillObj.transform, FormatTimeMMSS(_timeOutLifeRegenSeconds), font, 34,
-                Color.white, new Vector2(6f, 0f), new Vector2(160f, 56f),
-                new Color(0.05f, 0.02f, 0.14f, 0.95f), new Vector2(1.5f, -1.5f), TextAnchor.MiddleCenter);
+            _timeOutLivesTimerText = CreateStyledText("LivesStatusText", livesPill.transform, "Full", font, 33,
+                new Color(0.153f, 0.094f, 0.329f), new Vector2(46f, 2f), new Vector2(148f, 52f), true,
+                new Color(1f, 1f, 1f, 0.55f), new Vector2(0f, -1f));
 
-            GameObject addLivesObj = CreateUIPanel("Btn_AddLives", livesPillObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(136f, 0f), new Vector2(48f, 48f));
-            Image addLivesImg = addLivesObj.GetComponent<Image>();
-            addLivesImg.sprite = plusSp;
-            addLivesImg.preserveAspect = true;
-            addLivesImg.color = Color.white;
-            Button addLivesBtn = addLivesObj.AddComponent<Button>();
-            addLivesBtn.targetGraphic = addLivesImg;
-            addLivesBtn.onClick.AddListener(OnTimeOutAddLivesClicked);
+            Image coinsPill = CreateWinImage("CoinsPill", _timeOutTopBarRect, new Vector2(156f, 0f), new Vector2(284f, 112f),
+                GemSpriteManager.GetHomeSceneSprite("coins"), Color.white, preserveAspect: true);
+            _timeOutCoinsPillRect = coinsPill.rectTransform;
+            coinsPill.raycastTarget = true;
+            Button coinsPillBtn = coinsPill.gameObject.AddComponent<Button>();
+            coinsPillBtn.targetGraphic = coinsPill;
+            coinsPillBtn.onClick.AddListener(OnTimeOutAddCoinsClicked);
 
-            // Coins Pill
-            GameObject coinsPillObj = CreateUIPanel("CoinsPill", topBarObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(182f, 0f), new Vector2(300f, 82f));
-            _timeOutCoinsPillRect = coinsPillObj.GetComponent<RectTransform>();
-            Image coinsPillImg = coinsPillObj.GetComponent<Image>();
-            coinsPillImg.sprite = pillSp;
-            coinsPillImg.type = Image.Type.Sliced;
-            coinsPillImg.color = Color.white;
-            coinsPillImg.raycastTarget = true;
-
-            CreateWinImage("CoinIcon", coinsPillObj.transform, new Vector2(-128f, 0f), new Vector2(76f, 76f),
-                coinSp, Color.white, preserveAspect: true);
-
-            _timeOutCoinsCountText = CreateOutlinedText("CoinsCountText", coinsPillObj.transform, "2000", font, 36,
-                new Color(1.00f, 0.97f, 0.78f), new Vector2(8f, 0f), new Vector2(165f, 56f),
-                new Color(0.05f, 0.02f, 0.14f, 0.95f), new Vector2(1.5f, -1.5f), TextAnchor.MiddleCenter);
-
-            GameObject addCoinsObj = CreateUIPanel("Btn_AddCoins", coinsPillObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(122f, 0f), new Vector2(48f, 48f));
-            Image addCoinsImg = addCoinsObj.GetComponent<Image>();
-            addCoinsImg.sprite = plusSp;
-            addCoinsImg.preserveAspect = true;
-            addCoinsImg.color = Color.white;
-            Button addCoinsBtn = addCoinsObj.AddComponent<Button>();
-            addCoinsBtn.targetGraphic = addCoinsImg;
-            addCoinsBtn.onClick.AddListener(OnTimeOutAddCoinsClicked);
+            _timeOutCoinsCountText = CreateStyledText("CoinsCountText", coinsPill.transform, "0", font, 36,
+                new Color(0.153f, 0.094f, 0.329f), new Vector2(46f, 3f), new Vector2(156f, 54f), true,
+                new Color(1f, 1f, 1f, 0.55f), new Vector2(0f, -1f));
 
             // 2. Center Stack
             GameObject centerStackObj = CreateUIContainer("CenterStack", _timeOutPanel.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -25f), new Vector2(860f, 1460f));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -25f), new Vector2(860f, 1520f));
             _timeOutCenterStackRect = centerStackObj.GetComponent<RectTransform>();
 
-            // 2A. Main Gemstone Card
+            // 2A. Main Card (replay_confirm_card / Group 758)
             GameObject mainCardObj = CreateUIPanel("MainCard", centerStackObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 210f), new Vector2(820f, 680f));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 210f), new Vector2(780f, 798f));
             _timeOutMainCardRect = mainCardObj.GetComponent<RectTransform>();
             Image mainCardImg = mainCardObj.GetComponent<Image>();
-            mainCardImg.sprite = cardFrameSp;
-            mainCardImg.type = Image.Type.Sliced;
+            mainCardImg.sprite = cardSp;
+            mainCardImg.type = Image.Type.Simple;
+            mainCardImg.preserveAspect = true;
             mainCardImg.color = Color.white;
             mainCardImg.raycastTarget = true;
 
-            // Protruding Header Gemstone Banner
-            GameObject headerObj = CreateUIPanel("HeaderBanner", mainCardObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 328f), new Vector2(670f, 124f));
-            _timeOutHeaderImg = headerObj.GetComponent<Image>();
-            _timeOutHeaderImg.sprite = headerSp;
-            _timeOutHeaderImg.type = Image.Type.Sliced;
-            _timeOutHeaderImg.color = TimeOutHeaderTint;
-            _timeOutHeaderImg.raycastTarget = false;
+            _timeOutHeaderImg = null;
+            _timeOutPlanetRingedRect = null;
+            _timeOutPlanetMiniRect = null;
+            _timeOutCardSparklesRoot = null;
 
-            _timeOutHeaderText = CreateOutlinedText("HeaderTitleText", headerObj.transform, "Time Out!", font, 54,
-                Color.white, new Vector2(0f, 2f), new Vector2(560f, 92f),
-                new Color(0.125f, 0.031f, 0.259f, 0.98f), new Vector2(3.5f, -3.5f), TextAnchor.MiddleCenter);
+            _timeOutHeaderText = CreateOutlinedText("HeaderTitleText", mainCardObj.transform, "TIME OUT!", cosmicFont, 50,
+                Color.white, new Vector2(0f, 336f), new Vector2(560f, 88f),
+                new Color(0.141f, 0.039f, 0.361f, 0.96f), new Vector2(2.5f, -2.5f), TextAnchor.MiddleCenter);
+            _timeOutHeaderText.fontStyle = cosmicStyle;
 
-            // Cosmic Corner Planets & Sparkles (rendered after header so corner planet perches cleanly)
-            Image ringedPlanet = CreateWinImage("PlanetRinged", mainCardObj.transform, new Vector2(386f, 260f), new Vector2(158f, 124f),
-                planetRingedSp, Color.white, preserveAspect: true);
-            _timeOutPlanetRingedRect = ringedPlanet.GetComponent<RectTransform>();
-            _timeOutPlanetRingedRect.localEulerAngles = new Vector3(0f, 0f, -10f);
-
-            Image miniPlanet = CreateWinImage("PlanetMini", mainCardObj.transform, new Vector2(-368f, -284f), new Vector2(86f, 86f),
-                planetMiniSp, Color.white, preserveAspect: true);
-            _timeOutPlanetMiniRect = miniPlanet.GetComponent<RectTransform>();
-
-            GameObject sparklesObj = CreateUIContainer("CardSparkles", mainCardObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 680f));
-            _timeOutCardSparklesRoot = sparklesObj.GetComponent<RectTransform>();
-            CreateWinSparkle("CardSparkle_0", _timeOutCardSparklesRoot, new Vector2(-356f, 278f), 38f, flareSp, new Color(0.84f, 0.65f, 1.00f, 1f));
-            CreateWinSparkle("CardSparkle_1", _timeOutCardSparklesRoot, new Vector2(-282f, 316f), 26f, flareSp, new Color(0.45f, 0.94f, 1.00f, 1f));
-            CreateWinSparkle("CardSparkle_2", _timeOutCardSparklesRoot, new Vector2(280f, 344f), 32f, flareSp, new Color(1.00f, 0.88f, 0.40f, 1f));
-            CreateWinSparkle("CardSparkle_3", _timeOutCardSparklesRoot, new Vector2(382f, 180f), 28f, flareSp, new Color(1.00f, 0.45f, 0.92f, 1f));
-            CreateWinSparkle("CardSparkle_4", _timeOutCardSparklesRoot, new Vector2(-380f, -210f), 30f, flareSp, new Color(0.45f, 0.94f, 1.00f, 1f));
-            CreateWinSparkle("CardSparkle_5", _timeOutCardSparklesRoot, new Vector2(362f, -290f), 36f, flareSp, new Color(0.84f, 0.65f, 1.00f, 1f));
+            GameObject closeObj = CreateUIPanel("Btn_Close", mainCardObj.transform,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(324f, 336f), new Vector2(68f, 68f));
+            Image closeImg = closeObj.GetComponent<Image>();
+            closeImg.sprite = closeSp;
+            closeImg.preserveAspect = true;
+            closeImg.color = Color.white;
+            Button closeBtn = closeObj.AddComponent<Button>();
+            closeBtn.targetGraphic = closeImg;
+            closeBtn.onClick.AddListener(OnTimeOutContinueClicked);
 
             // Stage 1: TimeOutContent
             GameObject timeOutContent = CreateUIContainer("TimeOutContent", mainCardObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -24f), new Vector2(760f, 560f));
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             _timeOutStageRoot = timeOutContent;
 
             GameObject swRootObj = CreateUIContainer("StopwatchRoot", timeOutContent.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 138f), new Vector2(260f, 260f));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 118f), new Vector2(260f, 260f));
             _timeOutStopwatchRoot = swRootObj.GetComponent<RectTransform>();
 
-            Image swAura = CreateWinImage("StopwatchAura", _timeOutStopwatchRoot, Vector2.zero, new Vector2(360f, 360f),
-                glowSp, new Color(0.75f, 0.32f, 1.0f, 0.65f), preserveAspect: false);
+            Image swAura = CreateWinImage("StopwatchAura", _timeOutStopwatchRoot, Vector2.zero, new Vector2(340f, 340f),
+                glowSp, new Color(0.70f, 0.34f, 1.00f, 0.50f), preserveAspect: false);
             _timeOutStopwatchAuraRect = swAura.GetComponent<RectTransform>();
 
-            Image swSunburst = CreateWinImage("StopwatchSunburst", _timeOutStopwatchRoot, Vector2.zero, new Vector2(300f, 300f),
-                sunburstSp, new Color(0.95f, 0.80f, 1.0f, 0.45f), preserveAspect: true);
+            Image swSunburst = CreateWinImage("StopwatchSunburst", _timeOutStopwatchRoot, Vector2.zero, new Vector2(290f, 290f),
+                sunburstSp, new Color(0.95f, 0.84f, 1.00f, 0.36f), preserveAspect: false);
             _timeOutStopwatchSunburstRect = swSunburst.GetComponent<RectTransform>();
 
-            Image swIcon = CreateWinImage("StopwatchIcon", _timeOutStopwatchRoot, Vector2.zero, new Vector2(196f, 196f),
+            Image swIcon = CreateWinImage("StopwatchIcon", _timeOutStopwatchRoot, Vector2.zero, new Vector2(214f, 214f),
                 stopwatchSp, Color.white, preserveAspect: true);
             _timeOutStopwatchIconRect = swIcon.GetComponent<RectTransform>();
 
-            CreateWinSparkle("SwSparkle_0", _timeOutStopwatchRoot, new Vector2(-106f, 68f), 32f, flareSp, new Color(1.00f, 0.92f, 0.42f, 1f));
-            CreateWinSparkle("SwSparkle_1", _timeOutStopwatchRoot, new Vector2(114f, 56f), 28f, flareSp, new Color(0.45f, 0.95f, 1.00f, 1f));
-            CreateWinSparkle("SwSparkle_2", _timeOutStopwatchRoot, new Vector2(92f, -72f), 26f, flareSp, new Color(1.00f, 0.45f, 0.90f, 1f));
+            CreateWinSparkle("SwSparkle_0", _timeOutStopwatchRoot, new Vector2(-118f, 66f), 30f, flareSp, new Color(1.00f, 0.92f, 0.42f, 1f));
+            CreateWinSparkle("SwSparkle_1", _timeOutStopwatchRoot, new Vector2(122f, 56f), 26f, flareSp, new Color(0.45f, 0.95f, 1.00f, 1f));
+            CreateWinSparkle("SwSparkle_2", _timeOutStopwatchRoot, new Vector2(104f, -64f), 24f, flareSp, new Color(1.00f, 0.45f, 0.90f, 1f));
 
-            _timeOutExtraText = CreateOutlinedText("ExtraTimeText", timeOutContent.transform, "+" + Mathf.RoundToInt(_reviveExtraSeconds) + "s", font, 54,
-                new Color(1.00f, 0.96f, 0.706f), new Vector2(0f, 18f), new Vector2(320f, 68f),
-                new Color(0.157f, 0.043f, 0.322f, 0.98f), new Vector2(3f, -3f), TextAnchor.MiddleCenter);
+            _timeOutExtraText = CreateOutlinedText("ExtraTimeText", timeOutContent.transform, "+" + Mathf.RoundToInt(_reviveExtraSeconds) + "s", cosmicFont, 62,
+                new Color(1.00f, 0.965f, 0.659f), new Vector2(0f, -26f), new Vector2(300f, 76f),
+                new Color(0.141f, 0.039f, 0.310f, 0.98f), new Vector2(3.5f, -3.5f), TextAnchor.MiddleCenter);
+            _timeOutExtraText.fontStyle = cosmicStyle;
 
-            _timeOutSubtitleText = CreateOutlinedText("TimeOutSubtitle", timeOutContent.transform,
-                $"Add {Mathf.RoundToInt(_reviveExtraSeconds)} more seconds to keep merging!", font, 29,
-                new Color(0.925f, 0.886f, 1.00f), new Vector2(0f, -48f), new Vector2(710f, 56f),
-                new Color(0.08f, 0.03f, 0.22f, 0.92f), new Vector2(1.5f, -1.5f), TextAnchor.MiddleCenter);
+            _timeOutSubtitleText = CreateStyledText("TimeOutSubtitle", timeOutContent.transform,
+                $"Add {Mathf.RoundToInt(_reviveExtraSeconds)} more seconds to keep merging!", font, 28,
+                new Color(0.18f, 0.11f, 0.38f), new Vector2(0f, -120f), new Vector2(680f, 52f), true,
+                new Color(1f, 1f, 1f, 0.44f), new Vector2(0f, -1f));
 
             GameObject buttonsRowObj = CreateUIContainer("ButtonsRow", timeOutContent.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -172f), new Vector2(730f, 166f));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -254f), new Vector2(700f, 184f));
 
-            // Left CTA: Buy 1900
+            // Left CTA: Button1 (Buy 1900)
             GameObject buyBtnObj = CreateUIPanel("Btn_BuyTime", buttonsRowObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-178f, 0f), new Vector2(334f, 148f));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-172f, 0f), new Vector2(332f, 180f));
             _buyTimeBtnRect = buyBtnObj.GetComponent<RectTransform>();
             Image buyBtnImg = buyBtnObj.GetComponent<Image>();
-            buyBtnImg.sprite = greenBtnSp;
-            buyBtnImg.type = Image.Type.Sliced;
+            buyBtnImg.sprite = buyBtnSp;
+            buyBtnImg.type = Image.Type.Simple;
+            buyBtnImg.preserveAspect = true;
             buyBtnImg.color = Color.white;
             _buyTimeBtn = buyBtnObj.AddComponent<Button>();
             _buyTimeBtn.targetGraphic = buyBtnImg;
             _buyTimeBtn.onClick.AddListener(OnBuyExtraTimeClicked);
 
-            CreateOutlinedText("BuyLabel", buyBtnObj.transform, "Buy", font, 38,
-                Color.white, new Vector2(0f, 32f), new Vector2(260f, 54f),
-                new Color(0.039f, 0.180f, 0.102f, 0.98f), new Vector2(2.5f, -2.5f), TextAnchor.MiddleCenter);
-            CreateWinImage("CoinIcon", buyBtnObj.transform, new Vector2(-68f, -28f), new Vector2(50f, 50f),
+            Text buyLabelTxt = CreateOutlinedText("BuyLabel", buyBtnObj.transform, "Buy", cosmicFont, 44,
+                Color.white, new Vector2(0f, 38f), new Vector2(260f, 60f),
+                new Color(0.025f, 0.130f, 0.210f, 0.98f), new Vector2(3f, -3f), TextAnchor.MiddleCenter);
+            buyLabelTxt.fontStyle = cosmicStyle;
+            CreateWinImage("CoinIcon", buyBtnObj.transform, new Vector2(-76f, -30f), new Vector2(58f, 58f),
                 coinSp, Color.white, preserveAspect: true);
-            _buyTimeCostText = CreateOutlinedText("CostText", buyBtnObj.transform, _reviveCoinCost.ToString(), font, 46,
-                new Color(1.00f, 0.976f, 0.784f), new Vector2(34f, -28f), new Vector2(148f, 60f),
-                new Color(0.039f, 0.180f, 0.102f, 0.98f), new Vector2(2.5f, -2.5f), TextAnchor.MiddleCenter);
+            _buyTimeCostText = CreateOutlinedText("CostText", buyBtnObj.transform, _reviveCoinCost.ToString(), cosmicFont, 52,
+                new Color(1.00f, 0.973f, 0.769f), new Vector2(34f, -30f), new Vector2(170f, 66f),
+                new Color(0.025f, 0.130f, 0.210f, 0.98f), new Vector2(3f, -3f), TextAnchor.MiddleCenter);
+            _buyTimeCostText.fontStyle = cosmicStyle;
 
-            // Right CTA: AD +20s
+            // Right CTA: Button2 (AD +20s)
             GameObject adBtnObj = CreateUIPanel("Btn_AdTime", buttonsRowObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(178f, 0f), new Vector2(334f, 148f));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(172f, 0f), new Vector2(332f, 180f));
             _adTimeBtnRect = adBtnObj.GetComponent<RectTransform>();
             Image adBtnImg = adBtnObj.GetComponent<Image>();
             adBtnImg.sprite = adBtnSp;
             adBtnImg.type = Image.Type.Simple;
-            adBtnImg.preserveAspect = false;
+            adBtnImg.preserveAspect = true;
             adBtnImg.color = Color.white;
             _adTimeBtn = adBtnObj.AddComponent<Button>();
             _adTimeBtn.targetGraphic = adBtnImg;
             _adTimeBtn.onClick.AddListener(OnWatchAdExtraTimeClicked);
 
-            CreateWinImage("AdIcon", adBtnObj.transform, new Vector2(-82f, 2f), new Vector2(84f, 84f),
+            CreateWinImage("AdIcon", adBtnObj.transform, new Vector2(-78f, 2f), new Vector2(102f, 102f),
                 adsSp, Color.white, preserveAspect: true);
-            _adTimeLabelText = CreateOutlinedText("AdLabel", adBtnObj.transform, "+" + Mathf.RoundToInt(_reviveExtraSeconds) + "s", font, 50,
-                Color.white, new Vector2(48f, -2f), new Vector2(150f, 70f),
-                new Color(0.243f, 0.043f, 0.173f, 0.98f), new Vector2(3f, -3f), TextAnchor.MiddleCenter);
-            _adTimeShineRect = CreateShineButtonOverlay(adBtnObj.transform, new Vector2(300f, 124f), new Vector2(110f, 180f), shineSp);
+            _adTimeLabelText = CreateOutlinedText("AdLabel", adBtnObj.transform, "+" + Mathf.RoundToInt(_reviveExtraSeconds) + "s", cosmicFont, 58,
+                Color.white, new Vector2(54f, 0f), new Vector2(168f, 78f),
+                new Color(0.243f, 0.043f, 0.173f, 0.98f), new Vector2(3.2f, -3.2f), TextAnchor.MiddleCenter);
+            _adTimeLabelText.fontStyle = cosmicStyle;
+            _adTimeShineRect = CreateShineButtonOverlay(adBtnObj.transform, new Vector2(286f, 144f), new Vector2(100f, 170f), shineSp);
 
             // Stage 2: LevelFailedContent
             GameObject failedContent = CreateUIContainer("LevelFailedContent", mainCardObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -24f), new Vector2(760f, 560f));
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             _levelFailedStageRoot = failedContent;
 
             GameObject heartRootObj = CreateUIContainer("BrokenHeartRoot", failedContent.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 116f), new Vector2(260f, 260f));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 82f), new Vector2(340f, 290f));
             _failedHeartRoot = heartRootObj.GetComponent<RectTransform>();
 
-            Image failAura = CreateWinImage("FailAura", _failedHeartRoot, Vector2.zero, new Vector2(360f, 360f),
-                glowSp, new Color(0.95f, 0.20f, 0.52f, 0.72f), preserveAspect: false);
+            Image failAura = CreateWinImage("FailAura", _failedHeartRoot, Vector2.zero, new Vector2(360f, 300f),
+                glowSp, new Color(1.00f, 0.24f, 0.45f, 0.42f), preserveAspect: false);
             _failedAuraRect = failAura.GetComponent<RectTransform>();
 
-            Image heartLeftImg = CreateWinImage("HeartLeft", _failedHeartRoot, Vector2.zero, new Vector2(208f, 208f),
-                heartLeftSp, Color.white, preserveAspect: true);
-            _failedHeartLeftRect = heartLeftImg.GetComponent<RectTransform>();
+            CreateWinImage("HeartGraphic", _failedHeartRoot, Vector2.zero, new Vector2(304f, 260f),
+                heartHeroSp, Color.white, preserveAspect: true);
+            _failedHeartLeftRect = null;
+            _failedHeartRightRect = null;
+            _failedMinusOneText = null;
 
-            Image heartRightImg = CreateWinImage("HeartRight", _failedHeartRoot, Vector2.zero, new Vector2(208f, 208f),
-                heartRightSp, Color.white, preserveAspect: true);
-            _failedHeartRightRect = heartRightImg.GetComponent<RectTransform>();
-
-            Image crackGlowImg = CreateWinImage("CrackGlow", _failedHeartRoot, Vector2.zero, new Vector2(110f, 180f),
+            Image crackGlowImg = CreateWinImage("CrackGlow", _failedHeartRoot, Vector2.zero, new Vector2(120f, 190f),
                 flareSp, new Color(1.0f, 0.72f, 0.90f, 0f), preserveAspect: false);
             _failedCrackGlowRect = crackGlowImg.GetComponent<RectTransform>();
             _failedCrackGlowImg = crackGlowImg;
 
-            _failedMinusOneText = CreateOutlinedText("MinusOneText", _failedHeartRoot, "-1", font, 72,
-                Color.white, new Vector2(0f, 4f), new Vector2(180f, 96f),
-                new Color(0.227f, 0.020f, 0.125f, 0.98f), new Vector2(3.5f, -3.5f), TextAnchor.MiddleCenter);
+            _failedSubtitleText = CreateStyledText("FailedSubtitle", failedContent.transform, "You failed!", cosmicFont, 38,
+                new Color(0.18f, 0.11f, 0.38f), new Vector2(0f, -120f), new Vector2(620f, 56f), true,
+                new Color(1f, 1f, 1f, 0.44f), new Vector2(0f, -1f));
+            _failedSubtitleText.fontStyle = cosmicStyle;
 
-            _failedSubtitleText = CreateOutlinedText("FailedSubtitle", failedContent.transform, "You failed!", font, 36,
-                new Color(0.945f, 0.902f, 1.00f), new Vector2(0f, -26f), new Vector2(560f, 56f),
-                new Color(0.08f, 0.03f, 0.22f, 0.92f), new Vector2(2f, -2f), TextAnchor.MiddleCenter);
-
+            bool hasCustomReplay = replayBtnSp != null;
             GameObject retryBtnObj = CreateUIPanel("Btn_Retry", failedContent.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -158f), new Vector2(420f, 144f));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -256f), new Vector2(436f, 180f));
             _retryBtnRect = retryBtnObj.GetComponent<RectTransform>();
             Image retryImg = retryBtnObj.GetComponent<Image>();
-            retryImg.sprite = greenBtnSp;
-            retryImg.type = Image.Type.Sliced;
+            retryImg.sprite = hasCustomReplay ? replayBtnSp : replayFallbackSp;
+            retryImg.type = hasCustomReplay ? Image.Type.Simple : Image.Type.Sliced;
+            retryImg.preserveAspect = hasCustomReplay;
             retryImg.color = Color.white;
             _retryBtn = retryBtnObj.AddComponent<Button>();
             _retryBtn.targetGraphic = retryImg;
             _retryBtn.onClick.AddListener(OnRetryLevelClicked);
 
-            CreateOutlinedText("RetryText", retryBtnObj.transform, "RETRY", font, 54,
-                Color.white, Vector2.zero, new Vector2(340f, 90f),
-                new Color(0.039f, 0.180f, 0.102f, 0.98f), new Vector2(3f, -3f), TextAnchor.MiddleCenter);
-            _retryShineRect = CreateShineButtonOverlay(retryBtnObj.transform, new Vector2(384f, 120f), new Vector2(120f, 180f), shineSp);
+            Text retryText = CreateOutlinedText("RetryText", retryBtnObj.transform, "RETRY", cosmicFont, 56,
+                Color.white, Vector2.zero, new Vector2(340f, 92f),
+                new Color(0.039f, 0.180f, 0.102f, 0.98f), new Vector2(3.2f, -3.2f), TextAnchor.MiddleCenter);
+            retryText.fontStyle = cosmicStyle;
+            retryText.gameObject.SetActive(!hasCustomReplay);
+            _retryShineRect = CreateShineButtonOverlay(retryBtnObj.transform, new Vector2(380f, 144f), new Vector2(110f, 170f), shineSp);
 
-            // 2B. Offer Banner Card
+            // 2B. Offer Banner Card (Group 405)
             GameObject offerCardObj = CreateUIPanel("OfferBannerCard", centerStackObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -322f), new Vector2(820f, 312f));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -408f), new Vector2(808f, 428f));
             _offerCardRect = offerCardObj.GetComponent<RectTransform>();
             Image offerCardImg = offerCardObj.GetComponent<Image>();
             offerCardImg.sprite = offerCardSp;
-            offerCardImg.type = Image.Type.Sliced;
+            offerCardImg.type = Image.Type.Simple;
+            offerCardImg.preserveAspect = true;
             offerCardImg.color = Color.white;
             offerCardImg.raycastTarget = true;
+            _bestOfferRibbonRect = null;
 
-            CreateWinImage("WatermarkPlanet", offerCardObj.transform, new Vector2(290f, 68f), new Vector2(160f, 124f),
-                planetRingedSp, new Color(1f, 1f, 1f, 0.16f), preserveAspect: true);
-
-            // Offer Stage 1: ReviveOfferContent (with user's actual 3 boosters!)
+            // Offer Stage 1: ReviveOfferContent
             GameObject reviveOfferObj = CreateUIContainer("ReviveOfferContent", offerCardObj.transform,
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             _reviveOfferRoot = reviveOfferObj;
 
             GameObject revCoinsObj = CreateUIContainer("CoinsBundle", reviveOfferObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-258f, 52f), new Vector2(210f, 170f));
-            CreateWinImage("CoinsImg", revCoinsObj.transform, new Vector2(0f, 18f), new Vector2(148f, 124f),
-                coinsSp, Color.white, preserveAspect: true);
-            _reviveOfferCoinsText = CreateOutlinedText("CoinsText", revCoinsObj.transform, _reviveBundleCoins.ToString(), font, 42,
-                new Color(1.00f, 0.965f, 0.722f), new Vector2(0f, -54f), new Vector2(180f, 56f),
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-214f, 40f), new Vector2(210f, 174f));
+            CreateWinImage("CoinsImg", revCoinsObj.transform, new Vector2(0f, 14f), new Vector2(116f, 112f),
+                reviveCoinsSp, Color.white, preserveAspect: true);
+            _reviveOfferCoinsText = CreateOutlinedText("CoinsText", revCoinsObj.transform, _reviveBundleCoins.ToString(), cosmicFont, 36,
+                new Color(1.00f, 0.965f, 0.722f), new Vector2(0f, -52f), new Vector2(190f, 68f),
                 new Color(0.114f, 0.039f, 0.231f, 0.98f), new Vector2(2.5f, -2.5f), TextAnchor.MiddleCenter);
 
-            CreateOfferBoosterCluster(reviveOfferObj.transform, new Vector2(-10f, 52f), new Vector2(260f, 174f), 72f,
-                wandSp, freezeSp, magnetSp, font);
-
-            GameObject wingsItemObj = CreateUIContainer("ReviveWingsItem", reviveOfferObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(255f, 52f), new Vector2(210f, 170f));
-            CreateWinImage("WingsImg", wingsItemObj.transform, new Vector2(0f, 18f), new Vector2(166f, 124f),
-                wingsSp, Color.white, preserveAspect: true);
-            CreateOutlinedText("ReviveLabel", wingsItemObj.transform, "Revive", font, 34,
-                new Color(0.949f, 0.910f, 1.00f), new Vector2(0f, -54f), new Vector2(180f, 50f),
-                new Color(0.114f, 0.039f, 0.231f, 0.98f), new Vector2(2.5f, -2.5f), TextAnchor.MiddleCenter);
+            CreateOfferBoosterCluster(reviveOfferObj.transform, new Vector2(158f, 62f), new Vector2(356f, 168f), 112f,
+                wandSp, freezeSp, magnetSp, cosmicFont);
 
             GameObject revFooterObj = CreateUIContainer("FooterRow", reviveOfferObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -98f), new Vector2(780f, 96f));
-            CreateOutlinedText("OfferTitle", revFooterObj.transform, "Revive!", font, 48,
-                Color.white, new Vector2(-205f, 0f), new Vector2(320f, 74f),
-                new Color(0.102f, 0.031f, 0.212f, 0.98f), new Vector2(3f, -3f), TextAnchor.MiddleLeft);
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -124f), new Vector2(730f, 106f));
+            Text revTitle = CreateOutlinedText("OfferTitle", revFooterObj.transform, "Revive!", cosmicFont, 42,
+                Color.white, new Vector2(-162f, 0f), new Vector2(320f, 68f),
+                new Color(0.102f, 0.031f, 0.212f, 0.98f), new Vector2(2.8f, -2.8f), TextAnchor.MiddleLeft);
+            revTitle.fontStyle = cosmicStyle;
 
             GameObject buyReviveObj = CreateUIPanel("Btn_BuyRevivePack", revFooterObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(198f, 0f), new Vector2(334f, 84f));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(186f, -2f), new Vector2(306f, 106f));
             _buyRevivePackBtnRect = buyReviveObj.GetComponent<RectTransform>();
             Image buyReviveImg = buyReviveObj.GetComponent<Image>();
-            buyReviveImg.sprite = greenBtnSp;
-            buyReviveImg.type = Image.Type.Sliced;
+            buyReviveImg.sprite = priceBtnSp;
+            buyReviveImg.type = Image.Type.Simple;
+            buyReviveImg.preserveAspect = true;
             buyReviveImg.color = Color.white;
             _buyRevivePackBtn = buyReviveObj.AddComponent<Button>();
             _buyRevivePackBtn.targetGraphic = buyReviveImg;
             _buyRevivePackBtn.onClick.AddListener(OnBuyReviveBundleClicked);
 
-            _buyRevivePackPriceText = CreateOutlinedText("PriceText", buyReviveObj.transform, _reviveBundlePrice, font, 38,
-                Color.white, Vector2.zero, new Vector2(300f, 64f),
-                new Color(0.039f, 0.180f, 0.102f, 0.98f), new Vector2(2.5f, -2.5f), TextAnchor.MiddleCenter);
-            _buyRevivePackShineRect = CreateShineButtonOverlay(buyReviveObj.transform, new Vector2(306f, 68f), new Vector2(96f, 120f), shineSp);
+            _buyRevivePackPriceText = CreateOutlinedText("PriceText", buyReviveObj.transform, _reviveBundlePrice, cosmicFont, 43,
+                Color.white, new Vector2(0f, 2f), new Vector2(280f, 70f),
+                new Color(0.025f, 0.130f, 0.210f, 0.98f), new Vector2(3f, -3f), TextAnchor.MiddleCenter);
+            _buyRevivePackPriceText.fontStyle = cosmicStyle;
+            _buyRevivePackShineRect = CreateShineButtonOverlay(buyReviveObj.transform, new Vector2(264f, 84f), new Vector2(90f, 120f), shineSp);
 
-            // Offer Stage 2: StarterOfferContent (Best Offer + Cosmic Pack! with user's actual 3 boosters!)
+            // Offer Stage 2: StarterOfferContent
             GameObject starterOfferObj = CreateUIContainer("StarterOfferContent", offerCardObj.transform,
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             _starterOfferRoot = starterOfferObj;
 
-            GameObject ribbonObj = CreateUIPanel("BestOfferRibbon", starterOfferObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-272f, 148f), new Vector2(276f, 62f));
-            _bestOfferRibbonRect = ribbonObj.GetComponent<RectTransform>();
-            Image ribbonImg = ribbonObj.GetComponent<Image>();
-            ribbonImg.sprite = ribbonSp;
-            ribbonImg.type = Image.Type.Sliced;
-            ribbonImg.color = Color.white;
-            ribbonImg.raycastTarget = false;
-            CreateOutlinedText("RibbonText", ribbonObj.transform, "Best Offer", font, 30,
-                Color.white, new Vector2(-8f, 1f), new Vector2(240f, 48f),
-                new Color(0.227f, 0.031f, 0.212f, 0.98f), new Vector2(2f, -2f), TextAnchor.MiddleCenter);
-
             GameObject stCoinsObj = CreateUIContainer("CoinsBundle", starterOfferObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-248f, 48f), new Vector2(200f, 168f));
-            CreateWinImage("CoinsImg", stCoinsObj.transform, new Vector2(0f, 16f), new Vector2(140f, 116f),
-                coinsSp, Color.white, preserveAspect: true);
-            _starterOfferCoinsText = CreateOutlinedText("CoinsText", stCoinsObj.transform, _starterBundleCoins.ToString(), font, 42,
-                new Color(1.00f, 0.965f, 0.722f), new Vector2(0f, -54f), new Vector2(180f, 56f),
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-214f, 40f), new Vector2(210f, 174f));
+            CreateWinImage("CoinsImg", stCoinsObj.transform, new Vector2(0f, 14f), new Vector2(114f, 112f),
+                starterCoinsSp, Color.white, preserveAspect: true);
+            _starterOfferCoinsText = CreateOutlinedText("CoinsText", stCoinsObj.transform, _starterBundleCoins.ToString(), cosmicFont, 36,
+                new Color(1.00f, 0.965f, 0.722f), new Vector2(0f, -52f), new Vector2(190f, 68f),
                 new Color(0.114f, 0.039f, 0.231f, 0.98f), new Vector2(2.5f, -2.5f), TextAnchor.MiddleCenter);
 
-            CreateOutlinedText("PlusSymbol", starterOfferObj.transform, "+", font, 58,
-                new Color(0.957f, 0.808f, 1.00f), new Vector2(-88f, 46f), new Vector2(70f, 70f),
-                new Color(0.149f, 0.047f, 0.290f, 0.98f), new Vector2(2.5f, -2.5f), TextAnchor.MiddleCenter);
+            CreateOutlinedText("PlusSymbol", starterOfferObj.transform, "+", cosmicFont, 46,
+                new Color(0.957f, 0.808f, 1.00f), new Vector2(-72f, 46f), new Vector2(72f, 72f),
+                new Color(0.149f, 0.047f, 0.290f, 0.98f), new Vector2(2.4f, -2.4f), TextAnchor.MiddleCenter);
 
-            CreateOfferBoosterCluster(starterOfferObj.transform, new Vector2(148f, 52f), new Vector2(280f, 174f), 76f,
-                wandSp, freezeSp, magnetSp, font);
+            CreateOfferBoosterCluster(starterOfferObj.transform, new Vector2(158f, 62f), new Vector2(356f, 168f), 112f,
+                wandSp, freezeSp, magnetSp, cosmicFont);
 
             GameObject stFooterObj = CreateUIContainer("FooterRow", starterOfferObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -98f), new Vector2(780f, 96f));
-            CreateOutlinedText("OfferTitle", stFooterObj.transform, "Cosmic Pack!", font, 44,
-                Color.white, new Vector2(-190f, 0f), new Vector2(350f, 74f),
-                new Color(0.102f, 0.031f, 0.212f, 0.98f), new Vector2(3f, -3f), TextAnchor.MiddleLeft);
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -124f), new Vector2(730f, 106f));
+            Text stTitle = CreateOutlinedText("OfferTitle", stFooterObj.transform, "Cosmic Pack!", cosmicFont, 40,
+                Color.white, new Vector2(-152f, 0f), new Vector2(340f, 68f),
+                new Color(0.102f, 0.031f, 0.212f, 0.98f), new Vector2(2.8f, -2.8f), TextAnchor.MiddleLeft);
+            stTitle.fontStyle = cosmicStyle;
 
             GameObject buyStarterObj = CreateUIPanel("Btn_BuyStarterPack", stFooterObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(198f, 0f), new Vector2(334f, 84f));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(186f, -2f), new Vector2(306f, 106f));
             _buyStarterPackBtnRect = buyStarterObj.GetComponent<RectTransform>();
             Image buyStarterImg = buyStarterObj.GetComponent<Image>();
-            buyStarterImg.sprite = greenBtnSp;
-            buyStarterImg.type = Image.Type.Sliced;
+            buyStarterImg.sprite = priceBtnSp;
+            buyStarterImg.type = Image.Type.Simple;
+            buyStarterImg.preserveAspect = true;
             buyStarterImg.color = Color.white;
             _buyStarterPackBtn = buyStarterObj.AddComponent<Button>();
             _buyStarterPackBtn.targetGraphic = buyStarterImg;
             _buyStarterPackBtn.onClick.AddListener(OnBuyStarterBundleClicked);
 
-            _buyStarterPackPriceText = CreateOutlinedText("PriceText", buyStarterObj.transform, _starterBundlePrice, font, 38,
-                Color.white, Vector2.zero, new Vector2(300f, 64f),
-                new Color(0.039f, 0.180f, 0.102f, 0.98f), new Vector2(2.5f, -2.5f), TextAnchor.MiddleCenter);
-            _buyStarterPackShineRect = CreateShineButtonOverlay(buyStarterObj.transform, new Vector2(306f, 68f), new Vector2(96f, 120f), shineSp);
+            _buyStarterPackPriceText = CreateOutlinedText("PriceText", buyStarterObj.transform, _starterBundlePrice, cosmicFont, 43,
+                Color.white, new Vector2(0f, 2f), new Vector2(280f, 70f),
+                new Color(0.025f, 0.130f, 0.210f, 0.98f), new Vector2(3f, -3f), TextAnchor.MiddleCenter);
+            _buyStarterPackPriceText.fontStyle = cosmicStyle;
+            _buyStarterPackShineRect = CreateShineButtonOverlay(buyStarterObj.transform, new Vector2(264f, 84f), new Vector2(90f, 120f), shineSp);
 
             // 2C. Tap To Continue
             GameObject tapObj = CreateUIPanel("Btn_TapToContinue", centerStackObj.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -612f), new Vector2(640f, 96f));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -674f), new Vector2(640f, 88f));
             _tapToContinueRect = tapObj.GetComponent<RectTransform>();
             Image tapBg = tapObj.GetComponent<Image>();
-            tapBg.color = new Color(1f, 1f, 1f, 0.001f); // Transparent raycast target
+            tapBg.color = new Color(1f, 1f, 1f, 0.001f);
             _tapToContinueCanvasGroup = tapObj.AddComponent<CanvasGroup>();
             _tapToContinueCanvasGroup.alpha = 1f;
             _tapToContinueBtn = tapObj.AddComponent<Button>();
             _tapToContinueBtn.transition = Selectable.Transition.None;
             _tapToContinueBtn.onClick.AddListener(OnTimeOutContinueClicked);
 
-            CreateOutlinedText("ContinueText", tapObj.transform, "TAP TO CONTINUE", font, 40,
+            CreateOutlinedText("ContinueText", tapObj.transform, "TAP TO CONTINUE", font, 38,
                 new Color(0.918f, 0.878f, 1.00f), Vector2.zero, new Vector2(600f, 70f),
                 new Color(0.086f, 0.027f, 0.188f, 0.98f), new Vector2(2.5f, -2.5f), TextAnchor.MiddleCenter);
 
@@ -5157,6 +6262,8 @@ namespace BlockMergePuzzle.UI
                 new Color(outlineColor.r * 0.5f, outlineColor.g * 0.5f, outlineColor.b * 0.5f, 0.90f),
                 new Vector2(0f, -Mathf.Max(2f, Mathf.Abs(outlineDist.y) * 1.4f)));
             txt.alignment = alignment;
+            txt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            txt.verticalOverflow = VerticalWrapMode.Overflow;
 
             Outline outline = txt.gameObject.AddComponent<Outline>();
             outline.effectColor = outlineColor;
@@ -5180,12 +6287,12 @@ namespace BlockMergePuzzle.UI
             GameObject cluster = CreateUIContainer("BoostersCluster", parent,
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), anchoredPos, sizeDelta);
 
-            CreateOfferBoosterItem("BoosterWand", cluster.transform, new Vector2(0f, 46f), 90f, 8f, wandSp,
-                new Vector2(38f, -26f), font);
-            CreateOfferBoosterItem("BoosterFreeze", cluster.transform, new Vector2(-spreadX, -24f), 94f, -8f, freezeSp,
-                new Vector2(36f, -32f), font);
-            CreateOfferBoosterItem("BoosterMagnet", cluster.transform, new Vector2(spreadX, -24f), 92f, 10f, magnetSp,
-                new Vector2(36f, -32f), font);
+            CreateOfferBoosterItem("BoosterFreeze", cluster.transform, new Vector2(-spreadX, 2f), 86f, 0f, freezeSp,
+                new Vector2(30f, -30f), font);
+            CreateOfferBoosterItem("BoosterWand", cluster.transform, new Vector2(0f, 2f), 86f, 0f, wandSp,
+                new Vector2(30f, -30f), font);
+            CreateOfferBoosterItem("BoosterMagnet", cluster.transform, new Vector2(spreadX, 2f), 86f, 0f, magnetSp,
+                new Vector2(30f, -30f), font);
         }
 
         private void CreateOfferBoosterItem(string name, Transform parent, Vector2 anchoredPos, float size, float rotZ,
@@ -5205,8 +6312,9 @@ namespace BlockMergePuzzle.UI
             int lives = PlayerPrefs.HasKey(PrefLivesKey) ? PlayerPrefs.GetInt(PrefLivesKey, DefaultLives) : DefaultLives;
             int coins = PlayerPrefs.HasKey(PrefCoinsKey) ? PlayerPrefs.GetInt(PrefCoinsKey, DefaultStartingCoinsIfUnset) : DefaultStartingCoinsIfUnset;
 
-            if (_timeOutLivesCountText != null) _timeOutLivesCountText.text = Mathf.Clamp(lives, 0, MaxLives).ToString();
-            if (_timeOutLivesTimerText != null) _timeOutLivesTimerText.text = FormatTimeMMSS(_timeOutLifeRegenSeconds);
+            int clampedLives = Mathf.Clamp(lives, 0, MaxLives);
+            if (_timeOutLivesCountText != null) _timeOutLivesCountText.text = clampedLives.ToString();
+            if (_timeOutLivesTimerText != null) _timeOutLivesTimerText.text = clampedLives >= MaxLives ? "Full" : FormatTimeMMSS(_timeOutLifeRegenSeconds);
             if (_timeOutCoinsCountText != null) _timeOutCoinsCountText.text = coins.ToString();
 
             if (_timeOutExtraText != null) _timeOutExtraText.text = "+" + Mathf.RoundToInt(_reviveExtraSeconds) + "s";
@@ -5229,14 +6337,14 @@ namespace BlockMergePuzzle.UI
             if (_reviveOfferRoot != null) _reviveOfferRoot.SetActive(!showFailed);
             if (_starterOfferRoot != null) _starterOfferRoot.SetActive(showFailed);
 
-            if (_timeOutHeaderText != null) _timeOutHeaderText.text = showFailed ? "Level Failed" : "Time Out!";
+            if (_timeOutHeaderText != null) _timeOutHeaderText.text = showFailed ? "LEVEL FAILED" : "TIME OUT!";
             if (_timeOutHeaderImg != null) _timeOutHeaderImg.color = showFailed ? FailedHeaderTint : TimeOutHeaderTint;
 
-            if (_timeOutTopBarRect != null) _timeOutTopBarRect.anchoredPosition = new Vector2(0f, -145f);
+            if (_timeOutTopBarRect != null) _timeOutTopBarRect.anchoredPosition = new Vector2(0f, -130f);
             if (_timeOutMainCardRect != null) _timeOutMainCardRect.localScale = Vector3.one;
             if (_offerCardRect != null)
             {
-                _offerCardRect.anchoredPosition = new Vector2(0f, -322f);
+                _offerCardRect.anchoredPosition = new Vector2(0f, -408f);
                 _offerCardRect.localScale = Vector3.one;
             }
             if (_timeOutPlanetRingedRect != null)
@@ -5324,6 +6432,9 @@ namespace BlockMergePuzzle.UI
             _freezeEffectController?.StopImmediate();
             _magnetController?.StopImmediate();
             _wandController?.StopImmediate();
+            _iceBlocksIntroController?.StopImmediate();
+            _difficultyWarningController?.StopImmediate();
+            HideQuitConfirmPanel();
             _isPaused = false;
             Time.timeScale = 1f;
             if (_pausePanel != null) _pausePanel.SetActive(false);
@@ -5377,7 +6488,14 @@ namespace BlockMergePuzzle.UI
             if (active)
             {
                 if (_timeOutPanel == null ||
-                    _timeOutPanel.transform.Find("CenterStack/MainCard/TimeOutContent") == null ||
+                    _timeOutPanel.transform.Find("TopResourceBar/LivesPill/LivesStatusText") == null ||
+                    _timeOutPanel.transform.Find("TopResourceBar/LivesPill/HeartIcon") != null ||
+                    _timeOutPanel.transform.Find("CenterStack/MainCard/HeaderTitleText") == null ||
+                    _timeOutPanel.transform.Find("CenterStack/MainCard/Btn_Close") == null ||
+                    _timeOutPanel.transform.Find("CenterStack/MainCard/TimeOutContent/StopwatchRoot/StopwatchIcon") == null ||
+                    _timeOutPanel.transform.Find("CenterStack/MainCard/TimeOutContent/StopwatchRoot/StopwatchSunburst") == null ||
+                    _timeOutPanel.transform.Find("CenterStack/MainCard/TimeOutContent/ExtraTimeText") == null ||
+                    _timeOutPanel.transform.Find("CenterStack/MainCard/LevelFailedContent/BrokenHeartRoot/HeartGraphic") == null ||
                     _timeOutPanel.transform.Find("CenterStack/OfferBannerCard/StarterOfferContent") == null)
                 {
                     RebuildTimeOutPanel();
@@ -5589,7 +6707,7 @@ namespace BlockMergePuzzle.UI
                 {
                     float bt = Mathf.Clamp01(elapsed / 0.28f);
                     float ease = 1f - (1f - bt) * (1f - bt);
-                    _timeOutTopBarRect.anchoredPosition = new Vector2(0f, Mathf.Lerp(60f, -145f, ease));
+                    _timeOutTopBarRect.anchoredPosition = new Vector2(0f, Mathf.Lerp(60f, -130f, ease));
                 }
 
                 if (_timeOutMainCardRect != null)
@@ -5639,7 +6757,7 @@ namespace BlockMergePuzzle.UI
                 {
                     float ot = Mathf.Clamp01((elapsed - 0.26f) / 0.38f);
                     float easeOut = 1f - Mathf.Pow(1f - ot, 3f);
-                    _offerCardRect.anchoredPosition = new Vector2(0f, Mathf.Lerp(-680f, -322f, easeOut));
+                    _offerCardRect.anchoredPosition = new Vector2(0f, Mathf.Lerp(-740f, -408f, easeOut));
                 }
 
                 if (elapsed >= 0.44f && _tapToContinueCanvasGroup != null)
@@ -5681,12 +6799,13 @@ namespace BlockMergePuzzle.UI
             PlayerPrefs.SetInt(PrefLivesKey, lives);
             PlayerPrefs.Save();
             if (_timeOutLivesCountText != null) _timeOutLivesCountText.text = lives.ToString();
+            if (_timeOutLivesTimerText != null) _timeOutLivesTimerText.text = lives >= MaxLives ? "Full" : FormatTimeMMSS(_timeOutLifeRegenSeconds);
 
             if (_timeOutLivesPillRect != null)
             {
                 StartCoroutine(CoPulseTransform(_timeOutLivesPillRect, 1.18f, 0.28f));
                 StartCoroutine(CoFloatingLoseBadge(_timeOutLivesPillRect, "-1",
-                    new Vector2(-146f, -18f), new Vector2(-146f, -72f), new Color(1.0f, 0.32f, 0.56f), 32, 0.65f));
+                    new Vector2(-86f, -18f), new Vector2(-86f, -72f), new Color(1.0f, 0.32f, 0.56f), 32, 0.65f));
             }
             if (_timeOutLivesPillImg != null)
             {
@@ -5763,11 +6882,11 @@ namespace BlockMergePuzzle.UI
                 float amp = 8f * (1f - shakeElapsed / shakeDur);
                 if (_failedHeartRoot != null)
                 {
-                    _failedHeartRoot.anchoredPosition = new Vector2(Mathf.Sin(shakeElapsed * 90f) * amp, 116f + Mathf.Cos(shakeElapsed * 70f) * amp * 0.4f);
+                    _failedHeartRoot.anchoredPosition = new Vector2(Mathf.Sin(shakeElapsed * 90f) * amp, 82f + Mathf.Cos(shakeElapsed * 70f) * amp * 0.4f);
                 }
                 yield return null;
             }
-            if (_failedHeartRoot != null) _failedHeartRoot.anchoredPosition = new Vector2(0f, 116f);
+            if (_failedHeartRoot != null) _failedHeartRoot.anchoredPosition = new Vector2(0f, 82f);
 
             // 4. Crack & split animation!
             SoundManager.Instance?.PlayHeartBreak();
@@ -5876,7 +6995,7 @@ namespace BlockMergePuzzle.UI
             if (_timeOutCanvasGroup != null) _timeOutCanvasGroup.alpha = 1f;
 
             _timeRemaining = Mathf.Max(0f, _timeRemaining) + extraSec;
-            _timeOutLastTickSecond = -1;
+            ClearLowTimeWarningVisuals();
             _hasTimerStartedByInput = true;
             _isTimerRunning = true;
             _isPaused = false;
@@ -5956,6 +7075,10 @@ namespace BlockMergePuzzle.UI
                 float bob = Mathf.Sin(t * 2.0f) * 3.5f;
                 if (_failedHeartLeftRect != null) _failedHeartLeftRect.anchoredPosition = new Vector2(-12f, -3f + bob);
                 if (_failedHeartRightRect != null) _failedHeartRightRect.anchoredPosition = new Vector2(12f, -3f - bob * 0.6f);
+                if (_failedHeartLeftRect == null && _failedHeartRoot != null)
+                {
+                    _failedHeartRoot.anchoredPosition = new Vector2(0f, 82f + bob);
+                }
                 if (_failedAuraRect != null)
                 {
                     float pulse = 1f + Mathf.Sin(t * 2.2f) * 0.05f;

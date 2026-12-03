@@ -163,6 +163,10 @@ namespace BlockMergePuzzle.Utils
             string editorPath = $"Assets/Sprites/Main Scene/UI/booster/{spriteName}.png";
             Sprite es = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(editorPath);
             if (es != null) return es;
+
+            string resEditorPath = $"Assets/Resources/Sprites/BoosterUI/{spriteName}.png";
+            Sprite resEs = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(resEditorPath);
+            if (resEs != null) return resEs;
 #endif
             return GetSpriteExplicit("Sprites/Main Scene/UI/booster", spriteName)
                 ?? Resources.Load<Sprite>($"Sprites/BoosterUI/{spriteName}");
@@ -174,8 +178,13 @@ namespace BlockMergePuzzle.Utils
             string editorPath = $"Assets/Sprites/Main Scene/UI/setting/{spriteName}.png";
             Sprite es = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(editorPath);
             if (es != null) return es;
+
+            string resEditorPath = $"Assets/Resources/Sprites/SettingUI/{spriteName}.png";
+            Sprite resEs = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(resEditorPath);
+            if (resEs != null) return resEs;
 #endif
-            return GetSpriteExplicit("Sprites/Main Scene/UI/setting", spriteName);
+            return GetSpriteExplicit("Sprites/Main Scene/UI/setting", spriteName)
+                ?? Resources.Load<Sprite>($"Sprites/SettingUI/{spriteName}");
         }
 
         public static Sprite GetWinSceneSprite(string spriteName)
@@ -243,6 +252,61 @@ namespace BlockMergePuzzle.Utils
             if (es != null) return es;
 #endif
             return Resources.Load<Sprite>($"Sprites/RemoveAdsUI/{spriteName}");
+        }
+
+        public static Sprite GetAddLivesSprite(string spriteName)
+        {
+#if UNITY_EDITOR
+            string editorPath = $"Assets/Resources/Sprites/AddLivesUI/{spriteName}.png";
+            Sprite es = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(editorPath);
+            if (es != null) return es;
+#endif
+            return Resources.Load<Sprite>($"Sprites/AddLivesUI/{spriteName}");
+        }
+
+        public static Sprite GetShopSceneSprite(string spriteName)
+        {
+#if UNITY_EDITOR
+            string editorPath = $"Assets/Sprites/shop scene/UI B1 (17)/{spriteName}.png";
+            Sprite es = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(editorPath);
+            if (es != null) return es;
+#endif
+            return GetSpriteExplicit("Sprites/shop scene/UI B1 (17)", spriteName)
+                ?? Resources.Load<Sprite>($"Sprites/ShopUI/{spriteName}");
+        }
+
+        public static Sprite GetShopHelperSprite(string spriteName)
+        {
+#if UNITY_EDITOR
+            string editorPath = $"Assets/Resources/Sprites/ShopUI/{spriteName}.png";
+            Sprite es = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(editorPath);
+            if (es != null) return es;
+#endif
+            return Resources.Load<Sprite>($"Sprites/ShopUI/{spriteName}");
+        }
+
+        public static Sprite GetReplayConfirmSprite(string resourceName, string rawFileName = null)
+        {
+#if UNITY_EDITOR
+            if (!string.IsNullOrEmpty(resourceName))
+            {
+                Sprite resEs = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Resources/Sprites/ReplayUI/{resourceName}.png");
+                if (resEs != null) return resEs;
+            }
+            if (!string.IsNullOrEmpty(rawFileName))
+            {
+                Sprite rawEs = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Sprites/Main Scene/UI/Replay/UI B1 (18)/{rawFileName}.png");
+                if (rawEs != null) return rawEs;
+            }
+#endif
+            Sprite sprite = !string.IsNullOrEmpty(resourceName)
+                ? Resources.Load<Sprite>($"Sprites/ReplayUI/{resourceName}")
+                : null;
+            if (sprite != null) return sprite;
+
+            return !string.IsNullOrEmpty(rawFileName)
+                ? GetSpriteExplicit("Sprites/Main Scene/UI/Replay/UI B1 (18)", rawFileName)
+                : null;
         }
 
         public static Sprite GetHeaderReturnSprite()
@@ -391,6 +455,26 @@ namespace BlockMergePuzzle.Utils
         public static Sprite GetIceOverlaySprite()
         {
             return GetNewBlockSprite("ice_block_overlay") ?? SpriteGenerator.GetIceOverlaySprite();
+        }
+
+        public static Sprite GetGateIceBarrierSprite(GateSide side)
+        {
+#if UNITY_EDITOR
+            Sprite custom = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Main Scene/ice_gate_barrier.png");
+            if (custom != null) return custom;
+#endif
+            return GetSpriteExplicit("Sprites/Main Scene", "ice_gate_barrier")
+                ?? SpriteGenerator.GetGateIceBarrierSprite(side);
+        }
+
+        public static Sprite GetGateIceSealBadgeSprite()
+        {
+#if UNITY_EDITOR
+            Sprite custom = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Main Scene/ice_gate_seal.png");
+            if (custom != null) return custom;
+#endif
+            return GetSpriteExplicit("Sprites/Main Scene", "ice_gate_seal")
+                ?? SpriteGenerator.GetGateIceSealBadgeSprite();
         }
 
         public static Sprite GetPieceSprite(PieceColor color, PieceShape shape)

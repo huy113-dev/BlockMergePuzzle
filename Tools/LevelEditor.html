@@ -418,6 +418,13 @@
           <option value="Right">Right →</option>
         </select>
       </div>
+      <div class="row">
+        <label>❄️ Băng (Ice):</label>
+        <input id="inpGateIce" type="number" min="0" max="30" value="0" style="width:52px" />
+        <button onclick="setGateIce(0)">0</button>
+        <button onclick="setGateIce(2)">2</button>
+        <button onclick="setGateIce(3)">3</button>
+      </div>
       <div class="hint">Click vào ô viền tối ngay sát sàn chơi để đặt cổng thoát.</div>
     </div>
 
@@ -629,7 +636,7 @@ let redoStack = [];
 
 let activeTool = 'block';
 let brush = { color: 'Red', shape: 'Single_1x1', value: 1, iceCount: 0, moveAxis: 'None', isStone: false };
-let gateBrush = { color: 'Red', requiredValue: 2, span: 1, side: 'Auto' };
+let gateBrush = { color: 'Red', requiredValue: 2, span: 1, side: 'Auto', iceCount: 0 };
 let selectedPieceIdx = -1;
 let selectedGateIdx = -1;
 let hoverCell = null;
@@ -721,6 +728,7 @@ function initUI() {
   };
   document.getElementById('inpGateVal').onchange = e => gateBrush.requiredValue = Math.max(1, Math.min(99, parseInt(e.target.value,10)||2));
   document.getElementById('selGateSide').onchange = e => gateBrush.side = e.target.value;
+  document.getElementById('inpGateIce').onchange = e => gateBrush.iceCount = Math.max(0, Math.min(30, parseInt(e.target.value,10)||0));
 
   document.getElementById('btnUndo').onclick = performUndo;
   document.getElementById('btnRedo').onclick = performRedo;
@@ -813,6 +821,10 @@ function stepGateVal(d) {
   gateBrush.requiredValue = Math.max(1, Math.min(99, gateBrush.requiredValue + d));
   document.getElementById('inpGateVal').value = gateBrush.requiredValue;
 }
+function setGateIce(n) {
+  gateBrush.iceCount = n;
+  document.getElementById('inpGateIce').value = n;
+}
 
 function clampFloat(val, minV, maxV, fallback) {
   const n = Number(val);
@@ -837,7 +849,7 @@ function normalizeData(d) {
     const s = String(row || '');
     return s.padEnd(d.columns, '0').slice(0, d.columns).replace(/[^01]/g, '0');
   });
-  d.gates = Array.isArray(d.gates) ? d.gates : [];
+  d.gates = Array.isArray(d.gates) ? d.gates.map(g => ({ ...g, iceCount: Math.max(0, parseInt(g?.iceCount, 10) || 0) })) : [];
   d.pieces = Array.isArray(d.pieces) ? d.pieces : [];
   return d;
 }
@@ -956,7 +968,14 @@ function validateLevel(d) {
   if (!nonStoneCount) errors.push('Cần ít nhất 1 block di chuyển được.');
 
   const gateMap = new Map();
+  let frozenGateCount = 0;
   d.gates.forEach((g, idx) => {
+    if ((g.iceCount || 0) > 0) {
+      frozenGateCount++;
+      if (nonStoneCount > 0 && g.iceCount >= nonStoneCount) {
+        errors.push(`Cổng #${idx+1} (${g.color} [${g.requiredValue}]) đóng băng (${g.iceCount}) >= tổng số block (${nonStoneCount}).`);
+      }
+    }
     const coords = getGateCoords(g);
     const appr = getGateApproachCoords(g);
     coords.forEach(([gx, gy], k) => {
@@ -972,6 +991,9 @@ function validateLevel(d) {
         errors.push(`Cổng #${idx+1} (${g.side}) tại (${gx},${gy}) không giáp sàn chơi ở (${ax},${ay}).`);
     });
   });
+  if (d.gates.length > 0 && frozenGateCount === d.gates.length) {
+    errors.push('Tất cả các cổng thoát đều bị đóng băng — cần ít nhất 1 cổng không đóng băng để phá băng!');
+  }
 
   const pieceMap = new Map();
   d.pieces.forEach((p, idx) => {
@@ -1107,12 +1129,14 @@ function refreshSelectionPanel() {
       <div class="row"><label>Số YC:</label><input id="selGateVal" type="number" min="1" max="99" value="${g.requiredValue}" style="width:60px"/></div>
       <div class="row"><label>Span:</label><input id="selGateSpan" type="number" min="1" max="4" value="${g.span}" style="width:60px"/></div>
       <div class="row"><label>Hướng:</label><select id="selGateDir">${['Top','Bottom','Left','Right'].map(s=>`<option value="${s}" ${g.side===s?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="row"><label>❄️ Ice:</label><input id="selGateIce" type="number" min="0" max="30" value="${g.iceCount||0}" style="width:60px"/></div>
       <button class="stop-btn" onclick="deleteSelected()">🗑️ Xóa Cổng</button>
     `;
     box.querySelector('#selGateColor').onchange = e => { recordUndo(); g.color = e.target.value; syncJsonAndValidate(); };
     box.querySelector('#selGateVal').onchange = e => { recordUndo(); g.requiredValue = Math.max(1,parseInt(e.target.value,10)||1); syncJsonAndValidate(); };
     box.querySelector('#selGateSpan').onchange = e => { recordUndo(); g.span = Math.max(1,Math.min(4,parseInt(e.target.value,10)||1)); syncJsonAndValidate(); };
     box.querySelector('#selGateDir').onchange = e => { recordUndo(); g.side = e.target.value; syncJsonAndValidate(); };
+    box.querySelector('#selGateIce').onchange = e => { recordUndo(); g.iceCount = Math.max(0,parseInt(e.target.value,10)||0); syncJsonAndValidate(); };
   } else {
     box.innerHTML = '<div class="hint">Click vào một Block hoặc Cổng trên bản đồ để chỉnh sửa thông số.</div>';
   }
@@ -1389,7 +1413,7 @@ function checkPtEscape(piece, ox, oy, dx, dy) {
     const g = getPtGateAt(cx, cy);
     if (g) { gate = g; break; }
   }
-  if (!gate) return null;
+  if (!gate || (gate.iceCount || 0) > 0) return null;
   for (const [cx, cy] of cells) {
     if (!isPlayable(cx, cy) && !isGateCell(cx, cy)) return null;
     if (getPtOccupant(cx, cy, piece)) return null;
@@ -1412,6 +1436,7 @@ function explainPtBlock(piece, ox, oy, dx, dy) {
   for (const [cx, cy] of cells) {
     const g = getPtGateAt(cx, cy);
     if (g) {
+      if ((g.iceCount || 0) > 0) return `Cổng đang bị đóng băng! Cần ${g.iceCount} khối thoát cổng khác để phá băng.`;
       if (g.color !== piece.color) return `Sai màu cổng! Cổng màu ${COLORS[g.color].name}, khối màu ${COLORS[piece.color].name}.`;
       if (g.requiredValue !== piece.value) return `Cổng cần số ${g.requiredValue}, khối đang có số ${piece.value}.`;
     }
@@ -1452,9 +1477,29 @@ function executePtEscape(piece, gate) {
       t: 1, color: COLORS[piece.color].light
     });
   }
-  // Decrement ice counters
+  // Decrement ice counters on frozen blocks and frozen gates
   ptPieces.forEach(other => {
     if (other.iceCount > 0) other.iceCount = Math.max(0, other.iceCount - 1);
+  });
+  ptGates.forEach(g => {
+    if ((g.iceCount || 0) > 0) {
+      g.iceCount = Math.max(0, g.iceCount - 1);
+      const gc = getGateCoords(g);
+      if (gc.length) {
+        const gcx = gc.reduce((s, [x]) => s + x, 0) / gc.length;
+        const gcy = gc.reduce((s, [,y]) => s + y, 0) / gc.length;
+        const count = g.iceCount === 0 ? 18 : 8;
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 1.4 + Math.random() * 3.2;
+          ptParticles.push({
+            x: gcx + 0.5, y: gcy + 0.5,
+            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+            t: 1, color: i % 2 === 0 ? '#bae6fd' : '#38bdf8'
+          });
+        }
+      }
+    }
   });
   if (ptPieces.filter(p => !p.isStone).length === 0) {
     ptFinished = true;
@@ -1615,7 +1660,7 @@ function onCanvasPointerDown(e) {
     syncAll();
   } else if (activeTool === 'gate') {
     const side = resolveGateSide(pt.col, pt.row);
-    const cand = { color: gateBrush.color, requiredValue: gateBrush.requiredValue, side, startCell: { x: pt.col, y: pt.row }, span: gateBrush.span };
+    const cand = { color: gateBrush.color, requiredValue: gateBrush.requiredValue, side, startCell: { x: pt.col, y: pt.row }, span: gateBrush.span, iceCount: gateBrush.iceCount || 0 };
     const coords = getGateCoords(cand);
     if (coords.some(([gx, gy]) => gx < 0 || gx >= levelData.columns || gy < 0 || gy >= levelData.rows || isPlayable(gx, gy))) {
       showToast('Cổng phải nằm trên ô viền (không đè lên sàn chơi)!');
@@ -2467,7 +2512,7 @@ function drawPhoneHudOverlay(pr, lvlNum, timeSec, isPlay) {
   const bBaseY = pr.y + pr.h - 165 * s;
   const bSlots = [
     { x: cx - 285 * s, r: 78 * s, unlocked: lvlNum >= 8, icon: '❄️' },
-    { x: cx,           r: 82 * s, unlocked: lvlNum >= 12, icon: '🧲' },
+    { x: cx,           r: 82 * s, unlocked: lvlNum >= 13, icon: '🧲' },
     { x: cx + 285 * s, r: 78 * s, unlocked: lvlNum >= 16, icon: '🪄' }
   ];
   bSlots.forEach(bs => {
@@ -2567,7 +2612,106 @@ function renderLoop(now) {
     const w = (maxC - minC + 1) * cellPx - cellPx * 0.11;
     const h = (maxR - minR + 1) * cellPx - cellPx * 0.11;
     const col = COLORS[g.color] || COLORS.Red;
-    drawGateCornersAndRing(x, y, w, h, x + w / 2, y + h / 2, g.requiredValue, col, t);
+    if ((g.iceCount || 0) > 0) {
+      ctx.save();
+      const rad = Math.min(w, h) * 0.16;
+      // 1. Semi-transparent frosted cryo-shutter letting gate color shine through
+      roundRectPath(ctx, x, y, w, h, rad);
+      ctx.clip();
+      const ig = ctx.createLinearGradient(x, y, x + w, y + h);
+      ig.addColorStop(0, 'rgba(32, 185, 232, 0.42)');
+      ig.addColorStop(1, 'rgba(12, 96, 148, 0.56)');
+      ctx.fillStyle = ig;
+      ctx.fillRect(x, y, w, h);
+
+      // 2. Diagonal cryo-barrier shutter bars
+      ctx.strokeStyle = 'rgba(216, 250, 255, 0.42)';
+      ctx.lineWidth = Math.max(2, Math.min(w, h) * 0.085);
+      for (let b = -1; b <= 3; b++) {
+        const bx = x + (b * 0.34) * w;
+        ctx.beginPath();
+        ctx.moveTo(bx, y + h);
+        ctx.lineTo(bx + h * 0.55, y);
+        ctx.stroke();
+      }
+
+      // 3. Sharp inward crystalline icicles based on gate side
+      ctx.fillStyle = 'rgba(232, 251, 255, 0.88)';
+      const horiz = (g.side === 'Top' || g.side === 'Bottom');
+      const spikeCount = Math.max(4, Math.round((horiz ? w : h) / (cellPx * 0.26)));
+      for (let k = 0; k < spikeCount; k++) {
+        const u0 = (k + 0.18) / spikeCount;
+        const u1 = (k + 0.82) / spikeCount;
+        const um = (u0 + u1) * 0.5;
+        const lenFrac = (k % 2 === 0) ? 0.28 : 0.19;
+        ctx.beginPath();
+        if (g.side === 'Top') {
+          ctx.moveTo(x + u0 * w, y); ctx.lineTo(x + u1 * w, y); ctx.lineTo(x + um * w, y + h * lenFrac);
+        } else if (g.side === 'Bottom') {
+          ctx.moveTo(x + u0 * w, y + h); ctx.lineTo(x + u1 * w, y + h); ctx.lineTo(x + um * w, y + h * (1 - lenFrac));
+        } else if (g.side === 'Left') {
+          ctx.moveTo(x, y + u0 * h); ctx.lineTo(x, y + u1 * h); ctx.lineTo(x + w * lenFrac, y + um * h);
+        } else {
+          ctx.moveTo(x + w, y + u0 * h); ctx.lineTo(x + w, y + u1 * h); ctx.lineTo(x + w * (1 - lenFrac), y + um * h);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 4. Crisp cryo outer border
+      ctx.save();
+      roundRectPath(ctx, x, y, w, h, rad);
+      ctx.strokeStyle = 'rgba(130, 240, 255, 0.95)';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // 5. Centered dark-glacial diamond seal medallion
+      const cxG = x + w / 2, cyG = y + h / 2;
+      const dR = Math.max(11, Math.min(w, h) * 0.42);
+      ctx.shadowColor = 'rgba(40, 232, 255, 0.78)';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.moveTo(cxG, cyG - dR);
+      ctx.lineTo(cxG + dR, cyG);
+      ctx.lineTo(cxG, cyG + dR);
+      ctx.lineTo(cxG - dR, cyG);
+      ctx.closePath();
+      const dg = ctx.createLinearGradient(cxG, cyG - dR, cxG, cyG + dR);
+      dg.addColorStop(0, '#14527e');
+      dg.addColorStop(1, '#0a294d');
+      ctx.fillStyle = dg;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#d8faff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 6. Luminous snow-white countdown numeral inside diamond seal
+      const iceFontPx = Math.max(10, Math.round(dR * 1.15));
+      ctx.font = `900 ${iceFontPx}px Segoe UI`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.strokeStyle = '#062040';
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(g.iceCount, cxG, cyG + 1);
+      ctx.fillStyle = '#f5feff';
+      ctx.fillText(g.iceCount, cxG, cyG + 1);
+
+      if (!playMode) {
+        ctx.font = `bold ${Math.max(9, Math.round(cellPx * 0.24))}px Segoe UI`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = 'rgba(8, 6, 30, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.strokeText(g.requiredValue, x + w - 4, y + 3);
+        ctx.fillText(g.requiredValue, x + w - 4, y + 3);
+      }
+      ctx.restore();
+    } else {
+      drawGateCornersAndRing(x, y, w, h, x + w / 2, y + h / 2, g.requiredValue, col, t);
+    }
 
     if (!playMode && selectedGateIdx === idx) {
       ctx.strokeStyle = '#ffffff';

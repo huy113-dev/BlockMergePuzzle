@@ -3,9 +3,12 @@
     "levelNumber": 3,
     "name": "Level 3",
     "difficulty": "Easy",
-    "timeSeconds": 300,
+    "timeSeconds": 240,
     "columns": 5,
     "rows": 7,
+    "boardScale": 1.0,
+    "boardOffsetX": 0.0,
+    "boardOffsetY": 0.0,
     "cells": [
         "01100",
         "00100",
@@ -24,7 +27,8 @@
                 "x": 0,
                 "y": 0
             },
-            "span": 1
+            "span": 1,
+            "iceCount": 0
         },
         {
             "color": "Red",
@@ -34,7 +38,8 @@
                 "x": 4,
                 "y": 3
             },
-            "span": 1
+            "span": 1,
+            "iceCount": 0
         }
     ],
     "pieces": [

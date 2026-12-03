@@ -86,6 +86,7 @@ namespace BlockMergePuzzle.Editor
         private PieceColor _gateColor = PieceColor.Red;
         private int _gateRequiredValue = 2;
         private int _gateSpan = 1;
+        private int _gateIceCount = 0;
         private GateSideOption _gateSideOption = GateSideOption.Auto;
 
         // Selection
@@ -403,6 +404,15 @@ namespace BlockMergePuzzle.Editor
                 EditorGUILayout.EndHorizontal();
 
                 _gateSideOption = (GateSideOption)EditorGUILayout.EnumPopup("Hướng Cổng:", _gateSideOption);
+
+                EditorGUILayout.BeginHorizontal();
+                GUILayout.Label("❄️ Đóng Băng (Ice):", GUILayout.Width(124f));
+                _gateIceCount = Mathf.Clamp(EditorGUILayout.IntField(_gateIceCount, GUILayout.Width(48f)), 0, 30);
+                if (GUILayout.Button("0", GUILayout.Width(24f))) _gateIceCount = 0;
+                if (GUILayout.Button("2", GUILayout.Width(24f))) _gateIceCount = 2;
+                if (GUILayout.Button("3", GUILayout.Width(24f))) _gateIceCount = 3;
+                EditorGUILayout.EndHorizontal();
+
                 EditorGUILayout.HelpBox("Click vào ô viền đen cạnh sàn chơi để đặt cổng (Auto sẽ tự nhận hướng ra ngoài).", MessageType.Info);
             }
             else if (_tool == PaintTool.SelectEdit)
@@ -527,6 +537,12 @@ namespace BlockMergePuzzle.Editor
 
                 GateSide side = (GateSide)EditorGUILayout.EnumPopup("Hướng Cổng:", g.GetGateSide());
                 if (side != g.GetGateSide()) { RecordUndo(); g.side = side.ToString(); }
+
+                EditorGUILayout.BeginHorizontal();
+                int newGateIce = Mathf.Clamp(EditorGUILayout.IntField("❄️ Đóng Băng:", g.iceCount), 0, 30);
+                if (newGateIce != g.iceCount) { RecordUndo(); g.iceCount = newGateIce; }
+                if (GUILayout.Button("0", GUILayout.Width(24f)) && g.iceCount != 0) { RecordUndo(); g.iceCount = 0; }
+                EditorGUILayout.EndHorizontal();
 
                 GUI.backgroundColor = new Color(1f, 0.45f, 0.45f);
                 if (GUILayout.Button("Xóa Cổng này"))
@@ -777,10 +793,55 @@ namespace BlockMergePuzzle.Editor
                         Handles.DrawWireCube(gRect.center, gRect.size + Vector2.one * 3f);
                     }
 
-                    string label = g.requiredValue.ToString();
-                    Rect shRect = new Rect(gRect.x + 1.5f, gRect.y + 1.5f, gRect.width, gRect.height);
-                    GUI.Label(shRect, label, gateShadowStyle);
-                    GUI.Label(gRect, label, gateLabelStyle);
+                    if (g.iceCount > 0)
+                    {
+                        // Translucent cryo-shutter membrane so gate pad color shines underneath
+                        EditorGUI.DrawRect(gRect, new Color(0.10f, 0.68f, 0.88f, 0.48f));
+
+                        // Diagonal cryo-barrier bars across the gate opening
+                        Handles.color = new Color(0.84f, 0.98f, 1f, 0.78f);
+                        for (int b = 0; b < 3; b++)
+                        {
+                            float t0 = 0.22f + b * 0.28f;
+                            Vector3 p1 = new Vector3(gRect.x + gRect.width * Mathf.Max(0.06f, t0 - 0.16f), gRect.yMax - 2f, 0f);
+                            Vector3 p2 = new Vector3(gRect.x + gRect.width * Mathf.Min(0.94f, t0 + 0.16f), gRect.y + 2f, 0f);
+                            Handles.DrawLine(p1, p2);
+                        }
+
+                        Handles.color = new Color(0.55f, 0.95f, 1f, 0.95f);
+                        Handles.DrawWireCube(gRect.center, gRect.size);
+
+                        // Centered dark glacial seal badge with luminous snow-white countdown
+                        float badgeSize = Mathf.Clamp(Mathf.Min(gRect.width, gRect.height) * 0.74f, 16f, 34f);
+                        Rect badgeRect = new Rect(gRect.center.x - badgeSize * 0.5f, gRect.center.y - badgeSize * 0.5f, badgeSize, badgeSize);
+                        EditorGUI.DrawRect(badgeRect, new Color(0.05f, 0.19f, 0.36f, 0.94f));
+                        Handles.color = new Color(0.84f, 0.98f, 1f, 0.98f);
+                        Handles.DrawWireCube(badgeRect.center, badgeRect.size);
+
+                        string iceLabel = $"❄{g.iceCount}";
+                        GUIStyle gateIceLabelStyle = new GUIStyle(EditorStyles.boldLabel)
+                        {
+                            alignment = TextAnchor.MiddleCenter,
+                            fontSize = Mathf.Clamp(Mathf.RoundToInt(badgeSize * 0.52f), 9, 17),
+                            normal = { textColor = new Color(0.95f, 0.995f, 1f) }
+                        };
+                        GUI.Label(badgeRect, iceLabel, gateIceLabelStyle);
+
+                        GUIStyle reqBadgeStyle = new GUIStyle(EditorStyles.boldLabel)
+                        {
+                            alignment = TextAnchor.UpperRight,
+                            fontSize = Mathf.Clamp(Mathf.RoundToInt(cellPx * 0.24f), 8, 13),
+                            normal = { textColor = Color.white }
+                        };
+                        GUI.Label(new Rect(gRect.x, gRect.y, gRect.width - 2f, gRect.height), g.requiredValue.ToString(), reqBadgeStyle);
+                    }
+                    else
+                    {
+                        string label = g.requiredValue.ToString();
+                        Rect shRect = new Rect(gRect.x + 1.5f, gRect.y + 1.5f, gRect.width, gRect.height);
+                        GUI.Label(shRect, label, gateShadowStyle);
+                        GUI.Label(gRect, label, gateLabelStyle);
+                    }
                 }
             }
 
@@ -916,7 +977,8 @@ namespace BlockMergePuzzle.Editor
                     requiredValue = _gateRequiredValue,
                     side = side.ToString(),
                     startCell = new GridCoord(col, row),
-                    span = _gateSpan
+                    span = _gateSpan,
+                    iceCount = _gateIceCount
                 };
                 foreach (var gc in candidate.GetGateCoords())
                 {
@@ -1818,7 +1880,7 @@ namespace BlockMergePuzzle.Editor
             float boostY = phoneRect.yMax - 185f * s;
             float[] boostXs = { -285f, 0f, 285f };
             string[] boostIcons = { "❄", "🧲", "🪄" };
-            int[] unlockLvls = { 8, 12, 16 };
+            int[] unlockLvls = { BlockMergePuzzle.UI.GameUI.BoosterFreezeUnlockLevel, BlockMergePuzzle.UI.GameUI.BoosterMagnetUnlockLevel, BlockMergePuzzle.UI.GameUI.BoosterWandUnlockLevel };
             for (int i = 0; i < 3; i++)
             {
                 float r = 74f * s;

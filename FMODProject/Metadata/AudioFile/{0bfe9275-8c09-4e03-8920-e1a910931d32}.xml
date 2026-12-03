@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="AudioFile" id="{0bfe9275-8c09-4e03-8920-e1a910931d32}">
+		<property name="assetPath">
+			<value>878610__qvantor__win-jingle.wav</value>
+		</property>
+		<property name="frequencyInKHz">
+			<value>48</value>
+		</property>
+		<property name="channelCount">
+			<value>2</value>
+		</property>
+		<property name="length">
+			<value>2.9722708333333334</value>
+		</property>
+		<relationship name="masterAssetFolder">
+			<destination>{13ef6255-2351-434b-bfb3-8ca6829b34e8}</destination>
+		</relationship>
+	</object>
+</objects>

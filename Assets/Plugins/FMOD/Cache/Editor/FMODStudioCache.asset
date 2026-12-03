@@ -1,0 +1,426 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-6140808716297066313
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX/merge_block
+  m_EditorClassIdentifier: 
+  Path: event:/SFX/merge_block
+  Guid:
+    Data1: 1707148342
+    Data2: 1242544341
+    Data3: 1316274618
+    Data4: 686562198
+  Banks:
+  - {fileID: 6911162155271540455}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1197
+--- !u!114 &-4977402197375688628
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX/collect_coin
+  m_EditorClassIdentifier: 
+  Path: event:/SFX/collect_coin
+  Guid:
+    Data1: 897410316
+    Data2: 1121478427
+    Data3: -170935142
+    Data4: -1456143644
+  Banks:
+  - {fileID: 6911162155271540455}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 658
+--- !u!114 &-3457589015642485400
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX/victory
+  m_EditorClassIdentifier: 
+  Path: event:/SFX/victory
+  Guid:
+    Data1: 925348706
+    Data2: 1151744535
+    Data3: 1837339806
+    Data4: -750355279
+  Banks:
+  - {fileID: 6911162155271540455}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2972
+--- !u!114 &-2804336905226188298
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/music/BGM_Planet
+  m_EditorClassIdentifier: 
+  Path: event:/music/BGM_Planet
+  Guid:
+    Data1: 1104019767
+    Data2: 1231338065
+    Data3: -705812052
+    Data4: -228514530
+  Banks:
+  - {fileID: 6911162155271540455}
+  IsStream: 1
+  Is3D: 0
+  IsOneShot: 0
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 68666
+--- !u!114 &-2456966447062161875
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX/block_vanish
+  m_EditorClassIdentifier: 
+  Path: event:/SFX/block_vanish
+  Guid:
+    Data1: -1115667784
+    Data2: 1203443134
+    Data3: -1310102621
+    Data4: -1723101020
+  Banks:
+  - {fileID: 6911162155271540455}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 3369
+--- !u!114 &-2039311487185035130
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
+  m_Name: bank:/Master.strings.bank
+  m_EditorClassIdentifier: 
+  Path: FMODProject/Build/Desktop/Master.strings.bank
+  Name: Master.strings
+  StudioPath: bank:/Master.strings
+  lastModified: 639316576800244597
+  FileSizes:
+  - Name: Desktop
+    Value: 1300
+  Exists: 1
+--- !u!114 &-69453807697222884
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX/clock_tick
+  m_EditorClassIdentifier: 
+  Path: event:/SFX/clock_tick
+  Guid:
+    Data1: -1045724751
+    Data2: 1254524916
+    Data3: 1927495054
+    Data4: 669634502
+  Banks:
+  - {fileID: 6911162155271540455}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 4000
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d32cf7c32a3ed8347bac48ef5ed56d82, type: 3}
+  m_Name: FMODStudioCache
+  m_EditorClassIdentifier: 
+  EditorBanks:
+  - {fileID: -2039311487185035130}
+  - {fileID: 6911162155271540455}
+  EditorEvents:
+  - {fileID: 6041603973477236760}
+  - {fileID: -4977402197375688628}
+  - {fileID: 3241303716673475893}
+  - {fileID: -6140808716297066313}
+  - {fileID: 2192889286449315251}
+  - {fileID: -69453807697222884}
+  - {fileID: -2456966447062161875}
+  - {fileID: 3466751290114309881}
+  - {fileID: -2804336905226188298}
+  - {fileID: 4447383440245193501}
+  - {fileID: -3457589015642485400}
+  - {fileID: 286586788036697819}
+  EditorParameters: []
+  MasterBanks:
+  - {fileID: 6911162155271540455}
+  StringsBanks:
+  - {fileID: -2039311487185035130}
+  cacheVersion: 131861
+  cacheTime: 639316576800244597
+  SerializableEventsDict:
+  - key: event:/SFX/block_move
+    index: 0
+  - key: event:/SFX/collect_coin
+    index: 1
+  - key: event:/SFX/icecrak
+    index: 2
+  - key: event:/SFX/merge_block
+    index: 3
+  - key: event:/SFX/coin_single
+    index: 4
+  - key: event:/SFX/clock_tick
+    index: 5
+  - key: event:/SFX/block_vanish
+    index: 6
+  - key: event:/SFX/coin_reward_burst
+    index: 7
+  - key: event:/music/BGM_Planet
+    index: 8
+  - key: event:/SFX/click
+    index: 9
+  - key: event:/SFX/victory
+    index: 10
+  - key: event:/SFX/warning
+    index: 11
+--- !u!114 &286586788036697819
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX/warning
+  m_EditorClassIdentifier: 
+  Path: event:/SFX/warning
+  Guid:
+    Data1: 333668293
+    Data2: 1226971167
+    Data3: 2021060025
+    Data4: -2002574719
+  Banks:
+  - {fileID: 6911162155271540455}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1220
+--- !u!114 &2192889286449315251
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX/coin_single
+  m_EditorClassIdentifier: 
+  Path: event:/SFX/coin_single
+  Guid:
+    Data1: 1397762131
+    Data2: 1141446638
+    Data3: -977389889
+    Data4: -1056156855
+  Banks:
+  - {fileID: 6911162155271540455}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 80
+--- !u!114 &3241303716673475893
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX/icecrak
+  m_EditorClassIdentifier: 
+  Path: event:/SFX/icecrak
+  Guid:
+    Data1: 1335071529
+    Data2: 1171230185
+    Data3: 1446368176
+    Data4: -175324988
+  Banks:
+  - {fileID: 6911162155271540455}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 816
+--- !u!114 &3466751290114309881
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX/coin_reward_burst
+  m_EditorClassIdentifier: 
+  Path: event:/SFX/coin_reward_burst
+  Guid:
+    Data1: -1913617928
+    Data2: 1177722747
+    Data3: -1857446227
+    Data4: -1928173137
+  Banks:
+  - {fileID: 6911162155271540455}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 720
+--- !u!114 &4447383440245193501
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX/click
+  m_EditorClassIdentifier: 
+  Path: event:/SFX/click
+  Guid:
+    Data1: -516142162
+    Data2: 1233109999
+    Data3: 747455132
+    Data4: 787218938
+  Banks:
+  - {fileID: 6911162155271540455}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 120
+--- !u!114 &6041603973477236760
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX/block_move
+  m_EditorClassIdentifier: 
+  Path: event:/SFX/block_move
+  Guid:
+    Data1: 1422418441
+    Data2: 1335709098
+    Data3: 1580873869
+    Data4: -83589889
+  Banks:
+  - {fileID: 6911162155271540455}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 117
+--- !u!114 &6911162155271540455
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
+  m_Name: bank:/Master.bank
+  m_EditorClassIdentifier: 
+  Path: FMODProject/Build/Desktop/Master.bank
+  Name: Master
+  StudioPath: bank:/Master
+  lastModified: 639316576800208757
+  FileSizes:
+  - Name: Desktop
+    Value: 1240032
+  Exists: 1

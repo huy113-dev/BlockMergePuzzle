@@ -10,8 +10,8 @@ namespace BlockMergePuzzle.Core
     /// </summary>
     public class FreshGameLauncher : MonoBehaviour
     {
-        [Tooltip("Scene khởi đầu sau khi reset toàn bộ tiến trình (mặc định HomeScene để xem tổng quan từ màn hình chính, hoặc đổi thành Level1 để vào thẳng màn 1).")]
-        [SerializeField] private string _startSceneName = "HomeScene";
+        [Tooltip("Scene khởi đầu sau khi reset toàn bộ tiến trình (mặc định LoadingScene để hiển thị màn hình loading rồi vào HomeScene, hoặc đổi thành HomeScene / Level1).")]
+        [SerializeField] private string _startSceneName = "LoadingScene";
 
         [Tooltip("Nếu bật, xóa luôn cài đặt Âm thanh / Nhạc nền / Rung về mặc định bật.")]
         [SerializeField] private bool _resetAudioAndVibrationSettings = false;
@@ -30,6 +30,8 @@ namespace BlockMergePuzzle.Core
             "BMP_FreezeTutorialSeen",
             "BMP_MagnetTutorialSeen",
             "BMP_WandTutorialSeen",
+            "BMP_IceBlocksIntroSeen",
+            "BMP_IceGateIntroSeen",
             "BlockMerge_BestScore"
         };
 
@@ -37,6 +39,8 @@ namespace BlockMergePuzzle.Core
         {
             "BMP_SoundEnabled",
             "BMP_MusicEnabled",
+            "BMP_MasterVolume",
+            "BMP_AudioMuted",
             "BMP_VibrationEnabled"
         };
 

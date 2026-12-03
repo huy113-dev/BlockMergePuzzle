@@ -23,7 +23,9 @@ namespace BlockMergePuzzle.Core
             string activeSceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
             if (activeSceneName == "HomeScene"
                 || activeSceneName == "FreshStart"
+                || activeSceneName == "LoadingScene"
                 || FindObj<HomeUI>() != null
+                || FindObj<StartupLoadingUI>() != null
                 || FindObj<FreshGameLauncher>() != null)
             {
                 return;

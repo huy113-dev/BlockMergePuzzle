@@ -26,10 +26,12 @@ namespace BlockMergePuzzle.UI
         private GameObject _bannerObj;
         private RectTransform _bannerRect;
         private Text _bannerText;
+        private bool _bannerStyled = false;
 
         // World-Space Hand Sprite (exact world coordinates matching blocks)
         private GameObject _handRootObj;
         private SpriteRenderer _handSr;
+        private SpriteRenderer _pressGlowSr;
 
         private const float BaseHandScale = 0.46f;
         private static readonly Vector3 FingerTipToCenterOffset = new Vector3(0.217f, -0.495f, 0f);
@@ -65,15 +67,38 @@ namespace BlockMergePuzzle.UI
                 LevelManager.Instance.OnRemainingBlocksChanged -= HandleRemainingBlocksChanged;
             }
 
-            if (_handRootObj != null && !Application.isPlaying)
+            if (_handRootObj != null)
             {
-                DestroyImmediate(_handRootObj);
+                if (Application.isPlaying) Destroy(_handRootObj);
+                else DestroyImmediate(_handRootObj);
             }
+        }
+
+        private static Font GetDisplayFont(out FontStyle style)
+        {
+            Font custom = Resources.Load<Font>("Fonts/HomeLevelFont");
+#if UNITY_EDITOR
+            if (custom == null)
+            {
+                custom = UnityEditor.AssetDatabase.LoadAssetAtPath<Font>("Assets/Resources/Fonts/HomeLevelFont.ttf");
+            }
+#endif
+            if (custom != null)
+            {
+                style = FontStyle.Normal;
+                return custom;
+            }
+
+            style = FontStyle.Bold;
+            Font fallback = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (fallback == null) fallback = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            return fallback;
         }
 
         public void SetupComponents(GameObject bannerObj, Text bannerText)
         {
             _preserveBannerPos = false;
+            _bannerStyled = false;
             if (_canvasRect == null)
             {
                 _canvasRect = GetComponentInParent<Canvas>()?.GetComponent<RectTransform>();
@@ -84,6 +109,7 @@ namespace BlockMergePuzzle.UI
                 _bannerRect = _bannerObj.GetComponent<RectTransform>();
             }
             _bannerText = bannerText;
+            ApplyBannerStyle();
 
             EvaluatePhase();
             if (_currentPhase != TutorialPhase.Disabled && _currentPhase != TutorialPhase.Completed)
@@ -94,7 +120,8 @@ namespace BlockMergePuzzle.UI
 
         public void SetupExistingComponents(GameObject bannerObj, Text bannerText)
         {
-            _preserveBannerPos = true;
+            _preserveBannerPos = false;
+            _bannerStyled = false;
             if (_canvasRect == null)
             {
                 _canvasRect = GetComponentInParent<Canvas>()?.GetComponent<RectTransform>();
@@ -105,8 +132,103 @@ namespace BlockMergePuzzle.UI
                 _bannerRect = _bannerObj.GetComponent<RectTransform>();
             }
             _bannerText = bannerText;
+            ApplyBannerStyle();
 
             EvaluatePhase();
+            if (_currentPhase != TutorialPhase.Disabled && _currentPhase != TutorialPhase.Completed)
+            {
+                PositionBanner();
+            }
+        }
+
+        private void ApplyBannerStyle()
+        {
+            if (_bannerObj == null || _bannerText == null) return;
+
+            _preserveBannerPos = false;
+            if (_bannerRect == null) _bannerRect = _bannerObj.GetComponent<RectTransform>();
+            if (_bannerRect != null)
+            {
+                _bannerRect.anchorMin = new Vector2(0.5f, 0.5f);
+                _bannerRect.anchorMax = new Vector2(0.5f, 0.5f);
+                _bannerRect.pivot = new Vector2(0.5f, 0.5f);
+                _bannerRect.sizeDelta = new Vector2(820f, 92f);
+            }
+
+            Image bannerBg = _bannerObj.GetComponent<Image>();
+            if (bannerBg != null)
+            {
+                bannerBg.color = new Color(0f, 0f, 0f, 0f);
+                bannerBg.raycastTarget = false;
+            }
+
+            Outline boxOutline = _bannerObj.GetComponent<Outline>();
+            if (boxOutline != null)
+            {
+                boxOutline.enabled = false;
+            }
+
+            // Soft cosmic-purple backing glow so prompt text pops cleanly without a boxy panel
+            Transform glowTr = _bannerObj.transform.Find("BannerGlow");
+            GameObject glowObj = glowTr != null ? glowTr.gameObject : new GameObject("BannerGlow", typeof(RectTransform));
+            if (glowTr == null)
+            {
+                glowObj.transform.SetParent(_bannerObj.transform, false);
+            }
+            glowObj.transform.SetAsFirstSibling();
+
+            RectTransform glowRect = glowObj.GetComponent<RectTransform>();
+            if (glowRect != null)
+            {
+                glowRect.anchorMin = new Vector2(0.5f, 0.5f);
+                glowRect.anchorMax = new Vector2(0.5f, 0.5f);
+                glowRect.pivot = new Vector2(0.5f, 0.5f);
+                glowRect.anchoredPosition = Vector2.zero;
+                glowRect.sizeDelta = new Vector2(760f, 150f);
+            }
+
+            Image glowImg = glowObj.GetComponent<Image>();
+            if (glowImg == null) glowImg = glowObj.AddComponent<Image>();
+            Sprite bannerGlowSp = GemSpriteManager.GetWinHelperSprite("win_radial_glow");
+            if (bannerGlowSp == null) bannerGlowSp = SpriteGenerator.GetRadialGlowSprite();
+            glowImg.sprite = bannerGlowSp;
+            glowImg.color = new Color(0.42f, 0.16f, 0.82f, 0.42f);
+            glowImg.raycastTarget = false;
+            glowImg.preserveAspect = false;
+
+            RectTransform textRect = _bannerText.rectTransform;
+            if (textRect != null)
+            {
+                textRect.anchorMin = Vector2.zero;
+                textRect.anchorMax = Vector2.one;
+                textRect.offsetMin = new Vector2(12f, 0f);
+                textRect.offsetMax = new Vector2(-12f, 0f);
+            }
+
+            Font displayFont = GetDisplayFont(out FontStyle displayStyle);
+            _bannerText.font = displayFont;
+            _bannerText.fontStyle = displayStyle;
+            _bannerText.fontSize = 48;
+            _bannerText.resizeTextForBestFit = true;
+            _bannerText.resizeTextMinSize = 30;
+            _bannerText.resizeTextMaxSize = 50;
+            _bannerText.alignment = TextAnchor.MiddleCenter;
+            _bannerText.color = Color.white;
+            _bannerText.raycastTarget = false;
+
+            Outline textOutline = _bannerText.GetComponent<Outline>();
+            if (textOutline == null) textOutline = _bannerText.gameObject.AddComponent<Outline>();
+            textOutline.enabled = true;
+            textOutline.effectColor = new Color(0.24f, 0.06f, 0.52f, 0.98f);
+            textOutline.effectDistance = new Vector2(3f, -3f);
+
+            Shadow textShadow = _bannerText.GetComponent<Shadow>();
+            if (textShadow == null) textShadow = _bannerText.gameObject.AddComponent<Shadow>();
+            textShadow.enabled = true;
+            textShadow.effectColor = new Color(0.05f, 0.01f, 0.14f, 0.92f);
+            textShadow.effectDistance = new Vector2(0f, -5f);
+
+            _bannerStyled = true;
         }
 
         private void EnsureWorldHand()
@@ -122,7 +244,8 @@ namespace BlockMergePuzzle.UI
                         if (_handRootObj == null || _handRootObj == go)
                         {
                             _handRootObj = go;
-                            _handSr = _handRootObj.GetComponentInChildren<SpriteRenderer>(true);
+                            Transform handTr = _handRootObj.transform.Find("HandSprite");
+                            _handSr = handTr != null ? handTr.GetComponent<SpriteRenderer>() : _handRootObj.GetComponentInChildren<SpriteRenderer>(true);
                         }
                         else
                         {
@@ -138,7 +261,8 @@ namespace BlockMergePuzzle.UI
                 if (existing != null)
                 {
                     _handRootObj = existing;
-                    _handSr = _handRootObj.GetComponentInChildren<SpriteRenderer>(true);
+                    Transform handTr = _handRootObj.transform.Find("HandSprite");
+                    _handSr = handTr != null ? handTr.GetComponent<SpriteRenderer>() : _handRootObj.GetComponentInChildren<SpriteRenderer>(true);
                 }
             }
 
@@ -161,6 +285,35 @@ namespace BlockMergePuzzle.UI
                 _handSr.transform.localPosition = FingerTipToCenterOffset;
                 _handSr.transform.localScale = new Vector3(BaseHandScale, BaseHandScale, 1f);
             }
+
+            if (_handRootObj != null)
+            {
+                Transform pressTr = _handRootObj.transform.Find("PressGlow");
+                GameObject pressObj = pressTr != null ? pressTr.gameObject : new GameObject("PressGlow");
+                if (pressTr == null)
+                {
+                    pressObj.transform.SetParent(_handRootObj.transform, false);
+                }
+                pressObj.transform.localPosition = new Vector3(0f, 0f, 0.02f);
+
+                _pressGlowSr = pressObj.GetComponent<SpriteRenderer>();
+                if (_pressGlowSr == null) _pressGlowSr = pressObj.AddComponent<SpriteRenderer>();
+                Sprite glowSp = GemSpriteManager.GetWinHelperSprite("win_radial_glow");
+                if (glowSp == null) glowSp = SpriteGenerator.GetRadialGlowSprite();
+                _pressGlowSr.sprite = glowSp;
+                _pressGlowSr.sortingOrder = 94;
+                _pressGlowSr.color = new Color(0.85f, 0.72f, 1.0f, 0f);
+                if (glowSp != null && glowSp.rect.width > 0f)
+                {
+                    float nativeW = glowSp.rect.width / glowSp.pixelsPerUnit;
+                    float glowScale = 0.68f / nativeW;
+                    pressObj.transform.localScale = new Vector3(glowScale, glowScale, 1f);
+                }
+                else
+                {
+                    pressObj.transform.localScale = new Vector3(0.42f, 0.42f, 1f);
+                }
+            }
         }
 
         public void HandleLevelReset()
@@ -181,13 +334,18 @@ namespace BlockMergePuzzle.UI
         {
             if (_bannerObj == null)
             {
-                var banner = GameObject.Find("InstructionBanner");
+                Transform localBanner = transform.Find("InstructionBanner");
+                GameObject banner = localBanner != null ? localBanner.gameObject : GameObject.Find("InstructionBanner");
                 if (banner != null)
                 {
                     _bannerObj = banner;
                     _bannerRect = banner.GetComponent<RectTransform>();
                     _bannerText = banner.GetComponentInChildren<Text>(true);
                 }
+            }
+            if (!_bannerStyled && _bannerObj != null && _bannerText != null)
+            {
+                ApplyBannerStyle();
             }
 
             LevelManager lm = LevelManager.Instance;
@@ -202,7 +360,7 @@ namespace BlockMergePuzzle.UI
             }
 #endif
 
-            if (lm == null || lm.CurrentLevelNumber != 1 || lm.HasActiveCustomLevel)
+            if (lm == null || lm.CurrentLevelNumber != 1)
             {
                 SetVisible(false);
                 _currentPhase = TutorialPhase.Disabled;
@@ -221,19 +379,36 @@ namespace BlockMergePuzzle.UI
                 return;
             }
 
-            int pieceCount = lm.RemainingBlocksCount;
+            int pieceCount = 0;
+            var activePieces = lm.ActivePieces;
+            if (activePieces != null && activePieces.Count > 0)
+            {
+                for (int i = 0; i < activePieces.Count; i++)
+                {
+                    PuzzlePiece p = activePieces[i];
+                    if (p != null && !p.IsEscaping) pieceCount++;
+                }
+            }
+            else
+            {
+                pieceCount = lm.RemainingBlocksCount;
+            }
+
             if (pieceCount >= 2)
             {
                 _currentPhase = TutorialPhase.Merge;
                 SetVisible(true);
                 if (_bannerText != null) _bannerText.text = "Swipe block to merge";
+                if (!_preserveBannerPos) PositionBanner();
             }
             else if (pieceCount == 1)
             {
+                bool changed = _currentPhase != TutorialPhase.ExitGate;
                 _currentPhase = TutorialPhase.ExitGate;
                 SetVisible(true);
                 if (_bannerText != null) _bannerText.text = "Swipe block to exit gate";
-                _cycleTimer = 0f;
+                if (changed) _cycleTimer = 0f;
+                if (!_preserveBannerPos) PositionBanner();
             }
             else
             {
@@ -246,6 +421,20 @@ namespace BlockMergePuzzle.UI
         {
             if (_handRootObj == null || lm == null) return;
             Vector3 worldPos = lm.GridToWorld(0, 2);
+            if (lm.ActivePieces != null && lm.ActivePieces.Count > 0)
+            {
+                PuzzlePiece leftmost = null;
+                foreach (var p in lm.ActivePieces)
+                {
+                    if (p == null || p.IsEscaping) continue;
+                    if (leftmost == null || p.transform.position.x < leftmost.transform.position.x)
+                    {
+                        leftmost = p;
+                    }
+                }
+                if (leftmost != null) worldPos = leftmost.transform.position;
+            }
+
             _handRootObj.transform.position = new Vector3(worldPos.x, worldPos.y, -2.0f);
             _handRootObj.transform.localScale = Vector3.one;
             _handRootObj.transform.localRotation = Quaternion.identity;
@@ -300,6 +489,21 @@ namespace BlockMergePuzzle.UI
                 return;
             }
 
+            bool overlayBlocked = (GameUI.Instance != null &&
+                (GameUI.Instance.IsVictoryShowing || GameUI.Instance.IsTimeOutShowing || GameUI.Instance.IsBoosterTutorialShowing))
+                || Time.timeScale <= 0.01f;
+            if (overlayBlocked)
+            {
+                if (_bannerObj != null && _bannerObj.activeSelf) _bannerObj.SetActive(false);
+                SetHandAlpha(0f);
+                return;
+            }
+
+            if (_bannerObj != null && !_bannerObj.activeSelf)
+            {
+                _bannerObj.SetActive(true);
+            }
+
             if (_bannerRect != null)
             {
                 float breath = 1.0f + Mathf.Sin(Time.time * 2.5f) * 0.022f;
@@ -352,15 +556,33 @@ namespace BlockMergePuzzle.UI
             float canvasHalfH = _canvasRect.rect.height > 100f ? _canvasRect.rect.height * 0.5f : 960f;
             float worldY = 3.25f - cam.transform.position.y;
             float localY = (worldY / camHalfH) * canvasHalfH;
+            localY = Mathf.Clamp(localY, 370f, 540f);
             _bannerRect.anchoredPosition = new Vector2(0f, localY);
         }
 
         private void SetHandAlpha(float alpha)
         {
-            if (_handSr == null) return;
-            Color c = _handSr.color;
+            float clamped = Mathf.Clamp01(alpha);
+            if (_handSr != null)
+            {
+                Color c = _handSr.color;
+                c.a = clamped;
+                _handSr.color = c;
+            }
+            if (_pressGlowSr != null && clamped <= 0.01f)
+            {
+                Color gc = _pressGlowSr.color;
+                gc.a = 0f;
+                _pressGlowSr.color = gc;
+            }
+        }
+
+        private void SetPressGlowAlpha(float alpha)
+        {
+            if (_pressGlowSr == null) return;
+            Color c = _pressGlowSr.color;
             c.a = Mathf.Clamp01(alpha);
-            _handSr.color = c;
+            _pressGlowSr.color = c;
         }
 
         private void AnimateHandSwipe()
@@ -397,6 +619,7 @@ namespace BlockMergePuzzle.UI
 
             float scale;
             float rotZ = 0f;
+            float pressAlpha = 0f;
             if (tCycle < 0.20f)
             {
                 scale = Mathf.Lerp(1.10f, 1.0f, tCycle / 0.20f);
@@ -406,19 +629,23 @@ namespace BlockMergePuzzle.UI
                 float p = (tCycle - 0.20f) / 0.15f;
                 scale = Mathf.Lerp(1.0f, 0.86f, p);
                 rotZ = Mathf.Lerp(0f, -5f, p);
+                pressAlpha = p * 0.65f * targetAlpha;
             }
             else if (tCycle < 1.45f)
             {
                 scale = 0.86f;
                 rotZ = -5f;
+                pressAlpha = (0.55f + 0.12f * Mathf.Sin(tCycle * 10f)) * targetAlpha;
             }
             else
             {
                 float r = Mathf.Clamp01((tCycle - 1.45f) / 0.15f);
                 scale = Mathf.Lerp(0.86f, 1.0f, r);
                 rotZ = Mathf.Lerp(-5f, 0f, r);
+                pressAlpha = (1f - r) * 0.55f * targetAlpha;
             }
 
+            SetPressGlowAlpha(pressAlpha);
             _handRootObj.transform.localScale = new Vector3(scale, scale, 1f);
             _handRootObj.transform.localRotation = Quaternion.Euler(0f, 0f, rotZ);
         }
@@ -437,7 +664,7 @@ namespace BlockMergePuzzle.UI
 
                 foreach (var p in pieces)
                 {
-                    if (p == null) continue;
+                    if (p == null || p.IsEscaping) continue;
                     if (pieceA == null) pieceA = p;
                     else if (pieceB == null) pieceB = p;
                 }
@@ -459,7 +686,7 @@ namespace BlockMergePuzzle.UI
                 PuzzlePiece targetPiece = null;
                 foreach (var p in pieces)
                 {
-                    if (p != null) { targetPiece = p; break; }
+                    if (p != null && !p.IsEscaping) { targetPiece = p; break; }
                 }
 
                 if (targetPiece == null) return null;
@@ -467,16 +694,20 @@ namespace BlockMergePuzzle.UI
                 var gates = lm.Gates;
                 if (gates == null || gates.Count == 0 || gates[0] == null) return null;
 
-                Vector3 gatePos = gates[0].transform.position;
+                ExitGateView targetGate = gates[0];
+                Vector3 gatePos = targetGate.transform.position;
                 Vector3 piecePos = targetPiece.transform.position;
                 Vector2Int origin = targetPiece.GridOrigin;
 
                 waypoints.Add(piecePos);
 
-                if (origin.x != 2)
+                int gateCol = (targetGate.TriggerCoords != null && targetGate.TriggerCoords.Count > 0)
+                    ? targetGate.TriggerCoords[0].x
+                    : 2;
+                if (origin.x != gateCol)
                 {
-                    Vector3 corridorCenter = lm.GridToWorld(2, 2);
-                    waypoints.Add(corridorCenter);
+                    Vector3 corridorCorner = lm.GridToWorld(gateCol, origin.y);
+                    waypoints.Add(corridorCorner);
                 }
 
                 waypoints.Add(gatePos);

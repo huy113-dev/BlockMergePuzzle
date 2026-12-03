@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="AudioFile" id="{26358873-d0ea-4692-8b2c-11680f7e9b01}">
+		<property name="assetPath">
+			<value>moveblock.wav</value>
+		</property>
+		<property name="frequencyInKHz">
+			<value>96</value>
+		</property>
+		<property name="channelCount">
+			<value>1</value>
+		</property>
+		<property name="length">
+			<value>2.5477812499999999</value>
+		</property>
+		<relationship name="masterAssetFolder">
+			<destination>{13ef6255-2351-434b-bfb3-8ca6829b34e8}</destination>
+		</relationship>
+	</object>
+</objects>

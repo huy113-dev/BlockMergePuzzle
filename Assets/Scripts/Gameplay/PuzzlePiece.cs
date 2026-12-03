@@ -896,6 +896,7 @@ namespace BlockMergePuzzle.Gameplay
             IceCount = Mathf.Max(0, IceCount - 1);
             if (IceCount > 0)
             {
+                Audio.SoundManager.Instance?.PlayIceFracture();
                 UpdateIceNumberLabels();
                 if (gameObject.activeInHierarchy)
                 {

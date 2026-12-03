@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="AudioFile" id="{6ef89733-6389-4bb8-a2b9-289ced6b7dc8}">
+		<property name="assetPath">
+			<value>570526__fmaudio__clicking-large-stones-together-1.wav</value>
+		</property>
+		<property name="frequencyInKHz">
+			<value>96</value>
+		</property>
+		<property name="channelCount">
+			<value>1</value>
+		</property>
+		<property name="length">
+			<value>0.07104166666666667</value>
+		</property>
+		<relationship name="masterAssetFolder">
+			<destination>{13ef6255-2351-434b-bfb3-8ca6829b34e8}</destination>
+		</relationship>
+	</object>
+</objects>

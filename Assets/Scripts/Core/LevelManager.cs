@@ -42,20 +42,25 @@ namespace BlockMergePuzzle.Core
         [Header("Tuỳ Chỉnh Giá Trị Băng (Frozen Block)")]
         [Tooltip("Giá trị số trên lớp băng của khối bị đóng băng (VD: Level 7 mặc định = 2; chỉnh = 0 để tắt băng).")]
         [SerializeField] private int _frozenBlockIceCount = 2;
+        public bool IsCustomLevelMode => _customLevelJson != null || ActiveCustomLevelData != null;
+
         public int FrozenBlockIceCount
         {
             get => _frozenBlockIceCount;
             set
             {
                 _frozenBlockIceCount = Mathf.Max(0, value);
-                ApplyFrozenBlockIceCountToScene();
+                if (!IsCustomLevelMode)
+                {
+                    ApplyFrozenBlockIceCountToScene();
+                }
             }
         }
 
         private void OnValidate()
         {
             _frozenBlockIceCount = Mathf.Max(0, _frozenBlockIceCount);
-            if (_currentLevel == LevelId.Level7)
+            if (!IsCustomLevelMode && _currentLevel == LevelId.Level7)
             {
                 ApplyFrozenBlockIceCountToScene();
             }
@@ -63,11 +68,13 @@ namespace BlockMergePuzzle.Core
 
         public void SyncInspectorIceCountFromPiece(int newIceCount)
         {
+            if (IsCustomLevelMode) return;
             _frozenBlockIceCount = Mathf.Max(0, newIceCount);
         }
 
         private void ApplyFrozenBlockIceCountToScene()
         {
+            if (IsCustomLevelMode) return;
             if (_piecesRoot == null) _piecesRoot = transform.Find("Active_Pieces");
             if (_piecesRoot == null) return;
 
@@ -193,6 +200,7 @@ namespace BlockMergePuzzle.Core
                 if (bakedData != null)
                 {
                     SetActiveCustomData(bakedData);
+                    _forceDynamicCustomRebuild = true;
                     return;
                 }
             }
@@ -327,6 +335,10 @@ namespace BlockMergePuzzle.Core
                 }
 
                 BindSceneObjects();
+                for (int i = 0; i < _activeGates.Count; i++)
+                {
+                    if (_activeGates[i] != null) _activeGates[i].ResetIceToInitial();
+                }
                 OnScoreChanged?.Invoke(Score);
                 OnRemainingBlocksChanged?.Invoke(RemainingBlocksCount);
                 SoundManager.Instance?.ResetMergeCombo();
@@ -648,6 +660,10 @@ namespace BlockMergePuzzle.Core
                     true,
                     gateCoords.ToArray());
                 gateView.ApplyResponsiveVisualScale(cs, gateSize);
+                if (g.iceCount > 0)
+                {
+                    gateView.SetIceCount(g.iceCount);
+                }
                 _activeGates.Add(gateView);
             }
         }
@@ -2127,6 +2143,7 @@ namespace BlockMergePuzzle.Core
         public static bool CanPieceMagnetEscapeGate(PuzzlePiece piece, ExitGateView gate)
         {
             return piece != null && gate != null
+                && !gate.IsFrozen
                 && !piece.IsStone && !piece.IsFrozen
                 && !piece.IsSliding && !piece.IsEscaping
                 && piece.PieceColor == gate.GateColor
@@ -2246,7 +2263,7 @@ namespace BlockMergePuzzle.Core
                 gate = CheckGateAlignment(piece, direction, candidateCells);
             }
 
-            if (gate != null && gate.TriggerDirection == direction && piece.PieceColor == gate.GateColor && piece.Value == gate.RequiredValue)
+            if (gate != null && !gate.IsFrozen && gate.TriggerDirection == direction && piece.PieceColor == gate.GateColor && piece.Value == gate.RequiredValue)
             {
                 targetGate = gate;
                 return true;
@@ -2366,6 +2383,13 @@ namespace BlockMergePuzzle.Core
 
                     if (gate.TriggerDirection == direction)
                     {
+                        if (gate.IsFrozen)
+                        {
+                            result.FailReason = $"Cổng đang bị đóng băng! Hãy đưa {gate.IceCount} khối thoát cổng khác để phá băng.";
+                            result.TargetGate = gate;
+                            break;
+                        }
+
                         // Check gate conditions: matching color & exact required value
                         if (piece.PieceColor != gate.GateColor)
                         {
@@ -2526,21 +2550,18 @@ namespace BlockMergePuzzle.Core
             if (piece.IsStone)
             {
                 piece.PlayFrozenShake();
-                SoundManager.Instance?.PlayError();
                 GameUI.Instance?.ShowFeedbackError("Khối đá cố định không thể di chuyển!");
                 return false;
             }
             if (piece.IsFrozen)
             {
                 piece.PlayFrozenShake();
-                SoundManager.Instance?.PlayError();
                 GameUI.Instance?.ShowFeedbackError($"Khối đang bị đóng băng! Hãy đưa {piece.IceCount} khối khác thoát cổng để phá băng.");
                 return false;
             }
             if (!CanPieceMoveInDirection(piece, direction))
             {
                 piece.Bump(new Vector2(direction.x, -direction.y));
-                SoundManager.Instance?.PlayError();
                 GameUI.Instance?.ShowFeedbackError(piece.MoveAxis == MoveAxisConstraint.HorizontalOnly
                     ? "Khối này chỉ trượt theo chiều ngang!"
                     : "Khối này chỉ trượt theo chiều dọc!");
@@ -2554,10 +2575,13 @@ namespace BlockMergePuzzle.Core
                 // Can't move in this direction -> bump obstacle
                 piece.Bump(new Vector2(direction.x, -direction.y)); // Convert grid Y to Unity Y
                 SoundManager.Instance.PlayDrop();
+                if (result.TargetGate != null && result.TargetGate.IsFrozen)
+                {
+                    result.TargetGate.PlayFrozenShake();
+                }
                 if (!string.IsNullOrEmpty(result.FailReason))
                 {
                     GameUI.Instance.ShowFeedbackError(result.FailReason);
-                    SoundManager.Instance.PlayError();
                 }
                 return false;
             }
@@ -2728,6 +2752,26 @@ namespace BlockMergePuzzle.Core
             _cameraKickCoroutine = null;
         }
 
+        private void DecrementAllFrozenIce(PuzzlePiece escapingPiece)
+        {
+            for (int i = 0; i < _activePieces.Count; i++)
+            {
+                PuzzlePiece other = _activePieces[i];
+                if (other != null && other != escapingPiece && other.IsFrozen && !other.IsSliding && !other.IsEscaping)
+                {
+                    other.DecrementIceCount();
+                }
+            }
+            for (int i = 0; i < _activeGates.Count; i++)
+            {
+                ExitGateView gate = _activeGates[i];
+                if (gate != null && gate.IsFrozen)
+                {
+                    gate.DecrementIceCount();
+                }
+            }
+        }
+
         public void ExecuteEscape(PuzzlePiece piece, ExitGateView gate, float duration = 0.12f)
         {
             if (piece == null || gate == null) return;
@@ -2739,15 +2783,8 @@ namespace BlockMergePuzzle.Core
             SoundManager.Instance.PlayDrop();
             piece.SlideTo(gatePos, piece.GridOrigin, actualDuration, () =>
             {
-                // Each block escaping a gate decrements ice counters on any frozen blocks
-                for (int i = 0; i < _activePieces.Count; i++)
-                {
-                    PuzzlePiece other = _activePieces[i];
-                    if (other != null && other != piece && other.IsFrozen)
-                    {
-                        other.DecrementIceCount();
-                    }
-                }
+                // Each block escaping a gate decrements ice counters on any frozen blocks and frozen gates
+                DecrementAllFrozenIce(piece);
 
                 piece.PlayEscapeAnimation(gate.ExitDirection, () =>
                 {
@@ -2807,10 +2844,39 @@ namespace BlockMergePuzzle.Core
             float bestDistSq = float.MaxValue;
             if (_activeGates != null)
             {
+                // 1. Prefer unfrozen gates matching the piece color
+                for (int i = 0; i < _activeGates.Count; i++)
+                {
+                    ExitGateView g = _activeGates[i];
+                    if (g == null || g.IsFrozen || g.GateColor != color) continue;
+                    float dSq = (g.transform.position - fromWorldPos).sqrMagnitude;
+                    if (dSq < bestDistSq)
+                    {
+                        bestDistSq = dSq;
+                        bestMatch = g;
+                    }
+                }
+                if (bestMatch != null) return bestMatch;
+
+                // 2. Fallback to any gate matching the piece color
                 for (int i = 0; i < _activeGates.Count; i++)
                 {
                     ExitGateView g = _activeGates[i];
                     if (g == null || g.GateColor != color) continue;
+                    float dSq = (g.transform.position - fromWorldPos).sqrMagnitude;
+                    if (dSq < bestDistSq)
+                    {
+                        bestDistSq = dSq;
+                        bestMatch = g;
+                    }
+                }
+                if (bestMatch != null) return bestMatch;
+
+                // 3. Fallback to any unfrozen gate, then any gate
+                for (int i = 0; i < _activeGates.Count; i++)
+                {
+                    ExitGateView g = _activeGates[i];
+                    if (g == null || g.IsFrozen) continue;
                     float dSq = (g.transform.position - fromWorldPos).sqrMagnitude;
                     if (dSq < bestDistSq)
                     {
@@ -2854,14 +2920,7 @@ namespace BlockMergePuzzle.Core
 
             piece.JumpToGate(targetPos, () =>
             {
-                for (int i = 0; i < _activePieces.Count; i++)
-                {
-                    PuzzlePiece other = _activePieces[i];
-                    if (other != null && other != piece && other.IsFrozen && !other.IsSliding && !other.IsEscaping)
-                    {
-                        other.DecrementIceCount();
-                    }
-                }
+                DecrementAllFrozenIce(piece);
 
                 SoundManager.Instance?.PlayEscape();
                 KickCameraImpact(0.045f, 0.065f);
@@ -2892,14 +2951,7 @@ namespace BlockMergePuzzle.Core
 
             piece.JumpToGate(gatePos, () =>
             {
-                for (int i = 0; i < _activePieces.Count; i++)
-                {
-                    PuzzlePiece other = _activePieces[i];
-                    if (other != null && other != piece && other.IsFrozen)
-                    {
-                        other.DecrementIceCount();
-                    }
-                }
+                DecrementAllFrozenIce(piece);
 
                 SoundManager.Instance?.PlayEscape();
                 KickCameraImpact(0.055f, 0.08f);

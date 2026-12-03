@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="AudioFile" id="{0dcaa38d-9c30-436d-9270-0f0614dd4ff7}">
+		<property name="assetPath">
+			<value>343020__zenithinfinitivestudios__ui_wrong_button3.wav</value>
+		</property>
+		<property name="frequencyInKHz">
+			<value>96</value>
+		</property>
+		<property name="channelCount">
+			<value>2</value>
+		</property>
+		<property name="length">
+			<value>2.3824270833333334</value>
+		</property>
+		<relationship name="masterAssetFolder">
+			<destination>{13ef6255-2351-434b-bfb3-8ca6829b34e8}</destination>
+		</relationship>
+	</object>
+</objects>

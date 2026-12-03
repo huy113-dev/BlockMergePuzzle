@@ -23,7 +23,7 @@ namespace BlockMergePuzzle.UI
         private Canvas _rootCanvas;
         private RectTransform _rootRect;
 
-        // First-time Level 12 tutorial overlay
+        // First-time Level 13 tutorial overlay
         private GameObject _tutorialRoot;
         private Canvas _tutorialCanvas;
         private CanvasGroup _tutorialCanvasGroup;
@@ -305,7 +305,7 @@ namespace BlockMergePuzzle.UI
             textRect.sizeDelta = new Vector2(500f, 146f);
 
             Text txt = textObj.AddComponent<Text>();
-            txt.text = "Use the Magnet to pull a block\nto merge, exit gate, or crack ice";
+            txt.text = "Use the Magnet to pull a block\nto merge, exit gate, or crack ice blocks";
             txt.font = font;
             txt.fontSize = 35;
             txt.fontStyle = FontStyle.Bold;
@@ -596,7 +596,16 @@ namespace BlockMergePuzzle.UI
             if (_phase == MagnetPhase.SelectFirst)
             {
                 PuzzlePiece tappedPiece = FindPieceAtWorldPos(worldPos);
-                if (tappedPiece == null) return;
+                if (tappedPiece == null)
+                {
+                    ExitGateView tappedFrozenGate = FindFrozenGateAtWorldPos(lm, worldPos);
+                    if (tappedFrozenGate != null)
+                    {
+                        tappedFrozenGate.PlayFrozenShake();
+                        GameUI.Instance?.ShowFeedbackError("Nam châm không thể phá băng ở cổng!");
+                    }
+                    return;
+                }
 
                 if (tappedPiece.IsFrozen)
                 {
@@ -656,7 +665,16 @@ namespace BlockMergePuzzle.UI
                 }
 
                 PuzzlePiece hitPiece = FindPieceAtWorldPos(worldPos);
-                if (hitPiece == null) return;
+                if (hitPiece == null)
+                {
+                    ExitGateView tappedFrozenGate = FindFrozenGateAtWorldPos(lm, worldPos);
+                    if (tappedFrozenGate != null)
+                    {
+                        tappedFrozenGate.PlayFrozenShake();
+                        GameUI.Instance?.ShowFeedbackError("Nam châm không thể phá băng ở cổng!");
+                    }
+                    return;
+                }
 
                 if (hitPiece == _selectedSourcePiece)
                 {
@@ -704,6 +722,46 @@ namespace BlockMergePuzzle.UI
                     return p;
                 }
             }
+            return null;
+        }
+
+        private static ExitGateView FindFrozenGateAtWorldPos(LevelManager lm, Vector3 worldPos)
+        {
+            if (lm == null) return null;
+
+            Collider2D[] hits = Physics2D.OverlapPointAll(new Vector2(worldPos.x, worldPos.y));
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (hits[i] == null) continue;
+                ExitGateView gate = hits[i].GetComponentInParent<ExitGateView>();
+                if (gate != null && gate.IsFrozen)
+                {
+                    return gate;
+                }
+            }
+
+            if (lm.Gates != null)
+            {
+                for (int i = 0; i < lm.Gates.Count; i++)
+                {
+                    ExitGateView gate = lm.Gates[i];
+                    if (gate == null || !gate.IsFrozen) continue;
+
+                    Bounds b = gate.DetectionBounds;
+                    if (b.size.sqrMagnitude <= 0.01f)
+                    {
+                        Collider2D col = gate.GetComponent<Collider2D>();
+                        b = col != null ? col.bounds : new Bounds(gate.transform.position, new Vector3(1.2f, 1.2f, 5f));
+                    }
+                    b.Expand(new Vector3(0.60f, 0.60f, 10f));
+                    Vector3 checkPt = new Vector3(worldPos.x, worldPos.y, b.center.z);
+                    if (b.Contains(checkPt))
+                    {
+                        return gate;
+                    }
+                }
+            }
+
             return null;
         }
 
@@ -964,7 +1022,6 @@ namespace BlockMergePuzzle.UI
 
             if (frozenPiece != null)
             {
-                SoundManager.Instance?.PlayIceCrack(0.85f, 1.18f);
                 frozenPiece.DecrementIceCount();
                 SpawnWorldSparkBurst(targetPos, new Color(0.45f, 0.94f, 1.0f, 0.95f));
             }

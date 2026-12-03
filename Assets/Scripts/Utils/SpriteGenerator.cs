@@ -12,6 +12,12 @@ namespace BlockMergePuzzle.Utils
         private static Sprite _cachedStarFlareSprite;
         private static Sprite _cachedShardSprite;
         private static Sprite _cachedSettingRowSprite;
+        private static Sprite _cachedVolumeSliderTrackSprite;
+        private static Sprite _cachedVolumeSliderFillSprite;
+        private static Sprite _cachedVolumeSliderKnobSprite;
+        private static Sprite _cachedVolumeStepButtonSprite;
+        private static Sprite _cachedMutePillActiveSprite;
+        private static Sprite _cachedMutePillMutedSprite;
         private static Sprite _cachedLevelBannerSprite;
         private static Sprite _cachedIceOverlaySprite;
         private static Sprite _cachedVictoryCardSprite;
@@ -54,12 +60,93 @@ namespace BlockMergePuzzle.Utils
         private static Sprite _cachedFreezeIceShellSprite;
         private static Sprite _cachedTimerFrostFrameSprite;
         private static Sprite _cachedFreezeTooltipCardSprite;
+        private static Sprite _cachedGateIceBarrierTop;
+        private static Sprite _cachedGateIceBarrierBottom;
+        private static Sprite _cachedGateIceBarrierLeft;
+        private static Sprite _cachedGateIceBarrierRight;
+        private static Sprite _cachedGateIceSealBadgeSprite;
+        private static Sprite _cachedPurpleContinueButtonSprite;
+        private static Sprite _cachedIceBlockShowcaseSprite;
+        private static Sprite _cachedHardWarningBannerSprite;
+        private static Sprite _cachedSuperHardWarningBannerSprite;
+        private static Sprite _cachedHardSkullEmblemSprite;
+        private static Sprite _cachedSuperHardAlienEmblemSprite;
+        private static Sprite _cachedLowTimeVignetteSprite;
+        private static Sprite _cachedCrimsonActionButtonSprite;
+        private static Sprite _cachedPurpleHomeButtonSprite;
+        private static Sprite _cachedBoosterCountBadgeSprite;
+        private static Sprite _cachedBoosterCountBadgeEmptySprite;
+        private static Sprite _cachedAddLivesCardFrameSprite;
+        private static Sprite _cachedAddLivesHeaderBannerSprite;
+        private static Sprite _cachedAddLivesHeroHeartSprite;
+        private static Sprite _cachedAddLivesGreenButtonSprite;
+        private static Sprite _cachedAddLivesPurpleButtonSprite;
+        private static Sprite _cachedAddLivesAdPlayIconSprite;
+        private static Sprite _cachedAddLivesOfferBoxSprite;
+        private static Sprite _cachedAddLivesBoosterTraySprite;
+        private static Sprite _cachedAddLivesDiscountTagSprite;
+        private static Sprite _cachedAddLivesStarterBarSprite;
+        private static Sprite _cachedAddLivesPricePillSprite;
+        private static Sprite _cachedShopNoAdsCircleSprite;
+        private static Texture2D _cachedLoadingDiamondPatternTexture;
+        private static Sprite _cachedLoadingPulseCircleSprite;
+        private static Sprite _cachedLoadingVignetteSprite;
+        private static Sprite _cachedStartupLoadingVignetteSprite;
+        private static Sprite _cachedStartupLoadingVortexRingSprite;
+        private static Sprite _cachedStartupLoadingBarTrackSprite;
+        private static Sprite _cachedStartupLoadingBarMaskSprite;
+        private static Sprite _cachedStartupLoadingBarFillSprite;
+        private static Sprite _cachedStartupLoadingBarFrameSprite;
+        private static Sprite _cachedQuitConfirmCardSprite;
+        private static Sprite _cachedQuitConfirmInsetBoxSprite;
+        private static Sprite _cachedQuitConfirmCloseButtonSprite;
+        private static Sprite _cachedQuitConfirmOrangeButtonSprite;
+        private static Sprite _cachedQuitConfirmHeartLeftSprite;
+        private static Sprite _cachedQuitConfirmHeartRightSprite;
+
+        public static Sprite GetGateIceBarrierSprite(BlockMergePuzzle.Core.GateSide side)
+        {
+            switch (side)
+            {
+                case BlockMergePuzzle.Core.GateSide.Bottom:
+                    if (_cachedGateIceBarrierBottom == null)
+                        _cachedGateIceBarrierBottom = CreateGateIceBarrierSprite(256, 144, side);
+                    return _cachedGateIceBarrierBottom;
+                case BlockMergePuzzle.Core.GateSide.Left:
+                    if (_cachedGateIceBarrierLeft == null)
+                        _cachedGateIceBarrierLeft = CreateGateIceBarrierSprite(144, 256, side);
+                    return _cachedGateIceBarrierLeft;
+                case BlockMergePuzzle.Core.GateSide.Right:
+                    if (_cachedGateIceBarrierRight == null)
+                        _cachedGateIceBarrierRight = CreateGateIceBarrierSprite(144, 256, side);
+                    return _cachedGateIceBarrierRight;
+                case BlockMergePuzzle.Core.GateSide.Top:
+                default:
+                    if (_cachedGateIceBarrierTop == null)
+                        _cachedGateIceBarrierTop = CreateGateIceBarrierSprite(256, 144, BlockMergePuzzle.Core.GateSide.Top);
+                    return _cachedGateIceBarrierTop;
+            }
+        }
+
+        public static Sprite GetGateIceSealBadgeSprite()
+        {
+            if (_cachedGateIceSealBadgeSprite == null)
+                _cachedGateIceSealBadgeSprite = CreateGateIceSealBadgeSprite(144);
+            return _cachedGateIceSealBadgeSprite;
+        }
 
         public static Sprite GetFreezeScreenBorderSprite()
         {
             if (_cachedFreezeScreenBorderSprite == null)
                 _cachedFreezeScreenBorderSprite = CreateFreezeScreenBorderSprite(384, 682);
             return _cachedFreezeScreenBorderSprite;
+        }
+
+        public static Sprite GetLowTimeVignetteSprite()
+        {
+            if (_cachedLowTimeVignetteSprite == null)
+                _cachedLowTimeVignetteSprite = CreateLowTimeVignetteSprite(256, 456);
+            return _cachedLowTimeVignetteSprite;
         }
 
         public static Sprite GetSnowflakeSprite()
@@ -88,6 +175,268 @@ namespace BlockMergePuzzle.Utils
             if (_cachedFreezeTooltipCardSprite == null)
                 _cachedFreezeTooltipCardSprite = CreateFreezeTooltipCardSprite(640, 180, 30);
             return _cachedFreezeTooltipCardSprite;
+        }
+
+        public static Sprite GetPurpleContinueButtonSprite()
+        {
+            if (_cachedPurpleContinueButtonSprite == null)
+            {
+                _cachedPurpleContinueButtonSprite = CreatePillButtonSprite(
+                    380, 122, 34,
+                    new Color(0.086f, 0.043f, 0.212f, 0.99f), // #160B36
+                    new Color(0.706f, 0.431f, 1.000f, 1.0f),  // #B46EFF
+                    new Color(0.486f, 0.204f, 0.910f, 1.0f),  // #7C34E8
+                    new Color(0.290f, 0.090f, 0.627f, 1.0f),  // #4A17A0
+                    new Color(0.933f, 0.851f, 1.000f, 1.0f),  // #EED9FF
+                    new Vector4(44f, 44f, 44f, 44f));
+            }
+            return _cachedPurpleContinueButtonSprite;
+        }
+
+        public static Sprite GetCrimsonActionButtonSprite()
+        {
+            if (_cachedCrimsonActionButtonSprite == null)
+            {
+                _cachedCrimsonActionButtonSprite = CreatePillButtonSprite(
+                    360, 112, 28,
+                    new Color(0.290f, 0.024f, 0.078f, 0.99f), // #4A0614
+                    new Color(1.000f, 0.329f, 0.259f, 1.0f),  // #FF5442
+                    new Color(0.902f, 0.141f, 0.180f, 1.0f),  // #E6242E
+                    new Color(0.471f, 0.027f, 0.090f, 1.0f),  // #780717
+                    new Color(1.000f, 0.659f, 0.600f, 1.0f),  // #FFA899
+                    new Vector4(38f, 36f, 38f, 36f));
+            }
+            return _cachedCrimsonActionButtonSprite;
+        }
+
+        public static Sprite GetPurpleHomeButtonSprite()
+        {
+            if (_cachedPurpleHomeButtonSprite == null)
+                _cachedPurpleHomeButtonSprite = CreatePurpleHomeButtonSprite(380, 120, 30);
+            return _cachedPurpleHomeButtonSprite;
+        }
+
+        public static Sprite GetBoosterCountBadgeSprite()
+        {
+            if (_cachedBoosterCountBadgeSprite == null)
+                _cachedBoosterCountBadgeSprite = CreateBoosterCountBadgeSprite(160, isEmpty: false);
+            return _cachedBoosterCountBadgeSprite;
+        }
+
+        public static Sprite GetBoosterCountBadgeEmptySprite()
+        {
+            if (_cachedBoosterCountBadgeEmptySprite == null)
+                _cachedBoosterCountBadgeEmptySprite = CreateBoosterCountBadgeSprite(160, isEmpty: true);
+            return _cachedBoosterCountBadgeEmptySprite;
+        }
+
+        public static Sprite GetAddLivesCardFrameSprite()
+        {
+            if (_cachedAddLivesCardFrameSprite == null)
+                _cachedAddLivesCardFrameSprite = CreateAddLivesCardFrameSprite(512, 640);
+            return _cachedAddLivesCardFrameSprite;
+        }
+
+        public static Sprite GetAddLivesHeaderBannerSprite()
+        {
+            if (_cachedAddLivesHeaderBannerSprite == null)
+                _cachedAddLivesHeaderBannerSprite = CreateAddLivesHeaderBannerSprite(560, 128);
+            return _cachedAddLivesHeaderBannerSprite;
+        }
+
+        public static Sprite GetAddLivesHeroHeartSprite()
+        {
+            if (_cachedAddLivesHeroHeartSprite == null)
+                _cachedAddLivesHeroHeartSprite = CreateAddLivesHeroHeartSprite(420, 360);
+            return _cachedAddLivesHeroHeartSprite;
+        }
+
+        public static Sprite GetAddLivesGreenButtonSprite()
+        {
+            if (_cachedAddLivesGreenButtonSprite == null)
+                _cachedAddLivesGreenButtonSprite = CreateAddLives3DPillSprite(360, 140, 28f,
+                    new Vector4(44f, 34f, 44f, 34f),
+                    new Color(0.42f, 0.88f, 0.28f, 1f),
+                    new Color(0.21f, 0.69f, 0.19f, 1f),
+                    new Color(0.12f, 0.48f, 0.13f, 1f),
+                    new Color(0.76f, 0.99f, 0.62f, 0.78f));
+            return _cachedAddLivesGreenButtonSprite;
+        }
+
+        public static Sprite GetAddLivesPurpleButtonSprite()
+        {
+            if (_cachedAddLivesPurpleButtonSprite == null)
+                _cachedAddLivesPurpleButtonSprite = CreateAddLives3DPillSprite(360, 140, 28f,
+                    new Vector4(44f, 34f, 44f, 34f),
+                    new Color(0.62f, 0.42f, 1.00f, 1f),
+                    new Color(0.48f, 0.28f, 0.93f, 1f),
+                    new Color(0.33f, 0.17f, 0.74f, 1f),
+                    new Color(0.86f, 0.76f, 1.00f, 0.78f));
+            return _cachedAddLivesPurpleButtonSprite;
+        }
+
+        public static Sprite GetAddLivesAdPlayIconSprite()
+        {
+            if (_cachedAddLivesAdPlayIconSprite == null)
+                _cachedAddLivesAdPlayIconSprite = CreateAddLivesAdPlayIconSprite(140, 120);
+            return _cachedAddLivesAdPlayIconSprite;
+        }
+
+        public static Sprite GetAddLivesOfferBoxSprite()
+        {
+            if (_cachedAddLivesOfferBoxSprite == null)
+                _cachedAddLivesOfferBoxSprite = CreateAddLivesGlassBoxSprite(640, 220, 36f,
+                    new Vector4(44f, 44f, 44f, 44f),
+                    new Color(0.18f, 0.11f, 0.39f, 0.76f),
+                    new Color(0.15f, 0.09f, 0.34f, 0.82f),
+                    new Color(0.48f, 0.34f, 0.82f, 0.28f));
+            return _cachedAddLivesOfferBoxSprite;
+        }
+
+        public static Sprite GetAddLivesBoosterTraySprite()
+        {
+            if (_cachedAddLivesBoosterTraySprite == null)
+                _cachedAddLivesBoosterTraySprite = CreateAddLivesGlassBoxSprite(380, 160, 40f,
+                    new Vector4(44f, 44f, 44f, 44f),
+                    new Color(0.33f, 0.22f, 0.60f, 0.86f),
+                    new Color(0.27f, 0.17f, 0.52f, 0.90f),
+                    new Color(0.58f, 0.44f, 0.90f, 0.40f));
+            return _cachedAddLivesBoosterTraySprite;
+        }
+
+        public static Sprite GetAddLivesDiscountTagSprite()
+        {
+            if (_cachedAddLivesDiscountTagSprite == null)
+                _cachedAddLivesDiscountTagSprite = CreateAddLivesDiscountTagSprite(180, 88);
+            return _cachedAddLivesDiscountTagSprite;
+        }
+
+        public static Sprite GetAddLivesStarterBarSprite()
+        {
+            if (_cachedAddLivesStarterBarSprite == null)
+                _cachedAddLivesStarterBarSprite = CreateAddLives3DPillSprite(720, 136, 30f,
+                    new Vector4(48f, 36f, 48f, 36f),
+                    new Color(0.73f, 0.42f, 1.00f, 1f),
+                    new Color(0.57f, 0.27f, 0.95f, 1f),
+                    new Color(0.39f, 0.14f, 0.76f, 1f),
+                    new Color(0.92f, 0.79f, 1.00f, 0.82f));
+            return _cachedAddLivesStarterBarSprite;
+        }
+
+        public static Sprite GetAddLivesPricePillSprite()
+        {
+            if (_cachedAddLivesPricePillSprite == null)
+                _cachedAddLivesPricePillSprite = CreateAddLives3DPillSprite(260, 88, 40f,
+                    new Vector4(40f, 28f, 40f, 28f),
+                    new Color(1.00f, 0.99f, 1.00f, 1f),
+                    new Color(0.94f, 0.92f, 0.98f, 1f),
+                    new Color(0.75f, 0.70f, 0.89f, 1f),
+                    new Color(1.00f, 1.00f, 1.00f, 0.94f));
+            return _cachedAddLivesPricePillSprite;
+        }
+
+        public static Sprite GetShopNoAdsCircleSprite()
+        {
+            if (_cachedShopNoAdsCircleSprite == null)
+                _cachedShopNoAdsCircleSprite = CreateShopNoAdsCircleSprite(256);
+            return _cachedShopNoAdsCircleSprite;
+        }
+
+        public static Texture2D GetLoadingDiamondPatternTexture()
+        {
+            if (_cachedLoadingDiamondPatternTexture == null)
+                _cachedLoadingDiamondPatternTexture = CreateLoadingDiamondPatternTexture(256);
+            return _cachedLoadingDiamondPatternTexture;
+        }
+
+        public static Sprite GetLoadingPulseCircleSprite()
+        {
+            if (_cachedLoadingPulseCircleSprite == null)
+                _cachedLoadingPulseCircleSprite = CreateLoadingPulseCircleSprite(512);
+            return _cachedLoadingPulseCircleSprite;
+        }
+
+        public static Sprite GetLoadingVignetteSprite()
+        {
+            if (_cachedLoadingVignetteSprite == null)
+                _cachedLoadingVignetteSprite = CreateLoadingVignetteSprite(256);
+            return _cachedLoadingVignetteSprite;
+        }
+
+        public static Sprite GetQuitConfirmCardSprite()
+        {
+            if (_cachedQuitConfirmCardSprite == null)
+                _cachedQuitConfirmCardSprite = CreateQuitConfirmCardSprite(760, 760);
+            return _cachedQuitConfirmCardSprite;
+        }
+
+        public static Sprite GetQuitConfirmInsetBoxSprite()
+        {
+            if (_cachedQuitConfirmInsetBoxSprite == null)
+                _cachedQuitConfirmInsetBoxSprite = CreateQuitConfirmInsetBoxSprite(648, 286);
+            return _cachedQuitConfirmInsetBoxSprite;
+        }
+
+        public static Sprite GetQuitConfirmCloseButtonSprite()
+        {
+            if (_cachedQuitConfirmCloseButtonSprite == null)
+                _cachedQuitConfirmCloseButtonSprite = CreateQuitConfirmCloseButtonSprite(96);
+            return _cachedQuitConfirmCloseButtonSprite;
+        }
+
+        public static Sprite GetQuitConfirmOrangeButtonSprite()
+        {
+            if (_cachedQuitConfirmOrangeButtonSprite == null)
+                _cachedQuitConfirmOrangeButtonSprite = CreateQuitConfirmOrangeButtonSprite(420, 128);
+            return _cachedQuitConfirmOrangeButtonSprite;
+        }
+
+        public static Sprite GetQuitConfirmHeartLeftSprite()
+        {
+            if (_cachedQuitConfirmHeartLeftSprite == null)
+                _cachedQuitConfirmHeartLeftSprite = CreateQuitConfirmHeartHalfSprite(280, isLeft: true);
+            return _cachedQuitConfirmHeartLeftSprite;
+        }
+
+        public static Sprite GetQuitConfirmHeartRightSprite()
+        {
+            if (_cachedQuitConfirmHeartRightSprite == null)
+                _cachedQuitConfirmHeartRightSprite = CreateQuitConfirmHeartHalfSprite(280, isLeft: false);
+            return _cachedQuitConfirmHeartRightSprite;
+        }
+
+        public static Sprite GetIceBlockShowcaseSprite()
+        {
+            if (_cachedIceBlockShowcaseSprite == null)
+                _cachedIceBlockShowcaseSprite = CreateIceBlockShowcaseSprite(256, 256, 38);
+            return _cachedIceBlockShowcaseSprite;
+        }
+
+        public static Sprite GetDifficultyWarningBannerSprite(bool isSuperHard)
+        {
+            if (isSuperHard)
+            {
+                if (_cachedSuperHardWarningBannerSprite == null)
+                    _cachedSuperHardWarningBannerSprite = CreateDifficultyWarningBannerSprite(512, 160, true);
+                return _cachedSuperHardWarningBannerSprite;
+            }
+            if (_cachedHardWarningBannerSprite == null)
+                _cachedHardWarningBannerSprite = CreateDifficultyWarningBannerSprite(512, 160, false);
+            return _cachedHardWarningBannerSprite;
+        }
+
+        public static Sprite GetHardSkullEmblemSprite()
+        {
+            if (_cachedHardSkullEmblemSprite == null)
+                _cachedHardSkullEmblemSprite = CreateHardSkullEmblemSprite(192);
+            return _cachedHardSkullEmblemSprite;
+        }
+
+        public static Sprite GetSuperHardAlienEmblemSprite()
+        {
+            if (_cachedSuperHardAlienEmblemSprite == null)
+                _cachedSuperHardAlienEmblemSprite = CreateSuperHardAlienEmblemSprite(192);
+            return _cachedSuperHardAlienEmblemSprite;
         }
 
         public static Sprite GetAxisArrowSprite(bool horizontal)
@@ -363,6 +712,104 @@ namespace BlockMergePuzzle.Utils
             if (_cachedSettingRowSprite != null) return _cachedSettingRowSprite;
             _cachedSettingRowSprite = CreateSettingRowSprite(640, 128, 28);
             return _cachedSettingRowSprite;
+        }
+
+        public static Sprite GetVolumeSliderTrackSprite()
+        {
+            if (_cachedVolumeSliderTrackSprite != null) return _cachedVolumeSliderTrackSprite;
+            _cachedVolumeSliderTrackSprite = CreateVolumeSliderBarSprite(512, 36, 18, isFill: false);
+            return _cachedVolumeSliderTrackSprite;
+        }
+
+        public static Sprite GetVolumeSliderFillSprite()
+        {
+            if (_cachedVolumeSliderFillSprite != null) return _cachedVolumeSliderFillSprite;
+            _cachedVolumeSliderFillSprite = CreateVolumeSliderBarSprite(512, 36, 18, isFill: true);
+            return _cachedVolumeSliderFillSprite;
+        }
+
+        public static Sprite GetVolumeSliderKnobSprite()
+        {
+            if (_cachedVolumeSliderKnobSprite != null) return _cachedVolumeSliderKnobSprite;
+            _cachedVolumeSliderKnobSprite = CreateVolumeSliderKnobSprite(96);
+            return _cachedVolumeSliderKnobSprite;
+        }
+
+        public static Sprite GetVolumeStepButtonSprite()
+        {
+            if (_cachedVolumeStepButtonSprite != null) return _cachedVolumeStepButtonSprite;
+            _cachedVolumeStepButtonSprite = CreateGlossyPillSprite(
+                96, 96, 22,
+                new Color(0.49f, 0.34f, 0.88f, 1f),
+                new Color(0.30f, 0.17f, 0.63f, 1f),
+                new Color(0.75f, 0.62f, 1.00f, 0.96f),
+                new Vector4(22f, 22f, 22f, 22f));
+            return _cachedVolumeStepButtonSprite;
+        }
+
+        public static Sprite GetMutePillButtonSprite(bool muted)
+        {
+            if (muted)
+            {
+                if (_cachedMutePillMutedSprite != null) return _cachedMutePillMutedSprite;
+                _cachedMutePillMutedSprite = CreateGlossyPillSprite(
+                    256, 84, 24,
+                    new Color(0.95f, 0.33f, 0.56f, 1f),
+                    new Color(0.66f, 0.15f, 0.37f, 1f),
+                    new Color(1.00f, 0.66f, 0.82f, 0.96f),
+                    new Vector4(24f, 24f, 24f, 24f));
+                return _cachedMutePillMutedSprite;
+            }
+            if (_cachedMutePillActiveSprite != null) return _cachedMutePillActiveSprite;
+            _cachedMutePillActiveSprite = CreateGlossyPillSprite(
+                256, 84, 24,
+                new Color(0.45f, 0.32f, 0.84f, 1f),
+                new Color(0.28f, 0.17f, 0.58f, 1f),
+                new Color(0.71f, 0.58f, 1.00f, 0.95f),
+                new Vector4(24f, 24f, 24f, 24f));
+            return _cachedMutePillActiveSprite;
+        }
+
+        public static Sprite GetStartupLoadingVignetteSprite()
+        {
+            if (_cachedStartupLoadingVignetteSprite != null) return _cachedStartupLoadingVignetteSprite;
+            _cachedStartupLoadingVignetteSprite = CreateStartupLoadingVignetteSprite(256, 512);
+            return _cachedStartupLoadingVignetteSprite;
+        }
+
+        public static Sprite GetStartupLoadingVortexRingSprite()
+        {
+            if (_cachedStartupLoadingVortexRingSprite != null) return _cachedStartupLoadingVortexRingSprite;
+            _cachedStartupLoadingVortexRingSprite = CreateStartupLoadingVortexRingSprite(512);
+            return _cachedStartupLoadingVortexRingSprite;
+        }
+
+        public static Sprite GetStartupLoadingBarTrackSprite()
+        {
+            if (_cachedStartupLoadingBarTrackSprite != null) return _cachedStartupLoadingBarTrackSprite;
+            _cachedStartupLoadingBarTrackSprite = CreateStartupLoadingBarTrackSprite(720, 52);
+            return _cachedStartupLoadingBarTrackSprite;
+        }
+
+        public static Sprite GetStartupLoadingBarMaskSprite()
+        {
+            if (_cachedStartupLoadingBarMaskSprite != null) return _cachedStartupLoadingBarMaskSprite;
+            _cachedStartupLoadingBarMaskSprite = CreateStartupLoadingBarMaskSprite(708, 42);
+            return _cachedStartupLoadingBarMaskSprite;
+        }
+
+        public static Sprite GetStartupLoadingBarFillSprite()
+        {
+            if (_cachedStartupLoadingBarFillSprite != null) return _cachedStartupLoadingBarFillSprite;
+            _cachedStartupLoadingBarFillSprite = CreateStartupLoadingBarFillSprite(512, 44);
+            return _cachedStartupLoadingBarFillSprite;
+        }
+
+        public static Sprite GetStartupLoadingBarFrameSprite()
+        {
+            if (_cachedStartupLoadingBarFrameSprite != null) return _cachedStartupLoadingBarFrameSprite;
+            _cachedStartupLoadingBarFrameSprite = CreateStartupLoadingBarFrameSprite(720, 52);
+            return _cachedStartupLoadingBarFrameSprite;
         }
 
         public static Sprite GetShardSprite()
@@ -2022,16 +2469,26 @@ namespace BlockMergePuzzle.Utils
 
         private static Sprite CreateLoseGreenButtonSprite(int width, int height, int radius)
         {
+            return CreatePillButtonSprite(
+                width, height, radius,
+                new Color(0.086f, 0.043f, 0.212f, 0.99f), // #160B36
+                new Color(0.239f, 0.949f, 0.478f, 1.0f),  // #3DF27A
+                new Color(0.078f, 0.722f, 0.306f, 1.0f),  // #14B84E
+                new Color(0.039f, 0.471f, 0.204f, 1.0f),  // #0A7834
+                new Color(0.596f, 1.000f, 0.722f, 1.0f),  // #98FFB8
+                new Vector4(42f, 42f, 42f, 42f));
+        }
+
+        private static Sprite CreatePillButtonSprite(
+            int width, int height, int radius,
+            Color darkOutline, Color topCol, Color midCol, Color lipCol, Color rimCol,
+            Vector4 sliceBorder)
+        {
             Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
             tex.filterMode = FilterMode.Bilinear;
             tex.wrapMode = TextureWrapMode.Clamp;
 
             Color[] pixels = new Color[width * height];
-            Color darkOutline = new Color(0.086f, 0.043f, 0.212f, 0.99f); // #160B36
-            Color topCol = new Color(0.239f, 0.949f, 0.478f, 1.0f);       // #3DF27A
-            Color midCol = new Color(0.078f, 0.722f, 0.306f, 1.0f);       // #14B84E
-            Color lipCol = new Color(0.039f, 0.471f, 0.204f, 1.0f);       // #0A7834
-            Color rimCol = new Color(0.596f, 1.000f, 0.722f, 1.0f);       // #98FFB8
             float lipHeight = 16f;
 
             for (int y = 0; y < height; y++)
@@ -2080,7 +2537,108 @@ namespace BlockMergePuzzle.Utils
 
             tex.SetPixels(pixels);
             tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(42f, 42f, 42f, 42f));
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, sliceBorder);
+        }
+
+        private static Sprite CreatePurpleHomeButtonSprite(int width, int height, int radius)
+        {
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[width * height];
+            const int padX = 8;
+            const int padBot = 14;
+            const int padTop = 6;
+            int pw = width - padX * 2;
+            int ph = height - padBot - padTop;
+
+            Color botBody = new Color(0.471f, 0.200f, 0.918f, 1f); // #7833EA
+            Color midBody = new Color(0.573f, 0.306f, 0.973f, 1f); // #924EF8
+            Color topBody = new Color(0.663f, 0.427f, 1.000f, 1f); // #A96DFF
+
+            for (int y = 0; y < height; y++)
+            {
+                int py = y - padBot;
+                for (int x = 0; x < width; x++)
+                {
+                    int px = x - padX;
+                    float dist = ComputeRoundedRectEdgeDist(px, py, pw, ph, radius);
+
+                    // Soft drop shadow shifted 5px downward
+                    float shadowDist = ComputeRoundedRectEdgeDist(px, py + 5, pw, ph, radius);
+                    float shadowT = Mathf.Clamp01((shadowDist + 9f) / 11f);
+                    Color shadowCol = new Color(0.10f, 0.03f, 0.26f, shadowT * shadowT * 0.42f);
+
+                    if (dist < -0.75f)
+                    {
+                        pixels[y * width + x] = shadowCol;
+                        continue;
+                    }
+
+                    float aa = Mathf.Clamp01((dist + 0.75f) / 1.5f);
+                    float ny = Mathf.Clamp01((float)py / (ph - 1));
+
+                    Color c = ny < 0.5f
+                        ? Color.Lerp(botBody, midBody, ny * 2f)
+                        : Color.Lerp(midBody, topBody, (ny - 0.5f) * 2f);
+
+                    // Soft lilac outer rim along upper perimeter
+                    if (dist < 3.0f && ny > 0.35f)
+                    {
+                        float rimFactor = (1f - Mathf.Clamp01(dist / 3.0f)) * Mathf.InverseLerp(0.35f, 0.75f, ny) * 0.55f;
+                        c = Color.Lerp(c, new Color(0.80f, 0.64f, 1.00f, 1f), rimFactor);
+                    }
+
+                    // Smooth glossy inner highlight ridge along top pillow curve
+                    if (dist >= 1.2f && dist < 13.5f && ny > 0.48f)
+                    {
+                        float ridge = Mathf.Sin(Mathf.Clamp01((dist - 1.2f) / 12.3f) * Mathf.PI) * Mathf.InverseLerp(0.48f, 0.88f, ny);
+                        c = Color.Lerp(c, new Color(0.945f, 0.885f, 1.00f, 1f), ridge * 0.65f);
+                    }
+
+                    // Gentle upper sheen
+                    if (ny > 0.76f)
+                    {
+                        c = Color.Lerp(c, new Color(0.84f, 0.70f, 1.00f, 1f), ((ny - 0.76f) / 0.24f) * 0.24f);
+                    }
+
+                    // Subtle side cushion sheen
+                    if (dist < 8.5f && ny >= 0.25f && ny <= 0.78f)
+                    {
+                        c = Color.Lerp(c, new Color(0.73f, 0.51f, 1.00f, 1f), (1f - Mathf.Clamp01(dist / 8.5f)) * 0.18f);
+                    }
+
+                    // Smooth bottom 3D bevel/lip
+                    if (dist < 14f && ny < 0.46f)
+                    {
+                        float botBevel = (1f - Mathf.Clamp01(dist / 14f)) * Mathf.InverseLerp(0.46f, 0.0f, ny);
+                        c = Color.Lerp(c, new Color(0.353f, 0.114f, 0.761f, 1f), botBevel * 0.72f);
+                    }
+                    if (dist < 4.5f && ny < 0.25f)
+                    {
+                        c = Color.Lerp(c, new Color(0.294f, 0.078f, 0.659f, 1f), (1f - Mathf.Clamp01(dist / 4.5f)) * 0.50f);
+                    }
+
+                    // Composite pill over drop shadow with clean premultiplied blend
+                    float outA = aa + shadowCol.a * (1f - aa);
+                    if (outA <= 0.0001f)
+                    {
+                        pixels[y * width + x] = Color.clear;
+                    }
+                    else
+                    {
+                        float r = (c.r * aa + shadowCol.r * shadowCol.a * (1f - aa)) / outA;
+                        float g = (c.g * aa + shadowCol.g * shadowCol.a * (1f - aa)) / outA;
+                        float b = (c.b * aa + shadowCol.b * shadowCol.a * (1f - aa)) / outA;
+                        pixels[y * width + x] = new Color(r, g, b, outA);
+                    }
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(42f, 48f, 42f, 40f));
         }
 
         private static Sprite CreateLoseResourcePillSprite(int width, int height)
@@ -3605,5 +4163,2420 @@ namespace BlockMergePuzzle.Utils
             tex.Apply();
             return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
         }
+
+        private static Sprite CreateGateIceBarrierSprite(int width, int height, BlockMergePuzzle.Core.GateSide side)
+        {
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[width * height];
+            Color glassDeep = new Color(0.08f, 0.54f, 0.78f, 0.54f);
+            Color glassLight = new Color(0.28f, 0.86f, 0.98f, 0.62f);
+            Color barCore = new Color(0.84f, 0.98f, 1.00f, 0.72f);
+            Color frostRim = new Color(0.92f, 0.99f, 1.00f, 0.96f);
+            Color cyanEdge = new Color(0.32f, 0.92f, 1.00f, 0.92f);
+
+            bool horizontal = (side == BlockMergePuzzle.Core.GateSide.Top || side == BlockMergePuzzle.Core.GateSide.Bottom);
+            float[] spikeAnchors = { 0.14f, 0.28f, 0.42f, 0.58f, 0.72f, 0.86f };
+            float[] spikeLens = { 0.30f, 0.42f, 0.26f, 0.38f, 0.28f, 0.36f };
+
+            float wMinus1 = Mathf.Max(1f, width - 1);
+            float hMinus1 = Mathf.Max(1f, height - 1);
+            float rad = 22f;
+
+            for (int y = 0; y < height; y++)
+            {
+                float ny = y / hMinus1;
+                for (int x = 0; x < width; x++)
+                {
+                    float nx = x / wMinus1;
+
+                    // Rounded rect SDF
+                    float dx = 0f;
+                    float dy = 0f;
+                    if (x < rad) dx = rad - x;
+                    else if (x > width - rad - 1) dx = x - (width - rad - 1);
+                    if (y < rad) dy = rad - y;
+                    else if (y > height - rad - 1) dy = y - (height - rad - 1);
+
+                    float distToEdge = (dx > 0f && dy > 0f)
+                        ? rad - Mathf.Sqrt(dx * dx + dy * dy)
+                        : Mathf.Min(Mathf.Min(x, width - 1 - x), Mathf.Min(y, height - 1 - y));
+
+                    if (distToEdge < -0.5f)
+                    {
+                        pixels[y * width + x] = Color.clear;
+                        continue;
+                    }
+
+                    float aa = Mathf.Clamp01(distToEdge + 0.5f);
+
+                    // Oriented coordinate: u along gate span (0..1), v from outer wall (0) inward to board (1)
+                    float u;
+                    float v;
+                    if (horizontal)
+                    {
+                        u = nx;
+                        v = (side == BlockMergePuzzle.Core.GateSide.Top) ? (1f - ny) : ny;
+                    }
+                    else
+                    {
+                        u = ny;
+                        v = (side == BlockMergePuzzle.Core.GateSide.Left) ? nx : (1f - nx);
+                    }
+
+                    // Semi-transparent aqua-cyan frosted glass base
+                    Color col = Color.Lerp(glassLight, glassDeep, v * 0.85f);
+
+                    // 3 crisp diagonal cryo-shutter bars sealing the gate opening
+                    float diagPos = (u * 2.15f + v * 0.55f);
+                    for (int b = 0; b < 3; b++)
+                    {
+                        float barCenter = 0.62f + b * 0.72f;
+                        float dBar = Mathf.Abs(diagPos - barCenter);
+                        if (dBar < 0.085f)
+                        {
+                            float barT = 1f - dBar / 0.085f;
+                            col = Color.Lerp(col, barCore, barT * 0.55f);
+                            col.a = Mathf.Max(col.a, 0.74f);
+                        }
+                    }
+
+                    // Thick snow-white frost rail along outer edge (v <= 0.16)
+                    if (v < 0.17f)
+                    {
+                        float railT = Mathf.Clamp01(1f - v / 0.17f);
+                        col = Color.Lerp(col, frostRim, railT * 0.92f);
+                    }
+
+                    // Sharp crystalline icicle spikes pointing inward from the outer rail
+                    for (int k = 0; k < spikeAnchors.Length; k++)
+                    {
+                        float sLen = spikeLens[k];
+                        if (v >= 0.04f && v <= 0.04f + sLen)
+                        {
+                            float prog = (v - 0.04f) / Mathf.Max(0.01f, sLen);
+                            float halfW = 0.052f * (1f - prog);
+                            float du = Mathf.Abs(u - spikeAnchors[k]);
+                            if (du <= halfW + 0.01f)
+                            {
+                                float spMask = Mathf.Clamp01(1f - (du - halfW) / 0.01f);
+                                float ridge = Mathf.Clamp01(1f - du / Mathf.Max(0.002f, halfW));
+                                Color spCol = Color.Lerp(cyanEdge, frostRim, 0.35f + ridge * 0.60f);
+                                col = Color.Lerp(col, spCol, spMask * 0.92f);
+                            }
+                        }
+                    }
+
+                    // Crisp glowing cyan/white outer frame border
+                    if (distToEdge < 7.5f)
+                    {
+                        float borderT = 1f - Mathf.Clamp01((distToEdge - 1.5f) / 6.0f);
+                        Color rimTarget = (v < 0.45f) ? frostRim : cyanEdge;
+                        col = Color.Lerp(col, rimTarget, borderT * 0.90f);
+                    }
+
+                    pixels[y * width + x] = new Color(col.r, col.g, col.b, col.a * aa);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateGateIceSealBadgeSprite(int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[size * size];
+            Color glowCol = new Color(0.22f, 0.92f, 1.00f, 0.65f);
+            Color rimWhite = new Color(0.93f, 0.99f, 1.00f, 1.00f);
+            Color rimCyan = new Color(0.38f, 0.90f, 1.00f, 1.00f);
+            Color coreTop = new Color(0.10f, 0.36f, 0.58f, 0.98f);
+            Color coreBot = new Color(0.04f, 0.17f, 0.34f, 0.98f);
+
+            float denom = Mathf.Max(1f, size - 1);
+            // Faceted diamond-octagon SDF: max(|x| + |y| * 0.72, max(|x|, |y|) * 1.18)
+            const float radius = 0.41f;
+
+            for (int y = 0; y < size; y++)
+            {
+                float ny = y / denom - 0.5f;
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = x / denom - 0.5f;
+                    float ax = Mathf.Abs(nx);
+                    float ay = Mathf.Abs(ny);
+                    float octDist = Mathf.Max((ax + ay) * 0.74f, Mathf.Max(ax, ay) * 1.05f) - radius;
+
+                    if (octDist > 0.085f)
+                    {
+                        pixels[y * size + x] = Color.clear;
+                        continue;
+                    }
+
+                    if (octDist > 0f)
+                    {
+                        float gT = Mathf.Pow(1f - Mathf.Clamp01(octDist / 0.085f), 1.8f);
+                        pixels[y * size + x] = new Color(glowCol.r, glowCol.g, glowCol.b, glowCol.a * gT);
+                        continue;
+                    }
+
+                    float depth = -octDist;
+                    float aa = Mathf.Clamp01(depth * size * 0.85f);
+                    float vt = Mathf.Clamp01(ny + 0.5f);
+                    Color col = Color.Lerp(coreBot, coreTop, vt);
+
+                    // Subtle diagonal crystal sheen inside core
+                    float sheen = Mathf.Clamp01(1f - Mathf.Abs((nx * 0.75f + ny * 0.85f) - 0.12f) / 0.16f);
+                    col = Color.Lerp(col, rimCyan, sheen * 0.20f);
+
+                    // Sharp faceted crystal rim
+                    if (depth < 0.055f)
+                    {
+                        float rimT = 1f - depth / 0.055f;
+                        Color facetRim = (ny > -nx * 0.3f) ? rimWhite : rimCyan;
+                        col = Color.Lerp(col, facetRim, Mathf.Clamp01(rimT * 1.15f));
+                    }
+
+                    pixels[y * size + x] = new Color(col.r, col.g, col.b, col.a * aa);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateIceBlockShowcaseSprite(int width, int height, int radius)
+        {
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[width * height];
+            const int pad = 12;
+            int innerW = width - pad * 2;
+            int innerH = height - pad * 2;
+
+            Color outerGlow = new Color(0.863f, 0.976f, 1.000f, 0.85f);  // #DCF9FF
+            Color rimCyan = new Color(0.478f, 0.780f, 1.000f, 1.0f);     // #7AC7FF
+            Color rimWhite = new Color(1.000f, 1.000f, 1.000f, 1.0f);    // #FFFFFF
+            Color centerTop = new Color(0.949f, 0.984f, 1.000f, 1.0f);   // #F2FBFF
+            Color centerMid = new Color(0.796f, 0.910f, 1.000f, 1.0f);   // #CBE8FF
+            Color centerBot = new Color(0.612f, 0.753f, 1.000f, 1.0f);   // #9CC0FF
+            Color violetFrost = new Color(0.760f, 0.700f, 1.000f, 1.0f); // subtle purple harmony at bottom
+
+            for (int y = 0; y < height; y++)
+            {
+                float ny = (float)y / (height - 1);
+                for (int x = 0; x < width; x++)
+                {
+                    float nx = (float)x / (width - 1);
+                    float distToEdge = ComputeRoundedRectEdgeDist(x - pad, y - pad, innerW, innerH, radius);
+
+                    if (distToEdge < -pad)
+                    {
+                        pixels[y * width + x] = Color.clear;
+                        continue;
+                    }
+
+                    // Soft luminous icy outer aura
+                    if (distToEdge < 0f)
+                    {
+                        float haloT = 1f - Mathf.Clamp01(-distToEdge / pad);
+                        float haloA = haloT * haloT * outerGlow.a * 0.72f;
+                        pixels[y * width + x] = new Color(outerGlow.r, outerGlow.g, outerGlow.b, haloA);
+                        continue;
+                    }
+
+                    float aa = Mathf.Clamp01(distToEdge * 1.15f);
+
+                    // Luminous frosted core gradient
+                    Color coreCol = ny > 0.5f
+                        ? Color.Lerp(centerMid, centerTop, (ny - 0.5f) * 2f)
+                        : Color.Lerp(centerBot, centerMid, ny * 2f);
+
+                    if (ny < 0.30f)
+                    {
+                        coreCol = Color.Lerp(coreCol, violetFrost, (1f - ny / 0.30f) * 0.24f);
+                    }
+
+                    // Radial luminous inner highlight so center glows like frosted crystal
+                    float centerDist = Vector2.Distance(new Vector2(nx, ny), new Vector2(0.50f, 0.54f));
+                    float centerGlow = Mathf.Clamp01(1f - centerDist / 0.52f);
+                    coreCol = Color.Lerp(coreCol, Color.white, centerGlow * centerGlow * 0.48f);
+
+                    // Diagonal glossy crystal facets and specular band
+                    float diag = (1f - nx) * 0.65f + ny * 0.85f;
+                    if (diag > 1.05f)
+                    {
+                        float sheen = Mathf.Clamp01((diag - 1.05f) / 0.38f);
+                        coreCol = Color.Lerp(coreCol, rimWhite, sheen * 0.32f);
+                    }
+                    float facetLine = Mathf.Abs((nx * 0.82f + ny * 0.68f) - 0.78f);
+                    if (facetLine < 0.09f)
+                    {
+                        float ft = 1f - facetLine / 0.09f;
+                        coreCol = Color.Lerp(coreCol, rimWhite, ft * 0.22f);
+                    }
+
+                    // Crisp multi-layered ice bevel rim
+                    const float bevelWidth = 22f;
+                    if (distToEdge < bevelWidth)
+                    {
+                        float bt = 1f - (distToEdge / bevelWidth);
+                        float rimLight = Mathf.Clamp01((ny * 0.75f + (1f - nx) * 0.45f) * 0.95f);
+                        Color bevelTint = Color.Lerp(rimCyan, rimWhite, rimLight * 0.72f);
+                        coreCol = Color.Lerp(coreCol, bevelTint, bt * bt * 0.82f);
+
+                        if (distToEdge < 4.5f)
+                        {
+                            float outerRimT = 1f - (distToEdge / 4.5f);
+                            coreCol = Color.Lerp(coreCol, outerGlow, outerRimT * 0.88f);
+                        }
+                    }
+
+                    // Top edge bright specular lip
+                    if (ny > 0.87f && nx > 0.18f && nx < 0.82f && distToEdge > 3.5f && distToEdge < 14f)
+                    {
+                        float topSpec = Mathf.Clamp01((ny - 0.87f) / 0.07f);
+                        coreCol = Color.Lerp(coreCol, rimWhite, topSpec * 0.65f);
+                    }
+
+                    pixels[y * width + x] = new Color(coreCol.r, coreCol.g, coreCol.b, aa);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateDifficultyWarningBannerSprite(int width, int height, bool isSuperHard)
+        {
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[width * height];
+
+            Color darkOutline = isSuperHard
+                ? new Color(0.078f, 0.016f, 0.180f, 0.99f)  // #14042E
+                : new Color(0.188f, 0.020f, 0.039f, 0.99f); // #30050A
+            Color topRim = isSuperHard
+                ? new Color(0.957f, 0.745f, 1.000f, 1.0f)   // #F4BEFF
+                : new Color(1.000f, 0.878f, 0.541f, 1.0f);  // #FFE08A
+            Color gradTop = isSuperHard
+                ? new Color(0.651f, 0.271f, 1.000f, 0.98f)  // #A645FF
+                : new Color(0.965f, 0.345f, 0.157f, 0.98f); // #F65828
+            Color gradMid = isSuperHard
+                ? new Color(0.451f, 0.125f, 0.855f, 0.98f)  // #7320DA
+                : new Color(0.863f, 0.149f, 0.118f, 0.98f); // #DC261E
+            Color gradBot = isSuperHard
+                ? new Color(0.259f, 0.055f, 0.557f, 0.98f)  // #420E8E
+                : new Color(0.620f, 0.067f, 0.086f, 0.98f); // #9E1116
+            Color botRim = isSuperHard
+                ? new Color(0.788f, 0.510f, 1.000f, 1.0f)   // #C982FF
+                : new Color(1.000f, 0.541f, 0.298f, 1.0f);  // #FF8A4C
+            Color centerGlow = isSuperHard
+                ? new Color(0.880f, 0.620f, 1.000f, 1.0f)
+                : new Color(1.000f, 0.740f, 0.320f, 1.0f);
+
+            float hMinus1 = Mathf.Max(1f, height - 1);
+            float wMinus1 = Mathf.Max(1f, width - 1);
+
+            for (int y = 0; y < height; y++)
+            {
+                float ny = y / hMinus1;
+                Color bodyBase = ny > 0.5f
+                    ? Color.Lerp(gradMid, gradTop, (ny - 0.5f) * 2f)
+                    : Color.Lerp(gradBot, gradMid, ny * 2f);
+
+                for (int x = 0; x < width; x++)
+                {
+                    float nx = x / wMinus1;
+
+                    if (y < 5 || y >= height - 5)
+                    {
+                        pixels[y * width + x] = darkOutline;
+                        continue;
+                    }
+
+                    Color c = bodyBase;
+
+                    // Subtle diagonal caution stripes etched softly into ribbon
+                    float stripeWave = Mathf.Sin((x * 0.082f + y * 0.082f));
+                    if (stripeWave > 0.25f)
+                    {
+                        float st = (stripeWave - 0.25f) / 0.75f;
+                        c = Color.Lerp(c, gradBot, st * 0.14f);
+                    }
+
+                    // Warm/neon horizontal center spotlight
+                    float cxDist = Mathf.Abs(nx - 0.5f) * 2.0f;
+                    float cyDist = Mathf.Abs(ny - 0.52f) * 2.0f;
+                    float spot = Mathf.Clamp01(1f - Mathf.Sqrt(cxDist * cxDist * 0.65f + cyDist * cyDist));
+                    c = Color.Lerp(c, centerGlow, spot * spot * 0.24f);
+
+                    // Top metallic/neon accent line & specular highlight
+                    if (y >= height - 11)
+                    {
+                        float rt = Mathf.Clamp01((y - (height - 11)) / 6f);
+                        c = Color.Lerp(c, topRim, 0.55f + rt * 0.40f);
+                    }
+                    else if (ny > 0.76f)
+                    {
+                        float spec = (ny - 0.76f) / 0.18f;
+                        c = Color.Lerp(c, topRim, Mathf.Clamp01(spec) * 0.25f);
+                    }
+
+                    // Bottom bevel & accent line
+                    if (y < 12)
+                    {
+                        float bt = 1f - Mathf.Clamp01((y - 5f) / 7f);
+                        c = Color.Lerp(c, botRim, 0.35f + bt * 0.45f);
+                    }
+
+                    pixels[y * width + x] = c;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(48f, 24f, 48f, 24f));
+        }
+
+        private static Sprite CreateHardSkullEmblemSprite(int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[size * size];
+            Color glowCol = new Color(1.00f, 0.46f, 0.14f, 0.78f);
+            Color darkRim = new Color(0.24f, 0.02f, 0.04f, 1.0f);
+            Color ringLight = new Color(1.00f, 0.84f, 0.42f, 1.0f);
+            Color medTop = new Color(0.95f, 0.31f, 0.14f, 1.0f);
+            Color medBot = new Color(0.65f, 0.07f, 0.08f, 1.0f);
+            Color skullFill = new Color(1.00f, 0.96f, 0.90f, 1.0f);
+            Color skullShade = new Color(0.92f, 0.78f, 0.66f, 1.0f);
+            Color featureDark = new Color(0.32f, 0.04f, 0.06f, 1.0f);
+
+            float denom = Mathf.Max(1f, size - 1);
+
+            for (int y = 0; y < size; y++)
+            {
+                float ny = (y / denom - 0.5f) * 2f; // -1..1
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x / denom - 0.5f) * 2f; // -1..1
+                    float r = Mathf.Sqrt(nx * nx + ny * ny);
+
+                    if (r > 0.96f)
+                    {
+                        pixels[y * size + x] = Color.clear;
+                        continue;
+                    }
+                    if (r > 0.78f)
+                    {
+                        float gt = 1f - Mathf.Clamp01((r - 0.78f) / 0.18f);
+                        pixels[y * size + x] = new Color(glowCol.r, glowCol.g, glowCol.b, glowCol.a * gt * gt);
+                        continue;
+                    }
+
+                    float aa = Mathf.Clamp01((0.78f - r) * size * 0.45f);
+                    Color col = Color.Lerp(medBot, medTop, Mathf.Clamp01((ny + 0.78f) / 1.56f));
+
+                    if (r > 0.71f)
+                    {
+                        col = darkRim;
+                    }
+                    else if (r > 0.63f)
+                    {
+                        float rimT = (r - 0.63f) / 0.08f;
+                        col = Color.Lerp(col, ringLight, 0.45f + (1f - rimT) * 0.40f * Mathf.Clamp01(ny * 0.5f + 0.65f));
+                    }
+
+                    // Skull silhouette in normalized space (-0.5..0.5)
+                    // Cranium ellipse + lower jaw rectangle
+                    float craniumDist = Mathf.Sqrt((nx / 0.36f) * (nx / 0.36f) + ((ny - 0.09f) / 0.31f) * ((ny - 0.09f) / 0.31f)) - 1.0f;
+                    float jawDist = Mathf.Max(Mathf.Abs(nx) - 0.21f, Mathf.Abs(ny + 0.23f) - 0.13f);
+                    float skullDist = Mathf.Min(craniumDist * 0.32f, jawDist);
+
+                    if (skullDist < 0.032f)
+                    {
+                        if (skullDist > 0.005f)
+                        {
+                            float sOutline = 1f - Mathf.Clamp01((skullDist - 0.005f) / 0.027f);
+                            col = Color.Lerp(col, darkRim, sOutline);
+                        }
+                        else
+                        {
+                            Color sCol = Color.Lerp(skullShade, skullFill, Mathf.Clamp01((ny + 0.35f) / 0.70f));
+
+                            // Two large dark rounded eyes
+                            float eyeL = Mathf.Sqrt(((nx + 0.145f) / 0.095f) * ((nx + 0.145f) / 0.095f) + ((ny - 0.055f) / 0.095f) * ((ny - 0.055f) / 0.095f));
+                            float eyeR = Mathf.Sqrt(((nx - 0.145f) / 0.095f) * ((nx - 0.145f) / 0.095f) + ((ny - 0.055f) / 0.095f) * ((ny - 0.055f) / 0.095f));
+
+                            // Small triangular nose notch
+                            float noseDy = -0.055f - ny; // > 0 below -0.055
+                            bool inNose = (ny <= -0.045f && ny >= -0.145f && Mathf.Abs(nx) <= 0.048f * Mathf.Clamp01((ny + 0.145f) / 0.10f) + 0.012f);
+
+                            // Two vertical teeth notches at bottom of jaw
+                            bool inTeethGap = (ny < -0.23f && ny > -0.37f) &&
+                                (Mathf.Abs(nx + 0.072f) < 0.020f || Mathf.Abs(nx - 0.072f) < 0.020f || Mathf.Abs(nx) < 0.018f);
+
+                            if (eyeL < 1.0f || eyeR < 1.0f || inNose || inTeethGap)
+                            {
+                                sCol = featureDark;
+                            }
+
+                            col = sCol;
+                        }
+                    }
+
+                    pixels[y * size + x] = new Color(col.r, col.g, col.b, col.a * aa);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateSuperHardAlienEmblemSprite(int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[size * size];
+            Color glowCol = new Color(0.76f, 0.34f, 1.00f, 0.80f);
+            Color darkRim = new Color(0.11f, 0.02f, 0.25f, 1.0f);
+            Color ringLight = new Color(0.92f, 0.78f, 1.00f, 1.0f);
+            Color medTop = new Color(0.68f, 0.31f, 1.00f, 1.0f);
+            Color medBot = new Color(0.30f, 0.08f, 0.66f, 1.0f);
+            Color alienFill = new Color(0.95f, 0.92f, 1.00f, 1.0f);
+            Color alienShade = new Color(0.76f, 0.68f, 0.96f, 1.0f);
+            Color featureDark = new Color(0.22f, 0.08f, 0.44f, 1.0f);
+
+            float denom = Mathf.Max(1f, size - 1);
+
+            for (int y = 0; y < size; y++)
+            {
+                float ny = (y / denom - 0.5f) * 2f; // -1..1
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x / denom - 0.5f) * 2f; // -1..1
+                    float r = Mathf.Sqrt(nx * nx + ny * ny);
+
+                    if (r > 0.96f)
+                    {
+                        pixels[y * size + x] = Color.clear;
+                        continue;
+                    }
+                    if (r > 0.78f)
+                    {
+                        float gt = 1f - Mathf.Clamp01((r - 0.78f) / 0.18f);
+                        pixels[y * size + x] = new Color(glowCol.r, glowCol.g, glowCol.b, glowCol.a * gt * gt);
+                        continue;
+                    }
+
+                    float aa = Mathf.Clamp01((0.78f - r) * size * 0.45f);
+                    Color col = Color.Lerp(medBot, medTop, Mathf.Clamp01((ny + 0.78f) / 1.56f));
+
+                    if (r > 0.71f)
+                    {
+                        col = darkRim;
+                    }
+                    else if (r > 0.63f)
+                    {
+                        float rimT = (r - 0.63f) / 0.08f;
+                        col = Color.Lerp(col, ringLight, 0.45f + (1f - rimT) * 0.40f * Mathf.Clamp01(ny * 0.5f + 0.65f));
+                    }
+
+                    // Alien head silhouette: wider dome top tapering toward narrow chin (matching play super hard.png)
+                    float widthFactor = Mathf.Lerp(0.18f, 0.37f, Mathf.Clamp01((ny + 0.36f) / 0.64f));
+                    float alienDist = Mathf.Sqrt((nx / widthFactor) * (nx / widthFactor) + ((ny - 0.02f) / 0.38f) * ((ny - 0.02f) / 0.38f)) - 1.0f;
+                    float scaledDist = alienDist * 0.28f;
+
+                    if (scaledDist < 0.032f)
+                    {
+                        if (scaledDist > 0.005f)
+                        {
+                            float aOutline = 1f - Mathf.Clamp01((scaledDist - 0.005f) / 0.027f);
+                            col = Color.Lerp(col, darkRim, aOutline);
+                        }
+                        else
+                        {
+                            Color aCol = Color.Lerp(alienShade, alienFill, Mathf.Clamp01((ny + 0.35f) / 0.70f));
+
+                            // Tilted almond eyes
+                            float lx = nx + 0.14f;
+                            float ly = ny - 0.02f;
+                            float lRotX = lx * 0.84f - ly * 0.54f;
+                            float lRotY = lx * 0.54f + ly * 0.84f;
+                            float eyeL = Mathf.Sqrt((lRotX / 0.115f) * (lRotX / 0.115f) + (lRotY / 0.068f) * (lRotY / 0.068f));
+
+                            float rx = nx - 0.14f;
+                            float ry = ny - 0.02f;
+                            float rRotX = rx * 0.84f + ry * 0.54f;
+                            float rRotY = -rx * 0.54f + ry * 0.84f;
+                            float eyeR = Mathf.Sqrt((rRotX / 0.115f) * (rRotX / 0.115f) + (rRotY / 0.068f) * (rRotY / 0.068f));
+
+                            if (eyeL < 1.0f || eyeR < 1.0f)
+                            {
+                                aCol = featureDark;
+                            }
+
+                            col = aCol;
+                        }
+                    }
+
+                    pixels[y * size + x] = new Color(col.r, col.g, col.b, col.a * aa);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateLowTimeVignetteSprite(int width, int height)
+        {
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[width * height];
+            Color deepCrimson = new Color(0.92f, 0.08f, 0.14f, 1f);
+            Color brightScarlet = new Color(1.00f, 0.26f, 0.26f, 1f);
+
+            for (int y = 0; y < height; y++)
+            {
+                float ny = ((y + 0.5f) / height) * 2f - 1f;
+                float ay = Mathf.Abs(ny);
+                float by = Mathf.Clamp01((ay - 0.74f) / 0.26f);
+
+                for (int x = 0; x < width; x++)
+                {
+                    float nx = ((x + 0.5f) / width) * 2f - 1f;
+                    float ax = Mathf.Abs(nx);
+                    float bx = Mathf.Clamp01((ax - 0.68f) / 0.32f);
+
+                    float border = Mathf.Clamp01(Mathf.Sqrt(bx * bx + by * by));
+                    float vignette = Mathf.Pow(border, 2.0f);
+
+                    float edgeDist = Mathf.Min(1f - ax, 1f - ay);
+                    float rim = Mathf.Clamp01(1f - edgeDist / 0.032f);
+                    rim *= rim;
+
+                    float alpha = Mathf.Clamp01(vignette * 0.52f + rim * 0.24f);
+                    Color col = Color.Lerp(deepCrimson, brightScarlet, rim);
+                    col.a = alpha;
+                    pixels[y * width + x] = col;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateBoosterCountBadgeSprite(int size, bool isEmpty)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[size * size];
+            float denom = Mathf.Max(1f, size - 1);
+            float pxWidth = 1f / denom;
+
+            const float outerR = 0.365f;
+            const float strokeW = 0.036f;
+            const float rimW = 0.044f;
+            const float glowSpan = 0.090f;
+
+            Color shadowCol = new Color(0.05f, 0.02f, 0.14f, 1.0f);
+            Color glowTop = isEmpty ? new Color(0.95f, 0.32f, 0.48f, 1.0f) : new Color(0.361f, 0.922f, 1.000f, 1.0f);
+            Color glowBot = isEmpty ? new Color(0.75f, 0.18f, 0.34f, 1.0f) : new Color(0.698f, 0.420f, 1.000f, 1.0f);
+
+            Color strokeCol = isEmpty ? new Color(0.180f, 0.047f, 0.110f, 1.0f) : new Color(0.114f, 0.071f, 0.271f, 1.0f);
+            Color rimTop = isEmpty ? new Color(1.000f, 0.522f, 0.616f, 1.0f) : new Color(0.463f, 0.949f, 1.000f, 1.0f);
+            Color rimBot = isEmpty ? new Color(0.710f, 0.196f, 0.341f, 1.0f) : new Color(0.769f, 0.439f, 1.000f, 1.0f);
+
+            Color coreTop = isEmpty ? new Color(0.278f, 0.118f, 0.220f, 1.0f) : new Color(0.353f, 0.184f, 0.722f, 1.0f);
+            Color coreMid = isEmpty ? new Color(0.165f, 0.063f, 0.137f, 1.0f) : new Color(0.192f, 0.094f, 0.455f, 1.0f);
+            Color coreBot = isEmpty ? new Color(0.106f, 0.035f, 0.090f, 1.0f) : new Color(0.106f, 0.047f, 0.278f, 1.0f);
+            Color specTint = isEmpty ? new Color(1.00f, 0.86f, 0.90f, 1.0f) : new Color(0.88f, 0.98f, 1.00f, 1.0f);
+
+            for (int y = 0; y < size; y++)
+            {
+                float ny = y / denom - 0.5f;
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = x / denom - 0.5f;
+                    float dist = Mathf.Sqrt(nx * nx + ny * ny);
+                    float vt = Mathf.Clamp01((ny / outerR) * 0.5f + 0.5f);
+
+                    // Soft drop shadow + outer neon glow halo
+                    float distShadow = Mathf.Sqrt(nx * nx + (ny + 0.028f) * (ny + 0.028f));
+                    float shadowT = Mathf.Clamp01(1f - (distShadow - outerR) / glowSpan);
+                    float shadowA = (distShadow <= outerR ? 0.52f : shadowT * shadowT * 0.52f);
+
+                    float glowT = Mathf.Clamp01(1f - (dist - outerR) / glowSpan);
+                    float glowA = Mathf.Pow(glowT, 1.85f) * (isEmpty ? 0.40f : 0.56f);
+                    Color glowRgb = Color.Lerp(glowBot, glowTop, vt);
+
+                    float underA = glowA + shadowA * (1f - glowA);
+                    Color underCol = Color.clear;
+                    if (underA > 0.0005f)
+                    {
+                        Color premul = glowRgb * glowA + shadowCol * (shadowA * (1f - glowA));
+                        underCol = new Color(premul.r / underA, premul.g / underA, premul.b / underA, underA);
+                    }
+
+                    float badgeAA = Mathf.Clamp01((outerR - dist) / (pxWidth * 1.35f) + 0.5f);
+                    if (badgeAA <= 0f)
+                    {
+                        pixels[y * size + x] = underCol;
+                        continue;
+                    }
+
+                    float depth = Mathf.Max(0f, outerR - dist);
+                    Color rimCol = Color.Lerp(rimBot, rimTop, vt);
+                    float topHighlight = Mathf.Clamp01((ny / outerR - 0.15f) / 0.85f);
+                    rimCol = Color.Lerp(rimCol, Color.white, topHighlight * 0.22f);
+
+                    Color coreCol = vt > 0.5f
+                        ? Color.Lerp(coreMid, coreTop, (vt - 0.5f) * 2f)
+                        : Color.Lerp(coreBot, coreMid, vt * 2f);
+
+                    // Glossy crescent highlight near upper part of core
+                    float sx = nx / 0.205f;
+                    float sy = (ny - 0.135f) / 0.095f;
+                    float specEllipse = sx * sx + sy * sy;
+                    if (specEllipse < 1.0f)
+                    {
+                        float specT = Mathf.Pow(1.0f - specEllipse, 1.35f);
+                        coreCol = Color.Lerp(coreCol, specTint, specT * (isEmpty ? 0.22f : 0.34f));
+                    }
+
+                    // Subtle lower bounce light
+                    float bounce = Mathf.Clamp01((-ny / outerR - 0.20f) / 0.75f);
+                    coreCol = Color.Lerp(coreCol, rimBot, bounce * 0.16f);
+
+                    // Subtle inner bevel shadow right inside neon rim
+                    float innerEdge = depth - (strokeW + rimW);
+                    if (innerEdge >= 0f && innerEdge < 0.012f)
+                    {
+                        float innerShadow = 1f - innerEdge / 0.012f;
+                        coreCol = Color.Lerp(coreCol, strokeCol, innerShadow * 0.38f);
+                    }
+
+                    // Blend layers radially with smooth AA
+                    float rimMask = Mathf.Clamp01((depth - strokeW) / (pxWidth * 1.35f) + 0.5f);
+                    float coreMask = Mathf.Clamp01((depth - (strokeW + rimW)) / (pxWidth * 1.35f) + 0.5f);
+
+                    Color badgeCol = Color.Lerp(strokeCol, rimCol, rimMask);
+                    badgeCol = Color.Lerp(badgeCol, coreCol, coreMask);
+                    badgeCol.a = badgeAA;
+
+                    float outA = badgeCol.a + underCol.a * (1f - badgeCol.a);
+                    if (outA <= 0.0005f)
+                    {
+                        pixels[y * size + x] = Color.clear;
+                    }
+                    else
+                    {
+                        Color premulOut = badgeCol * badgeCol.a + underCol * (underCol.a * (1f - badgeCol.a));
+                        pixels[y * size + x] = new Color(premulOut.r / outA, premulOut.g / outA, premulOut.b / outA, outA);
+                    }
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        #region Add More Lives Popup Sprites
+
+        private static float AddLivesSmoothstep(float edge0, float edge1, float x)
+        {
+            float t = Mathf.Clamp01((x - edge0) / (edge1 - edge0));
+            return t * t * (3f - 2f * t);
+        }
+
+        private static float AddLivesRoundRectSDF(Vector2 p, Vector2 halfSize, float radius)
+        {
+            Vector2 d = new Vector2(Mathf.Abs(p.x), Mathf.Abs(p.y)) - (halfSize - new Vector2(radius, radius));
+            return Mathf.Sqrt(Mathf.Max(d.x, 0f) * Mathf.Max(d.x, 0f) + Mathf.Max(d.y, 0f) * Mathf.Max(d.y, 0f))
+                   + Mathf.Min(Mathf.Max(d.x, d.y), 0f) - radius;
+        }
+
+        private static float AddLivesChamferRectSDF(Vector2 p, float halfW, float halfH, float chamfer, float cornerRound)
+        {
+            float ax = Mathf.Abs(p.x);
+            float ay = Mathf.Abs(p.y);
+            float dBox = Mathf.Max(ax - (halfW - cornerRound), ay - (halfH - cornerRound));
+            float dDiag = ((ax + ay) - (halfW + halfH - chamfer - cornerRound * 0.4f)) * 0.70710678f;
+            return Mathf.Max(dBox, dDiag) - cornerRound;
+        }
+
+        private static Color AddLivesAlphaBlend(Color under, Color over)
+        {
+            float oa = over.a;
+            if (oa <= 0.0001f) return under;
+            float ua = under.a * (1f - oa);
+            float outA = oa + ua;
+            if (outA <= 0.0001f) return Color.clear;
+            return new Color(
+                (over.r * oa + under.r * ua) / outA,
+                (over.g * oa + under.g * ua) / outA,
+                (over.b * oa + under.b * ua) / outA,
+                outA);
+        }
+
+        private static Sprite CreateAddLivesCardFrameSprite(int w, int h)
+        {
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[w * h];
+            float hw = w * 0.5f;
+            float hh = h * 0.5f;
+
+            for (int y = 0; y < h; y++)
+            {
+                float py = y + 0.5f - hh;
+                float ny = (y + 0.5f) / h;
+
+                for (int x = 0; x < w; x++)
+                {
+                    float px = x + 0.5f - hw;
+                    Vector2 p = new Vector2(px, py);
+
+                    float dOuter = AddLivesChamferRectSDF(p, hw - 18f, hh - 18f, 62f, 8f);
+                    float dInner = AddLivesChamferRectSDF(p - new Vector2(0f, -2f), hw - 46f, hh - 46f, 48f, 6f);
+
+                    Color col = Color.clear;
+
+                    // Outer dark indigo ambient shadow
+                    float dShadow = AddLivesChamferRectSDF(p - new Vector2(0f, -8f), hw - 14f, hh - 14f, 64f, 12f);
+                    if (dShadow < 18f)
+                    {
+                        float shadowA = (1f - AddLivesSmoothstep(-4f, 18f, dShadow)) * 0.46f;
+                        col = new Color(0.05f, 0.02f, 0.14f, shadowA);
+                    }
+
+                    // Faceted violet crystal border
+                    float outerMask = 1f - AddLivesSmoothstep(-1.5f, 1.5f, dOuter);
+                    if (outerMask > 0.001f)
+                    {
+                        // Determine facet light based on surface angle and diagonal ridges
+                        float edgeX = px / (hw - 18f);
+                        float edgeY = py / (hh - 18f);
+                        float facetShade = 0.5f + 0.25f * edgeY - 0.15f * edgeX;
+                        // Stepped crystalline facets along perimeter
+                        float diagPattern = Mathf.Sin((px + py) * 0.035f) * 0.08f + Mathf.Cos((px - py) * 0.042f) * 0.06f;
+                        float ridge = Mathf.Clamp01(facetShade + diagPattern);
+
+                        Color crystalDark = new Color(0.24f, 0.11f, 0.50f, 1f);
+                        Color crystalMid = new Color(0.41f, 0.21f, 0.78f, 1f);
+                        Color crystalBright = new Color(0.60f, 0.39f, 0.94f, 1f);
+
+                        Color frameCol = ridge < 0.55f
+                            ? Color.Lerp(crystalDark, crystalMid, ridge / 0.55f)
+                            : Color.Lerp(crystalMid, crystalBright, (ridge - 0.55f) / 0.45f);
+
+                        // Outer bright crystalline rim catchlight
+                        float rimFactor = 1f - AddLivesSmoothstep(0f, 4.5f, -dOuter);
+                        float topBias = Mathf.Clamp01(0.45f + 0.55f * ny);
+                        frameCol = Color.Lerp(frameCol, new Color(0.78f, 0.60f, 0.99f, 1f), rimFactor * (0.28f + 0.42f * topBias));
+
+                        // Inner rim highlight along interior border
+                        float innerRim = 1f - AddLivesSmoothstep(0f, 4.0f, Mathf.Abs(dInner));
+                        frameCol = Color.Lerp(frameCol, new Color(0.68f, 0.47f, 0.98f, 1f), innerRim * 0.52f);
+
+                        // Subtle magenta bottom-center aura matching cosmic frame
+                        float botGlow = Mathf.Exp(-(px * px) / (110f * 110f) - ((py + hh - 32f) * (py + hh - 32f)) / (26f * 26f));
+                        frameCol = Color.Lerp(frameCol, new Color(0.88f, 0.62f, 1.00f, 1f), botGlow * 0.62f);
+
+                        // Interior deep cosmic indigo body
+                        float innerMask = 1f - AddLivesSmoothstep(-1.5f, 1.5f, dInner);
+                        if (innerMask > 0.001f)
+                        {
+                            Color bgTop = new Color(0.20f, 0.11f, 0.43f, 1f);
+                            Color bgBot = new Color(0.14f, 0.07f, 0.32f, 1f);
+                            Color innerCol = Color.Lerp(bgBot, bgTop, ny);
+
+                            // Soft halo behind upper-center hero heart
+                            float dxHeart = px / 155f;
+                            float dyHeart = (py - 88f) / 135f;
+                            float halo = Mathf.Exp(-(dxHeart * dxHeart + dyHeart * dyHeart));
+                            innerCol = Color.Lerp(innerCol, new Color(0.36f, 0.19f, 0.66f, 1f), halo * 0.42f);
+
+                            // Inner top bevel shadow for depth
+                            float innerShadow = 1f - AddLivesSmoothstep(0f, 14f, -dInner);
+                            innerCol = Color.Lerp(innerCol, new Color(0.09f, 0.04f, 0.22f, 1f), innerShadow * 0.50f);
+
+                            frameCol = Color.Lerp(frameCol, innerCol, innerMask);
+                        }
+
+                        frameCol.a = outerMask;
+                        col = AddLivesAlphaBlend(col, frameCol);
+                    }
+
+                    pixels[y * w + x] = col;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(90f, 90f, 90f, 90f));
+        }
+
+        private static Sprite CreateAddLivesHeaderBannerSprite(int w, int h)
+        {
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[w * h];
+            float hw = w * 0.5f;
+            float hh = h * 0.5f;
+
+            for (int y = 0; y < h; y++)
+            {
+                float py = y + 0.5f - hh;
+                float ny = (y + 0.5f) / h;
+
+                for (int x = 0; x < w; x++)
+                {
+                    float px = x + 0.5f - hw;
+                    Vector2 p = new Vector2(px, py);
+
+                    Color col = Color.clear;
+
+                    float dShadow = AddLivesChamferRectSDF(p - new Vector2(0f, -6f), hw - 12f, hh - 14f, 34f, 8f);
+                    if (dShadow < 12f)
+                    {
+                        float sA = (1f - AddLivesSmoothstep(-2f, 12f, dShadow)) * 0.52f;
+                        col = new Color(0.07f, 0.02f, 0.20f, sA);
+                    }
+
+                    float dOuter = AddLivesChamferRectSDF(p, hw - 14f, hh - 16f, 34f, 6f);
+                    float dInner = AddLivesChamferRectSDF(p, hw - 22f, hh - 23f, 29f, 5f);
+                    float outerMask = 1f - AddLivesSmoothstep(-1.2f, 1.2f, dOuter);
+
+                    if (outerMask > 0.001f)
+                    {
+                        Color rimTop = new Color(0.72f, 0.52f, 0.99f, 1f);
+                        Color rimBot = new Color(0.24f, 0.10f, 0.50f, 1f);
+                        Color bodyCol = Color.Lerp(rimBot, rimTop, Mathf.Clamp01((ny - 0.15f) / 0.7f));
+
+                        float innerMask = 1f - AddLivesSmoothstep(-1.2f, 1.2f, dInner);
+                        if (innerMask > 0.001f)
+                        {
+                            Color fillBot = new Color(0.31f, 0.15f, 0.65f, 1f);
+                            Color fillTop = new Color(0.46f, 0.26f, 0.84f, 1f);
+                            Color fill = Color.Lerp(fillBot, fillTop, ny);
+
+                            float sheen = AddLivesSmoothstep(0.55f, 0.90f, ny) * (1f - Mathf.Abs(px) / (hw * 1.15f)) * 0.16f;
+                            fill += new Color(sheen, sheen * 0.9f, sheen, 0f);
+                            bodyCol = Color.Lerp(bodyCol, fill, innerMask);
+                        }
+
+                        bodyCol.a = outerMask;
+                        col = AddLivesAlphaBlend(col, bodyCol);
+                    }
+
+                    pixels[y * w + x] = col;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(64f, 32f, 64f, 32f));
+        }
+
+        private static float AddLivesHeartSDF(Vector2 p)
+        {
+            p.x = Mathf.Abs(p.x);
+            if (p.y + p.x > 1.0f)
+            {
+                return Vector2.Distance(p, new Vector2(0.25f, 0.75f)) - 0.35355339f;
+            }
+            float d1 = Vector2.SqrMagnitude(p - new Vector2(0.0f, 1.0f));
+            float m = 0.5f * Mathf.Max(p.x + p.y, 0.0f);
+            float d2 = Vector2.SqrMagnitude(p - new Vector2(m, m));
+            return Mathf.Sqrt(Mathf.Min(d1, d2)) * Mathf.Sign(p.x - p.y);
+        }
+
+        private static Sprite CreateAddLivesHeroHeartSprite(int w, int h)
+        {
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[w * h];
+            float hw = w * 0.5f;
+            float hh = h * 0.5f;
+
+            float ringTilt = -13f * Mathf.Deg2Rad;
+            float cosT = Mathf.Cos(ringTilt);
+            float sinT = Mathf.Sin(ringTilt);
+
+            for (int y = 0; y < h; y++)
+            {
+                float py = y + 0.5f - hh;
+                for (int x = 0; x < w; x++)
+                {
+                    float px = x + 0.5f - hw;
+                    Color col = Color.clear;
+
+                    // 1. Cosmic sweeping purple orbit ring behind heart
+                    Vector2 rp = new Vector2(px, py + 22f);
+                    Vector2 rotP = new Vector2(rp.x * cosT - rp.y * sinT, rp.x * sinT + rp.y * cosT);
+                    float rx = rotP.x / 182f;
+                    float ry = rotP.y / 44f;
+                    float ellip = Mathf.Sqrt(rx * rx + ry * ry);
+                    float ringDist = Mathf.Abs(ellip - 1.0f) * 52f;
+                    float frontHalfMask = rotP.y < 14f ? 1f : Mathf.Lerp(1f, 0.22f, (rotP.y - 14f) / 30f);
+                    float ringAlpha = (1f - AddLivesSmoothstep(1.2f, 5.5f, ringDist)) * 0.88f * frontHalfMask;
+                    float ringGlow = Mathf.Exp(-ringDist * ringDist / 90f) * 0.28f * frontHalfMask;
+
+                    if (ringAlpha + ringGlow > 0.001f)
+                    {
+                        Color ringCore = Color.Lerp(new Color(0.56f, 0.24f, 0.95f, 1f), new Color(0.84f, 0.48f, 1.00f, 1f), Mathf.Clamp01(Mathf.Abs(rx) * 0.95f));
+                        col = AddLivesAlphaBlend(col, new Color(ringCore.r, ringCore.g, ringCore.b, Mathf.Clamp01(ringAlpha + ringGlow)));
+                    }
+
+                    // 2. Glossy 3D Pink-Red Heart
+                    const float heartScale = 212f;
+                    Vector2 hq = new Vector2(px / heartScale, (py - 8f) / heartScale + 0.54f);
+                    float hd = AddLivesHeartSDF(hq) * heartScale;
+
+                    // Soft pink outer glow around heart
+                    if (hd > -2f && hd < 28f)
+                    {
+                        float hGlow = Mathf.Exp(-Mathf.Max(0f, hd) * Mathf.Max(0f, hd) / 180f) * 0.24f;
+                        col = AddLivesAlphaBlend(col, new Color(1.00f, 0.28f, 0.52f, hGlow));
+                    }
+
+                    float heartMask = 1f - AddLivesSmoothstep(-1.5f, 1.5f, hd);
+                    if (heartMask > 0.001f)
+                    {
+                        float nyHeart = Mathf.Clamp01((py + 105f) / 220f);
+
+                        Color topPink = new Color(1.00f, 0.48f, 0.62f, 1f);
+                        Color midRed = new Color(0.99f, 0.22f, 0.41f, 1f);
+                        Color botDeep = new Color(0.84f, 0.10f, 0.28f, 1f);
+
+                        Color hCol = nyHeart > 0.45f
+                            ? Color.Lerp(midRed, topPink, (nyHeart - 0.45f) / 0.55f)
+                            : Color.Lerp(botDeep, midRed, nyHeart / 0.45f);
+
+                        // Volumetric puffy dome highlight toward upper center
+                        float dome = Mathf.Exp(-((px + 14f) * (px + 14f) / (86f * 86f) + (py - 34f) * (py - 34f) / (76f * 76f)));
+                        hCol = Color.Lerp(hCol, new Color(1.00f, 0.58f, 0.68f, 1f), dome * 0.35f);
+
+                        // Inner rim darkening for 3D roundness
+                        float edgeDark = 1f - AddLivesSmoothstep(0f, 20f, -hd);
+                        hCol = Color.Lerp(hCol, new Color(0.76f, 0.10f, 0.28f, 1f), edgeDark * (0.45f - 0.20f * nyHeart));
+
+                        // Glossy specular pill highlight on top-left lobe
+                        Vector2 sp = new Vector2(px + 54f, py - 58f);
+                        float sc = Mathf.Cos(32f * Mathf.Deg2Rad);
+                        float ss = Mathf.Sin(32f * Mathf.Deg2Rad);
+                        Vector2 rSp = new Vector2(sp.x * sc - sp.y * ss, sp.x * ss + sp.y * sc);
+                        float specEllip = Mathf.Sqrt((rSp.x / 20f) * (rSp.x / 20f) + (rSp.y / 9f) * (rSp.y / 9f));
+                        float spec = (1f - AddLivesSmoothstep(0.65f, 1.05f, specEllip)) * 0.72f;
+                        hCol = Color.Lerp(hCol, Color.white, spec);
+
+                        // Subtle rim catchlight on right lobe
+                        float rightRim = Mathf.Exp(-((px - 56f) * (px - 56f) / 280f + (py - 56f) * (py - 56f) / 220f)) * 0.22f;
+                        hCol = Color.Lerp(hCol, new Color(1.00f, 0.82f, 0.88f, 1f), rightRim);
+
+                        hCol.a = heartMask;
+                        col = AddLivesAlphaBlend(col, hCol);
+                    }
+
+                    pixels[y * w + x] = col;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateAddLives3DPillSprite(int w, int h, float radius, Vector4 border, Color topCol, Color midCol, Color botLipCol, Color highlightCol)
+        {
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[w * h];
+            float hw = w * 0.5f;
+            float hh = h * 0.5f;
+            Vector2 halfSize = new Vector2(hw - 8f, hh - 10f);
+
+            for (int y = 0; y < h; y++)
+            {
+                float py = y + 0.5f - hh;
+                float ny = (y + 0.5f) / h;
+
+                for (int x = 0; x < w; x++)
+                {
+                    float px = x + 0.5f - hw;
+                    Color col = Color.clear;
+
+                    // Soft drop shadow
+                    float dShadow = AddLivesRoundRectSDF(new Vector2(px, py + 7f), halfSize + new Vector2(2f, 1f), radius);
+                    if (dShadow < 10f)
+                    {
+                        float sA = (1f - AddLivesSmoothstep(-2f, 10f, dShadow)) * 0.42f;
+                        col = new Color(0.06f, 0.02f, 0.16f, sA);
+                    }
+
+                    // 3D extruded lower lip
+                    float dLip = AddLivesRoundRectSDF(new Vector2(px, py + 4f), halfSize, radius);
+                    float lipMask = 1f - AddLivesSmoothstep(-1.2f, 1.2f, dLip);
+                    if (lipMask > 0.001f)
+                    {
+                        col = AddLivesAlphaBlend(col, new Color(botLipCol.r, botLipCol.g, botLipCol.b, lipMask));
+                    }
+
+                    // Upper tactile face
+                    float dFace = AddLivesRoundRectSDF(new Vector2(px, py - 2f), halfSize - new Vector2(0f, 3f), Mathf.Max(8f, radius - 3f));
+                    float faceMask = 1f - AddLivesSmoothstep(-1.2f, 1.2f, dFace);
+                    if (faceMask > 0.001f)
+                    {
+                        Color face = Color.Lerp(midCol, topCol, Mathf.Clamp01((ny - 0.15f) / 0.72f));
+
+                        // Upper specular rim highlight
+                        float rim = 1f - AddLivesSmoothstep(0f, 4.5f, -dFace);
+                        float topMask = AddLivesSmoothstep(0.55f, 0.90f, ny);
+                        face = Color.Lerp(face, highlightCol, rim * topMask * highlightCol.a);
+
+                        // Subtle inner glossy band
+                        float glossyBand = AddLivesSmoothstep(0.68f, 0.92f, ny) * (1f - AddLivesSmoothstep(0.92f, 0.99f, ny)) * 0.18f;
+                        face = Color.Lerp(face, highlightCol, glossyBand * highlightCol.a);
+
+                        face.a = faceMask;
+                        col = AddLivesAlphaBlend(col, face);
+                    }
+
+                    pixels[y * w + x] = col;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, border);
+        }
+
+        private static Sprite CreateAddLivesAdPlayIconSprite(int w, int h)
+        {
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[w * h];
+            float hw = w * 0.5f;
+            float hh = h * 0.5f;
+
+            Vector2 a = new Vector2(-42f, -38f);
+            Vector2 b = new Vector2(-42f, 30f);
+            Vector2 c = new Vector2(20f, -4f);
+
+            float DistToSeg(Vector2 p, Vector2 p0, Vector2 p1)
+            {
+                Vector2 pa = p - p0;
+                Vector2 ba = p1 - p0;
+                float hClamp = Mathf.Clamp01(Vector2.Dot(pa, ba) / Vector2.Dot(ba, ba));
+                return (pa - ba * hClamp).magnitude;
+            }
+
+            float TriangleSDF(Vector2 p)
+            {
+                Vector2 e0 = b - a, e1 = c - b, e2 = a - c;
+                Vector2 v0 = p - a, v1 = p - b, v2 = p - c;
+                Vector2 pq0 = v0 - e0 * Mathf.Clamp01(Vector2.Dot(v0, e0) / Vector2.Dot(e0, e0));
+                Vector2 pq1 = v1 - e1 * Mathf.Clamp01(Vector2.Dot(v1, e1) / Vector2.Dot(e1, e1));
+                Vector2 pq2 = v2 - e2 * Mathf.Clamp01(Vector2.Dot(v2, e2) / Vector2.Dot(e2, e2));
+                float s = Mathf.Sign(e0.x * e2.y - e0.y * e2.x);
+                Vector2 d = Vector2.Min(
+                    Vector2.Min(new Vector2(Vector2.Dot(pq0, pq0), s * (v0.x * e0.y - v0.y * e0.x)),
+                                new Vector2(Vector2.Dot(pq1, pq1), s * (v1.x * e1.y - v1.y * e1.x))),
+                    new Vector2(Vector2.Dot(pq2, pq2), s * (v2.x * e2.y - v2.y * e2.x)));
+                return -Mathf.Sqrt(d.x) * Mathf.Sign(d.y);
+            }
+
+            for (int y = 0; y < h; y++)
+            {
+                float py = y + 0.5f - hh;
+                for (int x = 0; x < w; x++)
+                {
+                    float px = x + 0.5f - hw;
+                    Vector2 p = new Vector2(px, py);
+                    Color col = Color.clear;
+
+                    // Play triangle shadow
+                    float dTriShad = TriangleSDF(p - new Vector2(0f, -5f)) - 8f;
+                    if (dTriShad < 6f)
+                    {
+                        float sA = (1f - AddLivesSmoothstep(-1f, 6f, dTriShad)) * 0.35f;
+                        col = new Color(0.16f, 0.06f, 0.38f, sA);
+                    }
+
+                    // Rounded play triangle
+                    float dTri = TriangleSDF(p) - 8f;
+                    float triMask = 1f - AddLivesSmoothstep(-1.2f, 1.2f, dTri);
+                    if (triMask > 0.001f)
+                    {
+                        float shadeY = Mathf.Clamp01((py + 35f) / 70f);
+                        Color triCol = Color.Lerp(new Color(0.86f, 0.83f, 0.96f, 1f), Color.white, shadeY);
+                        triCol.a = triMask;
+                        col = AddLivesAlphaBlend(col, triCol);
+                    }
+
+                    // Upper-right rounded AD pill badge (centered at x=+28, y=+26)
+                    Vector2 badgeCenter = new Vector2(28f, 26f);
+                    float dBadgeOuter = AddLivesRoundRectSDF(p - badgeCenter, new Vector2(28f, 18f), 11f);
+                    float badgeOuterMask = 1f - AddLivesSmoothstep(-1.2f, 1.2f, dBadgeOuter);
+                    if (badgeOuterMask > 0.001f)
+                    {
+                        Color borderCol = new Color(0.420f, 0.235f, 0.878f, badgeOuterMask);
+                        col = AddLivesAlphaBlend(col, borderCol);
+
+                        float dBadgeInner = AddLivesRoundRectSDF(p - badgeCenter, new Vector2(24f, 14f), 8f);
+                        float innerMask = 1f - AddLivesSmoothstep(-1.2f, 1.2f, dBadgeInner);
+                        if (innerMask > 0.001f)
+                        {
+                            col = AddLivesAlphaBlend(col, new Color(0.99f, 0.98f, 1.00f, innerMask));
+                        }
+                    }
+
+                    // Subtle unused helper reference guard
+                    if (DistToSeg(p, a, a) < 0f) col = Color.clear;
+
+                    pixels[y * w + x] = col;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateAddLivesGlassBoxSprite(int w, int h, float radius, Vector4 border, Color topCol, Color botCol, Color borderCol)
+        {
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[w * h];
+            float hw = w * 0.5f;
+            float hh = h * 0.5f;
+            Vector2 halfSize = new Vector2(hw - 4f, hh - 4f);
+
+            for (int y = 0; y < h; y++)
+            {
+                float py = y + 0.5f - hh;
+                float ny = (y + 0.5f) / h;
+
+                for (int x = 0; x < w; x++)
+                {
+                    float px = x + 0.5f - hw;
+                    float d = AddLivesRoundRectSDF(new Vector2(px, py), halfSize, radius);
+                    float mask = 1f - AddLivesSmoothstep(-1.2f, 1.2f, d);
+                    if (mask <= 0.001f)
+                    {
+                        pixels[y * w + x] = Color.clear;
+                        continue;
+                    }
+
+                    Color fill = Color.Lerp(botCol, topCol, ny);
+                    float borderMask = 1f - AddLivesSmoothstep(0f, 3.0f, -d);
+                    Color outCol = Color.Lerp(fill, new Color(borderCol.r, borderCol.g, borderCol.b, Mathf.Max(fill.a, borderCol.a)), borderMask * (0.45f + 0.45f * ny));
+                    outCol.a *= mask;
+                    pixels[y * w + x] = outCol;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, border);
+        }
+
+        private static Sprite CreateAddLivesDiscountTagSprite(int w, int h)
+        {
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[w * h];
+            float hw = w * 0.5f;
+            float hh = h * 0.5f;
+
+            for (int y = 0; y < h; y++)
+            {
+                float py = y + 0.5f - hh;
+                float ny = (y + 0.5f) / h;
+
+                for (int x = 0; x < w; x++)
+                {
+                    float px = x + 0.5f - hw;
+                    Color col = Color.clear;
+
+                    float dShadow = AddLivesChamferRectSDF(new Vector2(px, py + 5f), hw - 8f, hh - 8f, 22f, 8f);
+                    if (dShadow < 8f)
+                    {
+                        float sA = (1f - AddLivesSmoothstep(-2f, 8f, dShadow)) * 0.42f;
+                        col = new Color(0.12f, 0.02f, 0.16f, sA);
+                    }
+
+                    float dLip = AddLivesChamferRectSDF(new Vector2(px, py + 3f), hw - 10f, hh - 10f, 20f, 10f);
+                    float lipMask = 1f - AddLivesSmoothstep(-1.2f, 1.2f, dLip);
+                    if (lipMask > 0.001f)
+                    {
+                        col = AddLivesAlphaBlend(col, new Color(0.70f, 0.12f, 0.27f, lipMask));
+                    }
+
+                    float dFace = AddLivesChamferRectSDF(new Vector2(px, py - 1f), hw - 10f, hh - 12f, 19f, 10f);
+                    float faceMask = 1f - AddLivesSmoothstep(-1.2f, 1.2f, dFace);
+                    if (faceMask > 0.001f)
+                    {
+                        Color botPink = new Color(0.93f, 0.24f, 0.40f, 1f);
+                        Color topPink = new Color(1.00f, 0.45f, 0.56f, 1f);
+                        Color fCol = Color.Lerp(botPink, topPink, ny);
+                        float rim = 1f - AddLivesSmoothstep(0f, 3.0f, -dFace);
+                        fCol = Color.Lerp(fCol, new Color(1.00f, 0.74f, 0.80f, 1f), rim * 0.36f * ny);
+                        fCol.a = faceMask;
+                        col = AddLivesAlphaBlend(col, fCol);
+                    }
+
+                    pixels[y * w + x] = col;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateShopNoAdsCircleSprite(int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[size * size];
+            float half = size * 0.5f;
+            float outerR = half * 0.90f;
+            float redOuterR = half * 0.80f;
+            float redInnerR = half * 0.60f;
+            float slashHalfW = half * 0.095f;
+
+            for (int y = 0; y < size; y++)
+            {
+                float py = y + 0.5f - half;
+                float ny = (y + 0.5f) / size;
+
+                for (int x = 0; x < size; x++)
+                {
+                    float px = x + 0.5f - half;
+                    float dist = Mathf.Sqrt(px * px + py * py);
+                    Color col = Color.clear;
+
+                    // Soft dark drop shadow beneath white outer ring
+                    float distShad = Mathf.Sqrt(px * px + (py + 5f) * (py + 5f));
+                    if (distShad < outerR + 10f)
+                    {
+                        float sA = (1f - AddLivesSmoothstep(outerR - 4f, outerR + 10f, distShad)) * 0.36f;
+                        col = new Color(0.06f, 0.02f, 0.16f, sA);
+                    }
+
+                    // Glossy white outer bezel ring + bright white interior disk
+                    float outerMask = 1f - AddLivesSmoothstep(outerR - 1.5f, outerR + 1.5f, dist);
+                    if (outerMask > 0.001f)
+                    {
+                        Color whiteTop = new Color(1.00f, 1.00f, 1.00f, 1f);
+                        Color whiteBot = new Color(0.86f, 0.89f, 0.96f, 1f);
+                        Color baseWhite = Color.Lerp(whiteBot, whiteTop, Mathf.Clamp01(ny));
+
+                        // Subtle recessed inner rim inside the white ring
+                        float innerEdge = 1f - AddLivesSmoothstep(redOuterR - 2f, redOuterR + 4f, dist);
+                        Color diskCol = Color.Lerp(baseWhite, new Color(0.98f, 0.98f, 1.00f, 1f), innerEdge);
+                        diskCol.a = outerMask;
+                        col = AddLivesAlphaBlend(col, diskCol);
+
+                        // Crimson red prohibition ring + diagonal slash (/)
+                        float ringDist = Mathf.Max(dist - redOuterR, redInnerR - dist);
+                        float slashDist = Mathf.Abs(px - py) * 0.70710678f - slashHalfW;
+                        float slashBound = dist - (redOuterR - 2f);
+                        float dSlash = Mathf.Max(slashDist, slashBound);
+                        float dRed = Mathf.Min(ringDist, dSlash);
+
+                        float redMask = 1f - AddLivesSmoothstep(-1.5f, 1.5f, dRed);
+                        if (redMask > 0.001f)
+                        {
+                            Color redTop = new Color(0.98f, 0.22f, 0.22f, 1f);
+                            Color redBot = new Color(0.79f, 0.08f, 0.12f, 1f);
+                            Color rCol = Color.Lerp(redBot, redTop, Mathf.Clamp01(ny));
+
+                            // Subtle specular highlight along top-left arc
+                            float rim = 1f - AddLivesSmoothstep(0f, 4.0f, -dRed);
+                            rCol = Color.Lerp(rCol, new Color(1.00f, 0.62f, 0.62f, 1f), rim * 0.35f * ny);
+                            rCol.a = redMask;
+                            col = AddLivesAlphaBlend(col, rCol);
+                        }
+                    }
+
+                    pixels[y * size + x] = col;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Texture2D CreateLoadingDiamondPatternTexture(int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Repeat;
+
+            Color basePurple = new Color(0.373f, 0.196f, 0.741f, 1f);    // #5F32BD
+            Color gemDark = new Color(0.306f, 0.141f, 0.659f, 1f);       // #4E24A8
+            Color gemMid = new Color(0.329f, 0.161f, 0.690f, 1f);        // #5429B0
+            Color gemLight = new Color(0.353f, 0.182f, 0.720f, 1f);      // #5A2EB8
+
+            Color[] pixels = new Color[size * size];
+
+            // Two staggered faceted diamond gems inside each repeatable tile cell
+            Vector2[] centers =
+            {
+                new Vector2(size * 0.25f, size * 0.25f),
+                new Vector2(size * 0.75f, size * 0.75f)
+            };
+
+            float halfW = size * 0.115f;
+            float topY = size * 0.095f;
+            float beltY = size * 0.032f;
+            float botY = -size * 0.115f;
+            float topHalfW = halfW * 0.62f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Color outCol = basePurple;
+
+                    for (int c = 0; c < centers.Length; c++)
+                    {
+                        float dx = x + 0.5f - centers[c].x;
+                        float dy = y + 0.5f - centers[c].y;
+
+                        // Wrap seamlessly across tile boundaries
+                        if (dx > size * 0.5f) dx -= size;
+                        else if (dx < -size * 0.5f) dx += size;
+                        if (dy > size * 0.5f) dy -= size;
+                        else if (dy < -size * 0.5f) dy += size;
+
+                        // Diamond silhouette: crown trapezoid (beltY..topY) + pavilion triangle (botY..beltY)
+                        float edgeDist = 999f;
+                        if (dy <= topY && dy >= beltY)
+                        {
+                            float t = (dy - beltY) / Mathf.Max(0.001f, topY - beltY);
+                            float wAtY = Mathf.Lerp(halfW, topHalfW, t);
+                            edgeDist = Mathf.Max(Mathf.Abs(dx) - wAtY, dy - topY);
+                        }
+                        else if (dy < beltY && dy >= botY)
+                        {
+                            float t = (dy - botY) / Mathf.Max(0.001f, beltY - botY);
+                            float wAtY = Mathf.Lerp(0f, halfW, t);
+                            edgeDist = Mathf.Max(Mathf.Abs(dx) - wAtY, botY - dy);
+                        }
+                        else if (dy > topY)
+                        {
+                            float wAtY = topHalfW;
+                            float hx = Mathf.Max(0f, Mathf.Abs(dx) - wAtY);
+                            float hy = dy - topY;
+                            edgeDist = Mathf.Sqrt(hx * hx + hy * hy);
+                        }
+                        else
+                        {
+                            float hy = botY - dy;
+                            edgeDist = Mathf.Sqrt(dx * dx + hy * hy);
+                        }
+
+                        float mask = 1f - AddLivesSmoothstep(-1.2f, 1.2f, edgeDist);
+                        if (mask > 0.001f)
+                        {
+                            // Subtle low-contrast faceted shading matching reference watermark
+                            Color gemCol = gemMid;
+                            float facetLine = 0f;
+
+                            if (dy >= beltY)
+                            {
+                                float tc = (dy - beltY) / Mathf.Max(0.001f, topY - beltY);
+                                float innerRidgeX = Mathf.Lerp(halfW * 0.42f, topHalfW * 0.45f, tc);
+                                if (Mathf.Abs(dx) < innerRidgeX)
+                                {
+                                    gemCol = gemLight;
+                                }
+                                else if (dx >= 0f)
+                                {
+                                    gemCol = gemDark;
+                                }
+                                facetLine = Mathf.Max(facetLine, 1f - AddLivesSmoothstep(0f, 1.6f, Mathf.Abs(Mathf.Abs(dx) - innerRidgeX)));
+                            }
+                            else
+                            {
+                                float tp = (dy - botY) / Mathf.Max(0.001f, beltY - botY);
+                                float innerRidgeX = Mathf.Lerp(0f, halfW * 0.42f, tp);
+                                if (Mathf.Abs(dx) < innerRidgeX)
+                                {
+                                    gemCol = dx < 0f ? gemMid : gemDark;
+                                }
+                                else
+                                {
+                                    gemCol = dx < 0f ? gemLight : gemDark;
+                                }
+                                facetLine = Mathf.Max(facetLine, 1f - AddLivesSmoothstep(0f, 1.6f, Mathf.Abs(Mathf.Abs(dx) - innerRidgeX)));
+                                facetLine = Mathf.Max(facetLine, 1f - AddLivesSmoothstep(0f, 1.4f, Mathf.Abs(dx)));
+                            }
+
+                            // Crisp subtle horizontal belt & facet divider lines
+                            float beltLine = 1f - AddLivesSmoothstep(0f, 1.6f, Mathf.Abs(dy - beltY));
+                            float lineBlend = Mathf.Max(beltLine, facetLine) * 0.50f;
+                            gemCol = Color.Lerp(gemCol, basePurple, lineBlend);
+
+                            outCol = Color.Lerp(outCol, gemCol, mask);
+                        }
+                    }
+
+                    pixels[y * size + x] = outCol;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Sprite CreateLoadingPulseCircleSprite(int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[size * size];
+            float half = size * 0.5f;
+            float circleR = half * 0.94f;
+
+            for (int y = 0; y < size; y++)
+            {
+                float py = y + 0.5f - half;
+                for (int x = 0; x < size; x++)
+                {
+                    float px = x + 0.5f - half;
+                    float dist = Mathf.Sqrt(px * px + py * py);
+                    float alpha = 1f - AddLivesSmoothstep(circleR - 3f, circleR + 1.5f, dist);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateLoadingVignetteSprite(int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[size * size];
+            float half = size * 0.5f;
+
+            for (int y = 0; y < size; y++)
+            {
+                float ny = (y + 0.5f - half) / half;
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x + 0.5f - half) / half;
+                    float r = Mathf.Sqrt(nx * nx + ny * ny);
+                    float alpha = AddLivesSmoothstep(0.55f, 1.38f, r) * 0.35f;
+                    pixels[y * size + x] = new Color(0.14f, 0.06f, 0.36f, alpha);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateQuitConfirmCardSprite(int w, int h)
+        {
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[w * h];
+            float hw = w * 0.5f;
+            float hh = h * 0.5f;
+            float bodyHalfW = hw - 16f;
+            float bodyHalfH = hh - 16f;
+            float headerBaseY = bodyHalfH - 118f;
+
+            Color borderCol = new Color(0.243f, 0.188f, 0.459f, 1f);      // #3E3075
+            Color bodyTop = new Color(0.894f, 0.910f, 1.000f, 1f);        // #E4E8FF
+            Color bodyBot = new Color(0.796f, 0.824f, 0.965f, 1f);        // #CBD2F6
+            Color innerRimCol = new Color(0.965f, 0.973f, 1.000f, 1f);    // #F6F8FF
+            Color botLipTop = new Color(0.584f, 0.624f, 0.851f, 1f);      // #959FD9
+            Color botLipBot = new Color(0.478f, 0.518f, 0.784f, 1f);      // #7A84C8
+
+            Color hdrTop = new Color(0.502f, 0.373f, 0.898f, 1f);         // #805FE5
+            Color hdrMid = new Color(0.408f, 0.271f, 0.800f, 1f);         // #6845CC
+            Color hdrBot = new Color(0.322f, 0.184f, 0.702f, 1f);         // #522FB3
+            Color hdrHiRim = new Color(0.659f, 0.549f, 0.980f, 1f);       // #A88CFA
+            Color hdrDarkLip = new Color(0.227f, 0.118f, 0.522f, 1f);     // #3A1E85
+
+            for (int y = 0; y < h; y++)
+            {
+                float py = y + 0.5f - hh;
+                for (int x = 0; x < w; x++)
+                {
+                    float px = x + 0.5f - hw;
+                    Vector2 p = new Vector2(px, py);
+
+                    // Subtle stone notch carvings on card bottom and sides
+                    float bottomNotch1 = py < 0f ? Mathf.Max(0f, 1f - Mathf.Abs(px + 230f) / 18f) * 6.5f : 0f;
+                    float bottomNotch2 = py < 0f ? Mathf.Max(0f, 1f - Mathf.Abs(px - 245f) / 16f) * 5.5f : 0f;
+                    float leftNotch = px < 0f ? Mathf.Max(0f, 1f - Mathf.Abs(py + 60f) / 14f) * 4.5f : 0f;
+                    float rightNotch = px > 0f ? Mathf.Max(0f, 1f - Mathf.Abs(py - 40f) / 14f) * 4.5f : 0f;
+                    float edgeCarve = Mathf.Max(Mathf.Max(bottomNotch1, bottomNotch2), Mathf.Max(leftNotch, rightNotch));
+
+                    float dShadow = AddLivesChamferRectSDF(p - new Vector2(0f, -10f), bodyHalfW + 2f, bodyHalfH + 2f, 28f, 12f);
+                    Color col = Color.clear;
+                    if (dShadow < 16f)
+                    {
+                        float shadowA = (1f - AddLivesSmoothstep(-4f, 16f, dShadow)) * 0.48f;
+                        col = new Color(0.05f, 0.02f, 0.16f, shadowA);
+                    }
+
+                    float dOuter = AddLivesChamferRectSDF(p, bodyHalfW, bodyHalfH, 28f, 10f) + edgeCarve;
+                    float outerMask = 1f - AddLivesSmoothstep(-1.3f, 1.3f, dOuter);
+                    if (outerMask > 0.001f)
+                    {
+                        float nyBody = Mathf.Clamp01((py + bodyHalfH) / (bodyHalfH * 2f));
+                        Color cardCol = Color.Lerp(bodyBot, bodyTop, nyBody);
+
+                        // Bottom 3D stone bevel lip
+                        float distFromBottom = py + bodyHalfH - edgeCarve;
+                        if (distFromBottom < 20f)
+                        {
+                            float lipT = Mathf.Clamp01(distFromBottom / 20f);
+                            Color lipCol = Color.Lerp(botLipBot, botLipTop, lipT);
+                            float lipMask = 1f - AddLivesSmoothstep(16f, 20f, distFromBottom);
+                            cardCol = Color.Lerp(cardCol, lipCol, lipMask);
+                        }
+
+                        // Crisp inner white-lavender rim highlight on body
+                        float rimMask = 1f - AddLivesSmoothstep(3.5f, 11f, -dOuter);
+                        if (distFromBottom > 18f)
+                        {
+                            cardCol = Color.Lerp(cardCol, innerRimCol, rimMask * 0.85f);
+                        }
+
+                        // Integrated Royal-Purple Carved Header
+                        float hdrNotchL = Mathf.Max(0f, 1f - Mathf.Abs(px + 240f) / 16f) * 6.5f;
+                        float hdrNotchR = Mathf.Max(0f, 1f - Mathf.Abs(px - 215f) / 14f) * 5.5f;
+                        float hdrBottomY = headerBaseY + Mathf.Max(hdrNotchL, hdrNotchR);
+
+                        if (py < hdrBottomY && py >= hdrBottomY - 14f)
+                        {
+                            float shT = 1f - (hdrBottomY - py) / 14f;
+                            cardCol = Color.Lerp(cardCol, new Color(0.28f, 0.22f, 0.56f, 1f), shT * shT * 0.34f);
+                        }
+
+                        float hdrMask = AddLivesSmoothstep(hdrBottomY - 1.5f, hdrBottomY + 1.5f, py);
+                        if (hdrMask > 0.001f)
+                        {
+                            float nyHdr = Mathf.Clamp01((py - hdrBottomY) / Mathf.Max(1f, bodyHalfH - hdrBottomY));
+                            Color hCol = nyHdr > 0.48f
+                                ? Color.Lerp(hdrMid, hdrTop, (nyHdr - 0.48f) / 0.52f)
+                                : Color.Lerp(hdrBot, hdrMid, nyHdr / 0.48f);
+
+                            float distHdrBot = py - hdrBottomY;
+                            if (distHdrBot < 9f)
+                            {
+                                float lipM = 1f - AddLivesSmoothstep(5f, 9f, distHdrBot);
+                                hCol = Color.Lerp(hCol, hdrDarkLip, lipM);
+                            }
+
+                            float topHi = 1f - AddLivesSmoothstep(3.5f, 12f, -dOuter);
+                            if (distHdrBot > 10f && py > hdrBottomY + 18f)
+                            {
+                                hCol = Color.Lerp(hCol, hdrHiRim, topHi * 0.72f);
+                            }
+
+                            cardCol = Color.Lerp(cardCol, hCol, hdrMask);
+                        }
+
+                        // Outer dark border
+                        float borderMask = 1f - AddLivesSmoothstep(2.5f, 4.5f, -dOuter);
+                        cardCol = Color.Lerp(cardCol, borderCol, borderMask);
+                        cardCol.a = outerMask;
+                        col = AddLivesAlphaBlend(col, cardCol);
+                    }
+
+                    pixels[y * w + x] = col;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateQuitConfirmInsetBoxSprite(int w, int h)
+        {
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[w * h];
+            float hw = w * 0.5f;
+            float hh = h * 0.5f;
+
+            Color fillTop = new Color(0.729f, 0.757f, 0.945f, 1f);        // #BAC1F1
+            Color fillBot = new Color(0.690f, 0.722f, 0.925f, 1f);        // #B0B8EC
+            Color topInnerRim = new Color(0.612f, 0.647f, 0.871f, 1f);    // #9CA5DE
+            Color botHighlight = new Color(0.839f, 0.863f, 0.984f, 1f);   // #D6DCFB
+
+            for (int y = 0; y < h; y++)
+            {
+                float py = y + 0.5f - hh;
+                float ny = (y + 0.5f) / h;
+                for (int x = 0; x < w; x++)
+                {
+                    float px = x + 0.5f - hw;
+                    float d = AddLivesChamferRectSDF(new Vector2(px, py), hw - 4f, hh - 4f, 0f, 26f);
+                    float mask = 1f - AddLivesSmoothstep(-1.2f, 1.2f, d);
+                    if (mask <= 0.001f)
+                    {
+                        pixels[y * w + x] = Color.clear;
+                        continue;
+                    }
+
+                    Color col = Color.Lerp(fillBot, fillTop, ny);
+                    float edgeDist = -d;
+                    if (edgeDist < 6f)
+                    {
+                        float rimT = 1f - AddLivesSmoothstep(0f, 6f, edgeDist);
+                        col = Color.Lerp(col, py > 0f ? topInnerRim : botHighlight, rimT * 0.65f);
+                    }
+                    col.a = mask;
+                    pixels[y * w + x] = col;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateQuitConfirmCloseButtonSprite(int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[size * size];
+            float half = size * 0.5f;
+            float outerR = half - 4f;
+
+            Color bgCol = new Color(0.278f, 0.153f, 0.588f, 1f);          // #472796
+            Color rimHi = new Color(0.490f, 0.365f, 0.890f, 1f);          // #7D5DE3
+            Color innerDark = new Color(0.184f, 0.078f, 0.439f, 1f);      // #2F1470
+            Color xCol = new Color(0.863f, 0.831f, 1.000f, 1f);           // #DCD4FF
+
+            float arm = outerR * 0.36f;
+            float thick = outerR * 0.17f;
+
+            for (int y = 0; y < size; y++)
+            {
+                float py = y + 0.5f - half;
+                for (int x = 0; x < size; x++)
+                {
+                    float px = x + 0.5f - half;
+                    Vector2 p = new Vector2(px, py);
+                    float dist = Mathf.Sqrt(px * px + py * py);
+                    float mask = 1f - AddLivesSmoothstep(outerR - 1.5f, outerR + 1.5f, dist);
+                    if (mask <= 0.001f)
+                    {
+                        pixels[y * size + x] = Color.clear;
+                        continue;
+                    }
+
+                    float gradT = Mathf.Clamp01((py + outerR) / (outerR * 2f));
+                    Color col = Color.Lerp(innerDark, bgCol, gradT);
+
+                    float edgeDist = outerR - dist;
+                    if (edgeDist < 4.5f)
+                    {
+                        float rimT = 1f - AddLivesSmoothstep(0f, 4.5f, edgeDist);
+                        col = Color.Lerp(col, py > 0f ? rimHi : innerDark, rimT * 0.72f);
+                    }
+
+                    float d1 = DistanceToSegment(p, new Vector2(-arm, -arm), new Vector2(arm, arm));
+                    float d2 = DistanceToSegment(p, new Vector2(-arm, arm), new Vector2(arm, -arm));
+                    float dCross = Mathf.Min(d1, d2);
+                    float xMask = 1f - AddLivesSmoothstep(thick - 1.3f, thick + 1.3f, dCross);
+                    col = Color.Lerp(col, xCol, xMask);
+
+                    col.a = mask;
+                    pixels[y * size + x] = col;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateQuitConfirmOrangeButtonSprite(int w, int h)
+        {
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[w * h];
+            float hw = w * 0.5f;
+            float hh = h * 0.5f;
+            float halfW = hw - 12f;
+            float halfH = hh - 14f;
+
+            Color outlineCol = new Color(0.341f, 0.063f, 0.016f, 1f);     // #571004
+            Color topRimLight = new Color(1.000f, 0.702f, 0.239f, 1f);    // #FFB33D
+            Color topRimWarm = new Color(1.000f, 0.541f, 0.125f, 1f);     // #FF8A20
+            Color faceTop = new Color(1.000f, 0.388f, 0.098f, 1f);        // #FF6319
+            Color faceBot = new Color(0.875f, 0.176f, 0.047f, 1f);        // #DF2D0C
+            Color lipTop = new Color(0.600f, 0.098f, 0.020f, 1f);         // #991905
+            Color lipBot = new Color(0.420f, 0.059f, 0.008f, 1f);         // #6B0F02
+
+            for (int y = 0; y < h; y++)
+            {
+                float py = y + 0.5f - hh;
+                for (int x = 0; x < w; x++)
+                {
+                    float px = x + 0.5f - hw;
+                    Vector2 p = new Vector2(px, py);
+
+                    float notchTop = py > 0f ? Mathf.Max(0f, 1f - Mathf.Abs(px + 92f) / 14f) * 4.5f : 0f;
+                    float notchBot = py < 0f ? Mathf.Max(0f, 1f - Mathf.Abs(px - 84f) / 14f) * 5.0f : 0f;
+                    float carve = Mathf.Max(notchTop, notchBot);
+
+                    Color col = Color.clear;
+                    float dShadow = AddLivesChamferRectSDF(p - new Vector2(0f, -7f), halfW + 1f, halfH + 1f, 26f, 8f);
+                    if (dShadow < 12f)
+                    {
+                        float shadowA = (1f - AddLivesSmoothstep(-2f, 12f, dShadow)) * 0.45f;
+                        col = new Color(0.14f, 0.02f, 0.02f, shadowA);
+                    }
+
+                    float dOuter = AddLivesChamferRectSDF(p, halfW, halfH, 26f, 6f) + carve;
+                    float outerMask = 1f - AddLivesSmoothstep(-1.3f, 1.3f, dOuter);
+                    if (outerMask > 0.001f)
+                    {
+                        float ny = Mathf.Clamp01((py + halfH) / (halfH * 2f));
+                        Color btnCol = Color.Lerp(faceBot, faceTop, ny);
+
+                        // Top golden-orange specular bevel
+                        float distFromTop = (halfH - notchTop) - py;
+                        if (distFromTop < 12f)
+                        {
+                            float t = 1f - Mathf.Clamp01(distFromTop / 12f);
+                            Color hi = Color.Lerp(topRimWarm, topRimLight, t);
+                            btnCol = Color.Lerp(btnCol, hi, t * 0.88f);
+                        }
+
+                        // Soft center-top gloss sheen
+                        float gloss = Mathf.Exp(-(px * px) / (155f * 155f)) * AddLivesSmoothstep(0.50f, 0.92f, ny) * 0.22f;
+                        btnCol += new Color(gloss, gloss * 0.7f, gloss * 0.2f, 0f);
+
+                        // Deep burnt-crimson bottom 3D bevel lip
+                        float distFromBot = py + (halfH - notchBot);
+                        if (distFromBot < 16f)
+                        {
+                            float lipT = Mathf.Clamp01(distFromBot / 16f);
+                            Color lipCol = Color.Lerp(lipBot, lipTop, lipT);
+                            float lipMask = 1f - AddLivesSmoothstep(12f, 16f, distFromBot);
+                            btnCol = Color.Lerp(btnCol, lipCol, lipMask);
+                        }
+
+                        // Dark outer edge outline
+                        float borderMask = 1f - AddLivesSmoothstep(2.2f, 4.2f, -dOuter);
+                        btnCol = Color.Lerp(btnCol, outlineCol, borderMask);
+                        btnCol.a = outerMask;
+                        col = AddLivesAlphaBlend(col, btnCol);
+                    }
+
+                    pixels[y * w + x] = col;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateQuitConfirmHeartHalfSprite(int size, bool isLeft)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[size * size];
+            Color outlineCol = new Color(0.349f, 0.027f, 0.078f, 1f);   // #590714
+            Color lobeTop = new Color(1.000f, 0.329f, 0.212f, 1f);      // #FF5436
+            Color midRed = new Color(0.933f, 0.122f, 0.114f, 1f);       // #EE1F1D
+            Color deepRed = new Color(0.682f, 0.047f, 0.098f, 1f);      // #AE0C19
+
+            float pixelStep = 1.0f / size;
+
+            for (int y = 0; y < size; y++)
+            {
+                float ny = (float)y / (size - 1);
+                float crackX = EvaluateHeartCrackX(ny);
+
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (float)x / (size - 1);
+                    float sd = EvaluateHeartSDF(nx, ny, 1.44f, 1.40f, 0.14f);
+                    if (sd > pixelStep * 1.5f)
+                    {
+                        pixels[y * size + x] = Color.clear;
+                        continue;
+                    }
+
+                    float outerAA = Mathf.Clamp01((-sd) / (pixelStep * 1.6f) + 0.5f);
+                    float dxCrack = nx - crackX;
+                    float seamAA = isLeft
+                        ? Mathf.Clamp01((-dxCrack) / (pixelStep * 1.5f) + 0.5f)
+                        : Mathf.Clamp01((dxCrack) / (pixelStep * 1.5f) + 0.5f);
+
+                    float alpha = outerAA * seamAA;
+                    if (alpha <= 0.005f)
+                    {
+                        pixels[y * size + x] = Color.clear;
+                        continue;
+                    }
+
+                    float seamDist = Mathf.Abs(dxCrack);
+                    Color c;
+                    if (sd > -0.044f || seamDist < 0.022f)
+                    {
+                        c = outlineCol;
+                    }
+                    else
+                    {
+                        float gradT = Mathf.Clamp01(ny * 0.80f + (0.62f - nx) * 0.18f);
+                        c = gradT > 0.52f
+                            ? Color.Lerp(midRed, lobeTop, (gradT - 0.52f) / 0.48f)
+                            : Color.Lerp(deepRed, midRed, gradT / 0.52f);
+
+                        // Glossy 3D highlight on both upper lobes
+                        float specL = Vector2.Distance(new Vector2(nx, ny), new Vector2(0.30f, 0.72f));
+                        float specR = Vector2.Distance(new Vector2(nx, ny), new Vector2(0.68f, 0.72f));
+                        if (specL < 0.15f)
+                        {
+                            float st = 1f - (specL / 0.15f);
+                            c = Color.Lerp(c, new Color(1.0f, 0.92f, 0.92f, 1f), st * st * 0.76f);
+                        }
+                        else if (specR < 0.12f)
+                        {
+                            float st = 1f - (specR / 0.12f);
+                            c = Color.Lerp(c, new Color(1.0f, 0.90f, 0.90f, 1f), st * st * 0.56f);
+                        }
+                    }
+
+                    pixels[y * size + x] = new Color(c.r, c.g, c.b, alpha);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static float RoundedBoxSignedDistance(float x, float y, int width, int height, float radius)
+        {
+            float dx = 0f;
+            float dy = 0f;
+            if (x < radius) dx = radius - x;
+            else if (x > width - radius - 1) dx = x - (width - radius - 1);
+
+            if (y < radius) dy = radius - y;
+            else if (y > height - radius - 1) dy = y - (height - radius - 1);
+
+            if (dx > 0f && dy > 0f)
+            {
+                return radius - Mathf.Sqrt(dx * dx + dy * dy);
+            }
+            float dLeft = x;
+            float dRight = (width - 1) - x;
+            float dBot = y;
+            float dTop = (height - 1) - y;
+            return Mathf.Min(Mathf.Min(dLeft, dRight), Mathf.Min(dBot, dTop));
+        }
+
+        private static Sprite CreateVolumeSliderBarSprite(int width, int height, int radius, bool isFill)
+        {
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[width * height];
+            Color trackTop = new Color(0.14f, 0.09f, 0.30f, 0.98f);
+            Color trackBot = new Color(0.19f, 0.13f, 0.39f, 0.98f);
+            Color trackRim = new Color(0.45f, 0.35f, 0.74f, 0.90f);
+
+            Color fillLeft = new Color(0.49f, 0.34f, 0.98f, 1f);
+            Color fillMid = new Color(0.32f, 0.78f, 1.00f, 1f);
+            Color fillRight = new Color(0.75f, 0.45f, 1.00f, 1f);
+
+            for (int y = 0; y < height; y++)
+            {
+                float ny = (float)y / (height - 1);
+                for (int x = 0; x < width; x++)
+                {
+                    float dist = RoundedBoxSignedDistance(x, y, width, height, radius);
+                    if (dist < -0.5f)
+                    {
+                        pixels[y * width + x] = Color.clear;
+                        continue;
+                    }
+
+                    float aa = Mathf.Clamp01(dist + 0.5f);
+                    Color c;
+                    if (!isFill)
+                    {
+                        Color body = Color.Lerp(trackBot, trackTop, ny);
+                        float borderT = 1f - Mathf.Clamp01((dist - 1.5f) / 1.5f);
+                        c = Color.Lerp(body, trackRim, borderT);
+                    }
+                    else
+                    {
+                        float nx = (float)x / (width - 1);
+                        Color grad = nx < 0.55f
+                            ? Color.Lerp(fillLeft, fillMid, nx / 0.55f)
+                            : Color.Lerp(fillMid, fillRight, (nx - 0.55f) / 0.45f);
+                        float gloss = Mathf.Clamp01((ny - 0.52f) / 0.40f) * 0.32f;
+                        c = Color.Lerp(grad, Color.white, gloss);
+                    }
+                    pixels[y * width + x] = new Color(c.r, c.g, c.b, c.a * aa);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f, 0,
+                SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+        }
+
+        private static Sprite CreateVolumeSliderKnobSprite(int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[size * size];
+            float center = (size - 1) * 0.5f;
+            float outerR = size * 0.44f;
+            float innerR = size * 0.34f;
+
+            Color outerRim = new Color(0.28f, 0.16f, 0.58f, 1f);
+            Color domeBot = new Color(0.76f, 0.64f, 0.99f, 1f);
+            Color domeTop = new Color(0.97f, 0.94f, 1.00f, 1f);
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - center;
+                    float dy = y - center;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float dist = outerR - r;
+                    if (dist < -0.75f)
+                    {
+                        pixels[y * size + x] = Color.clear;
+                        continue;
+                    }
+
+                    float aa = Mathf.Clamp01(dist + 0.75f);
+                    Color c;
+                    if (r > innerR)
+                    {
+                        float rimShade = Mathf.Clamp01((dy / outerR) * 0.5f + 0.5f);
+                        c = Color.Lerp(outerRim, new Color(0.52f, 0.36f, 0.86f, 1f), rimShade * 0.55f);
+                    }
+                    else
+                    {
+                        float ny = Mathf.Clamp01((dy / innerR) * 0.5f + 0.5f);
+                        c = Color.Lerp(domeBot, domeTop, ny);
+                        float specD = Vector2.Distance(new Vector2(dx / innerR, dy / innerR), new Vector2(-0.24f, 0.34f));
+                        if (specD < 0.45f)
+                        {
+                            float st = 1f - (specD / 0.45f);
+                            c = Color.Lerp(c, Color.white, st * st * 0.55f);
+                        }
+                    }
+
+                    pixels[y * size + x] = new Color(c.r, c.g, c.b, aa);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateGlossyPillSprite(int width, int height, int radius,
+            Color topColor, Color bottomColor, Color rimColor, Vector4 sliceBorder)
+        {
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                float ny = (float)y / (height - 1);
+                Color body = Color.Lerp(bottomColor, topColor, ny);
+                float topGloss = Mathf.Clamp01((ny - 0.58f) / 0.36f) * 0.24f;
+                body = Color.Lerp(body, Color.white, topGloss);
+
+                for (int x = 0; x < width; x++)
+                {
+                    float dist = RoundedBoxSignedDistance(x, y, width, height, radius);
+                    if (dist < -0.5f)
+                    {
+                        pixels[y * width + x] = Color.clear;
+                        continue;
+                    }
+
+                    float aa = Mathf.Clamp01(dist + 0.5f);
+                    float borderT = 1f - Mathf.Clamp01((dist - 1.8f) / 1.6f);
+                    Color c = Color.Lerp(body, rimColor, borderT);
+                    pixels[y * width + x] = new Color(c.r, c.g, c.b, c.a * aa);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f, 0,
+                SpriteMeshType.FullRect, sliceBorder);
+        }
+
+        private static Sprite CreateStartupLoadingVignetteSprite(int width, int height)
+        {
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[width * height];
+            Color deepTop = new Color(0.015f, 0.010f, 0.045f, 1f);
+            Color deepBot = new Color(0.015f, 0.010f, 0.045f, 1f);
+
+            for (int y = 0; y < height; y++)
+            {
+                float ny = (float)y / (height - 1);
+                float baseWash = 0.22f;
+                float topAlpha = ny > 0.72f ? Mathf.SmoothStep(baseWash, 0.58f, (ny - 0.72f) / 0.28f) : baseWash;
+                float botAlpha = ny < 0.34f ? Mathf.SmoothStep(0.82f, baseWash, ny / 0.34f) : baseWash;
+                float a = Mathf.Max(topAlpha, botAlpha);
+                Color c = ny < 0.5f ? deepBot : deepTop;
+                c.a = a;
+                for (int x = 0; x < width; x++)
+                {
+                    pixels[y * width + x] = c;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateStartupLoadingVortexRingSprite(int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[size * size];
+            float half = (size - 1) * 0.5f;
+            Color outerPurple = new Color(0.56f, 0.20f, 0.96f, 1f);
+            Color innerMagenta = new Color(0.88f, 0.48f, 1.00f, 1f);
+
+            for (int y = 0; y < size; y++)
+            {
+                float dy = (y - half) / half;
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - half) / half;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (r < 0.22f || r > 0.96f)
+                    {
+                        pixels[y * size + x] = Color.clear;
+                        continue;
+                    }
+
+                    // Ring centered around r = 0.62, fading smoothly to inner & outer edges
+                    float bandT = 1f - Mathf.Abs(r - 0.62f) / 0.34f;
+                    bandT = Mathf.Clamp01(bandT);
+                    bandT = bandT * bandT * (3f - 2f * bandT);
+
+                    float angle = Mathf.Atan2(dy, dx);
+                    float swirl = 0.62f + 0.38f * Mathf.Sin(angle * 3f + r * 14f);
+                    float streak2 = 0.72f + 0.28f * Mathf.Cos(angle * 5f - r * 10f);
+                    float alpha = bandT * swirl * streak2 * 0.85f;
+
+                    Color c = Color.Lerp(outerPurple, innerMagenta, Mathf.Clamp01(bandT * swirl));
+                    c.a = alpha;
+                    pixels[y * size + x] = c;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static float HexBarSignedDistance(float x, float y, int width, int height, float tipWidth)
+        {
+            float halfW = (width - 1) * 0.5f;
+            float halfH = (height - 1) * 0.5f;
+            float px = Mathf.Abs(x - halfW);
+            float py = Mathf.Abs(y - halfH);
+
+            float straightHalfW = Mathf.Max(1f, halfW - tipWidth);
+            float distY = halfH - py;
+            if (px <= straightHalfW)
+            {
+                return distY;
+            }
+
+            float slopeDist = (halfH - (px - straightHalfW) * (halfH / tipWidth) - py)
+                / Mathf.Sqrt(1f + (halfH / tipWidth) * (halfH / tipWidth));
+            return Mathf.Min(distY, slopeDist);
+        }
+
+        private static Sprite CreateStartupLoadingBarTrackSprite(int width, int height)
+        {
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[width * height];
+            float tipWidth = height * 0.48f;
+            Color botCol = new Color(0.106f, 0.078f, 0.227f, 0.96f); // #1B143A
+            Color topCol = new Color(0.063f, 0.043f, 0.141f, 0.98f); // #100B24
+            Color innerShadow = new Color(0.028f, 0.016f, 0.075f, 0.98f);
+
+            for (int y = 0; y < height; y++)
+            {
+                float ny = (float)y / (height - 1);
+                Color body = Color.Lerp(botCol, topCol, ny);
+                float topShadowT = ny > 0.72f ? Mathf.Clamp01((ny - 0.72f) / 0.28f) * 0.55f : 0f;
+                body = Color.Lerp(body, innerShadow, topShadowT);
+
+                for (int x = 0; x < width; x++)
+                {
+                    float dist = HexBarSignedDistance(x, y, width, height, tipWidth);
+                    if (dist < -0.6f)
+                    {
+                        pixels[y * width + x] = Color.clear;
+                        continue;
+                    }
+                    float aa = Mathf.Clamp01(dist + 0.6f);
+                    pixels[y * width + x] = new Color(body.r, body.g, body.b, body.a * aa);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateStartupLoadingBarMaskSprite(int width, int height)
+        {
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[width * height];
+            float tipWidth = height * 0.46f;
+
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float dist = HexBarSignedDistance(x, y, width, height, tipWidth);
+                    if (dist < -0.6f)
+                    {
+                        pixels[y * width + x] = Color.clear;
+                        continue;
+                    }
+                    float aa = Mathf.Clamp01(dist + 0.6f);
+                    pixels[y * width + x] = new Color(1f, 1f, 1f, aa);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateStartupLoadingBarFillSprite(int width, int height)
+        {
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[width * height];
+            Color c0 = new Color(0.651f, 0.294f, 0.961f, 1f); // #A64BF5
+            Color c1 = new Color(0.561f, 0.365f, 0.878f, 1f); // #8F5DE0
+            Color c2 = new Color(0.412f, 0.478f, 0.761f, 1f); // #697AC2
+            Color c3 = new Color(0.325f, 0.808f, 0.420f, 1f); // #53CE6B
+            Color c4 = new Color(0.286f, 0.890f, 0.298f, 1f); // #49E34C
+            Color cTip = new Color(0.486f, 0.961f, 0.455f, 1f); // #7CF574
+
+            float halfH = (height - 1) * 0.5f;
+            float rightCapCenterX = (width - 1) - halfH;
+
+            for (int y = 0; y < height; y++)
+            {
+                float ny = (float)y / (height - 1);
+                float dy = y - halfH;
+
+                for (int x = 0; x < width; x++)
+                {
+                    // Rounded right leading cap while keeping left edge flat to stretch from anchor 0
+                    float alpha = 1f;
+                    if (x > rightCapCenterX)
+                    {
+                        float dx = x - rightCapCenterX;
+                        float capDist = halfH - Mathf.Sqrt(dx * dx + dy * dy);
+                        if (capDist < -0.6f)
+                        {
+                            pixels[y * width + x] = Color.clear;
+                            continue;
+                        }
+                        alpha = Mathf.Clamp01(capDist + 0.6f);
+                    }
+
+                    float nx = (float)x / (width - 1);
+                    Color baseCol;
+                    if (nx < 0.22f)
+                    {
+                        baseCol = Color.Lerp(c0, c1, nx / 0.22f);
+                    }
+                    else if (nx < 0.68f)
+                    {
+                        baseCol = Color.Lerp(c1, c2, (nx - 0.22f) / 0.46f);
+                    }
+                    else if (nx < 0.90f)
+                    {
+                        baseCol = Color.Lerp(c2, Color.Lerp(c3, c4, (nx - 0.68f) / 0.22f), (nx - 0.68f) / 0.22f);
+                    }
+                    else
+                    {
+                        baseCol = Color.Lerp(c4, cTip, (nx - 0.90f) / 0.10f);
+                    }
+
+                    // Upper 38% glossy sheen + lower 18% subtle shading
+                    if (ny > 0.62f)
+                    {
+                        float gloss = Mathf.Clamp01((ny - 0.62f) / 0.38f) * 0.26f;
+                        baseCol = Color.Lerp(baseCol, Color.white, gloss);
+                    }
+                    else if (ny < 0.18f)
+                    {
+                        float shade = Mathf.Clamp01((0.18f - ny) / 0.18f) * 0.22f;
+                        baseCol = Color.Lerp(baseCol, new Color(0.06f, 0.04f, 0.16f, 1f), shade);
+                    }
+
+                    pixels[y * width + x] = new Color(baseCol.r, baseCol.g, baseCol.b, alpha);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateStartupLoadingBarFrameSprite(int width, int height)
+        {
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] pixels = new Color[width * height];
+            float tipWidth = height * 0.48f;
+            const float borderThickness = 4.2f;
+            Color rimHi = new Color(0.639f, 0.533f, 1.000f, 0.98f); // #A388FF
+            Color rimMid = new Color(0.471f, 0.345f, 0.878f, 0.96f); // #7858E0
+            Color outerGlow = new Color(0.24f, 0.14f, 0.52f, 0.55f);
+
+            for (int y = 0; y < height; y++)
+            {
+                float ny = (float)y / (height - 1);
+                Color rimCol = Color.Lerp(rimMid, rimHi, ny);
+
+                for (int x = 0; x < width; x++)
+                {
+                    float dist = HexBarSignedDistance(x, y, width, height, tipWidth);
+                    if (dist < -1.5f || dist > borderThickness + 0.8f)
+                    {
+                        pixels[y * width + x] = Color.clear;
+                        continue;
+                    }
+
+                    if (dist < 0f)
+                    {
+                        float glowA = Mathf.Clamp01((dist + 1.5f) / 1.5f);
+                        pixels[y * width + x] = new Color(outerGlow.r, outerGlow.g, outerGlow.b, outerGlow.a * glowA);
+                    }
+                    else
+                    {
+                        float innerAA = 1f - Mathf.Clamp01((dist - (borderThickness - 0.8f)) / 1.4f);
+                        pixels[y * width + x] = new Color(rimCol.r, rimCol.g, rimCol.b, rimCol.a * innerAA);
+                    }
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        #endregion
     }
 }

@@ -28,6 +28,7 @@ namespace BlockMergePuzzle.Core
         public string side = "Top";
         public GridCoord startCell;
         public int span = 1;
+        public int iceCount = 0;
 
         public PieceColor GetPieceColor()
         {
@@ -113,7 +114,8 @@ namespace BlockMergePuzzle.Core
                 requiredValue = requiredValue,
                 side = side,
                 startCell = startCell,
-                span = span
+                span = span,
+                iceCount = iceCount
             };
         }
     }
@@ -269,6 +271,7 @@ namespace BlockMergePuzzle.Core
                 if (g == null) continue;
                 g.requiredValue = Mathf.Clamp(g.requiredValue, 1, 999);
                 g.span = Mathf.Clamp(g.span, 1, 6);
+                g.iceCount = Mathf.Max(0, g.iceCount);
                 g.color = g.GetPieceColor().ToString();
                 g.side = g.GetGateSide().ToString();
             }
@@ -482,12 +485,21 @@ namespace BlockMergePuzzle.Core
 
             // Validate gates
             var gateOccupied = new Dictionary<Vector2Int, int>();
+            int frozenGateCount = 0;
             if (gates != null)
             {
                 for (int i = 0; i < gates.Count; i++)
                 {
                     var g = gates[i];
                     if (g == null) continue;
+                    if (g.iceCount > 0)
+                    {
+                        frozenGateCount++;
+                        if (nonStoneCount > 0 && g.iceCount >= nonStoneCount)
+                        {
+                            errors.Add($"Cổng #{i + 1} ({g.color} [{g.requiredValue}]) đóng băng ({g.iceCount}) >= tổng số block di chuyển được ({nonStoneCount}), không thể phá băng!");
+                        }
+                    }
                     var coords = g.GetGateCoords();
                     var approach = g.GetApproachCoords();
                     for (int k = 0; k < coords.Count; k++)
@@ -516,6 +528,10 @@ namespace BlockMergePuzzle.Core
                             errors.Add($"Cổng #{i + 1} ({g.color} [{g.requiredValue}] - {g.side}) tại ({gc.x},{gc.y}) không giáp ô sàn chơi ở hướng vào ({ap.x},{ap.y}).");
                         }
                     }
+                }
+                if (gates.Count > 0 && frozenGateCount == gates.Count)
+                {
+                    errors.Add("Tất cả các cổng thoát đều đang bị đóng băng — cần ít nhất 1 cổng không đóng băng để block thoát ra và phá băng!");
                 }
             }
 

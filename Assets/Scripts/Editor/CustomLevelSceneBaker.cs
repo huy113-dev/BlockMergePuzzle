@@ -123,6 +123,7 @@ namespace BlockMergePuzzle.Editor
 
             SceneSetupHelper.EnsureWinSceneSpriteAssets();
             SceneSetupHelper.EnsureLoseSceneSpriteAssets();
+            SceneSetupHelper.EnsureBoosterCountBadgeAssets();
 
             const string mainTemplatePath = "Assets/Scenes/MainScene.unity";
             const string level10TemplatePath = "Assets/Scenes/Level10.unity";
@@ -195,17 +196,20 @@ namespace BlockMergePuzzle.Editor
             ui.UpdateLevelDisplay();
             ui.UpdateBoosterUnlockStates();
 
-            foreach (GameObject rootGo in scene.GetRootGameObjects())
+            if (data.levelNumber != 1)
             {
-                if (rootGo != null && rootGo.name == "TutorialHand_World")
+                foreach (GameObject rootGo in scene.GetRootGameObjects())
                 {
-                    rootGo.SetActive(false);
+                    if (rootGo != null && rootGo.name == "TutorialHand_World")
+                    {
+                        rootGo.SetActive(false);
+                    }
                 }
-            }
-            Transform tutorialBannerTr = ui.transform.Find("TutorialLayer/InstructionBanner");
-            if (tutorialBannerTr != null)
-            {
-                tutorialBannerTr.gameObject.SetActive(false);
+                Transform tutorialBannerTr = ui.transform.Find("TutorialLayer/InstructionBanner");
+                if (tutorialBannerTr != null)
+                {
+                    tutorialBannerTr.gameObject.SetActive(false);
+                }
             }
 
             // Save Prefab matching Level1..10 convention

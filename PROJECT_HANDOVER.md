@@ -1,75 +1,65 @@
 # BÁO CÁO TIẾN ĐỘ & BÀN GIAO DỰ ÁN BLOCK MERGE PUZZLE
 
-> **Cập nhật lần cuối:** 25/11/2026 | **Unity:** `6000.0.74f1` (`WindowsEditor` · Build target: `Android`) | **Thư mục dự án:** `D:\BlockMergePuzzle`
+> **Cập nhật lần cuối:** 03/12/2026 | **Unity:** `6000.0.74f1` (`WindowsEditor` · Build target: `Android`, `runInBackground = 1`) | **Thư mục dự án:** `D:\BlockMergePuzzle`
 
 ---
 
-## 1. Trạng Thái Hiện Tại (`Level 1` – `Level 19`, `HomeScene`, `FreshStart`, 3 Booster Hoàn Chỉnh)
+## 1. Trạng Thái Hiện Tại (`Level 1` – `Level 20`, `LoadingScene`, `HomeScene`, `FreshStart`, FMOD Studio, 3 Booster Hoàn Chỉnh)
 
 - **Tổng quan tiến độ**:
-  - Đã xây dựng và đóng gói **19/19 màn chơi (`Level 1` đến `Level 19`)** gồm `Assets/Scenes/Level{1..19}.unity`, `Assets/Prefabs/Levels/Level{1..19}_Board.prefab` và `Assets/Resources/Levels/level_{1..19}.json`.
-  - Đã hoàn thiện màn hình chính **[HomeScene.unity](file:///D:/BlockMergePuzzle/Assets/Scenes/HomeScene.unity)** (`HomeUI.cs`) và scene reset chơi lại từ đầu **[FreshStart.unity](file:///D:/BlockMergePuzzle/Assets/Scenes/FreshStart.unity)** (`FreshGameLauncher.cs`).
-  - Đã hoàn thiện đầy đủ **3 Booster** theo đúng thứ tự mở khóa **Level 8 / Level 12 / Level 16**, giữ nguyên hình dáng sprite gốc (`BG booster.png`, `booster1..3.png`), có tutorial spotlight ở màn mở khóa và đầy đủ VFX/SFX:
+  - Đã xây dựng và đóng gói **20/20 màn chơi (`Level 1` đến `Level 20`)** gồm `Assets/Scenes/Level{1..20}.unity`, `Assets/Prefabs/Levels/Level{1..20}_Board.prefab` và `Assets/Resources/Levels/level_{1..20}.json`.
+  - Đã hoàn thiện scene khởi động **[LoadingScene.unity](file:///D:/BlockMergePuzzle/Assets/Scenes/LoadingScene.unity)** (`StartupLoadingUI.cs`), hệ thống chuyển cảnh iris **[LevelLoadingTransition.cs](file:///D:/BlockMergePuzzle/Assets/Scripts/UI/LevelLoadingTransition.cs)** (`LoadingIrisCurtain.shader`), màn hình chính **[HomeScene.unity](file:///D:/BlockMergePuzzle/Assets/Scenes/HomeScene.unity)** (`HomeUI.cs`) và scene reset chơi lại từ đầu **[FreshStart.unity](file:///D:/BlockMergePuzzle/Assets/Scenes/FreshStart.unity)** (`FreshGameLauncher.cs` → mặc định mở `LoadingScene`).
+  - Đã hoàn thiện đầy đủ **3 Booster** theo đúng thứ tự mở khóa **Level 8 / Level 13 / Level 16**, giữ nguyên hình dáng sprite gốc (`BG booster.png`, `booster1..3.png`), nâng cấp badge số lượt (`booster_count_badge.png`, `booster_count_badge_empty.png`), có tutorial spotlight ở màn mở khóa và đầy đủ VFX/SFX:
     - **Booster 1 — Freeze (`Level 8`, `FreezeBoosterEffectController.cs`)**: Đóng băng thời gian `15s` với hiệu ứng bay icon, va chạm đồng hồ, viền sương băng & tuyết rơi.
-    - **Booster 2 — Magnet (`Level 12`, `MagnetBoosterController.cs`)**: Làm tối vùng không thể thao tác (không thể ấn vùng tối), hút nhảy đập merge (`JumpAndSlamMerge`), bay thoát cổng (`JumpToGate`), hoặc gõ `-1` băng ngay lượt chạm đầu.
+    - **Booster 2 — Magnet (`Level 13`, `MagnetBoosterController.cs`)**: Làm tối vùng không thể thao tác (không thể ấn vùng tối), hút nhảy đập merge (`JumpAndSlamMerge`), bay thoát cổng (`JumpToGate`), hoặc gõ `-1` băng cho **khối băng** và **cổng đóng băng** (`FindFrozenGateAtWorldPos`).
     - **Booster 3 — Magic Wand (`Level 16`, `WandBoosterController.cs`)**: Chọn 1 khối block bất kỳ, đũa phép bay thi triển phép + sóng năng lượng + mưa sao và phóng **toàn bộ các khối cùng màu (bất kể hình dạng, số hay lớp băng)** tự động thoát qua cổng cùng màu.
+  - Đã bổ sung **Cơ chế Cổng Đóng Băng (`IceGate`)** trên `ExitGateView.cs` & `CustomLevelData.cs`, kèm màn hình giới thiệu tính năng **Ice Blocks (Level 6)** và **Ice Gate (Level 11)** (`IceBlocksIntroController.cs`).
+  - Đã bổ sung **Cảnh báo độ khó `Hard` / `SuperHard`** (`DifficultyWarningController.cs`), **Cảnh báo sắp hết giờ `<= 15s`** (`LowTimeWarningSeconds = 15`), và **Popup xác nhận mất tim khi Replay / Về Home** (`OpenLifeConfirmPanel`, `ReplayUI`).
+  - Đã nâng cấp **Shop Tab (`ShopUI`)**, **Add More Lives Popup (`AddLivesUI`)**, và **Settings Panel (`SettingUI` — Master Volume slider `+/-`, Mute, Sound, Music, Vibration)**.
+  - Đã tích hợp **FMOD Studio** (`FMODProject/FMODProject.fspro`, `Assets/Plugins/FMOD/`, `SoundManager.cs`) cho cả BGM (`event:/music/BGM_Planet`) lẫn 11 SFX event, có tự động fallback sang Unity Audio / procedural SFX.
   - Đã tắt toàn bộ banner chữ đỏ báo lỗi (`FeedbackBanner` / `ShowFeedbackError`) trong `GameUI.cs`.
-  - Đã tích hợp bộ UI **Win / Lose / TimeOut / Revive / Remove Ads / Shop / Collection** bằng asset Figma (`WinUI`, `LoseUI`, `RemoveAdsUI`, `HomeUI`).
-  - Đã bổ sung công cụ **Level Editor & Importer** (`LevelEditorWindow.cs`, `CustomLevelSceneBaker.cs`, `ProceduralBoardRenderer.cs`, `Tools/LevelEditor.html`).
+  - Đã bổ sung công cụ **Level Editor & Importer** (`LevelEditorWindow.cs`, `CustomLevelSceneBaker.cs`, `ProceduralBoardRenderer.cs`, `Tools/LevelEditor.html` hỗ trợ `setGateIce`) và **Trailer Studio (`TrailerStudioWindow.cs`, `TrailerHotkeysRuntime.cs`, `com.unity.recorder 5.1.8`)**.
 
-### Danh Sách Chi Tiết 10 Màn Chơi Thủ Công Đã Chốt (`Level 1` – `Level 10`)
+### Danh Sách Chi Tiết 20 Màn Chơi (`Assets/Resources/Levels/level_1.json` – `level_20.json`)
 
-1. **Level 1 (`map_lv1.png` — Tutorial T-Shape Map — ĐÃ CHỐT)**:
-   - Grid 5×3 (7 ô), 1 cổng trên Đỏ `[2]` tại `(2,0)`, 2 khối `1x1` Đỏ `[1]`. Kích hoạt `TutorialHandGuide` 2 pha (`Merge` -> `ExitGate`), timer `05:00`.
-2. **Level 2 (`map_lv2.png` — Asymmetric Cross Map — ĐÃ CHỐT)**:
-   - Grid 6×6 (11 ô), 2 cổng (Trên Xanh lá `[2]`, Phải Đỏ `[3]`), 5 khối `1x1`.
-3. **Level 3 (`Map_lv3.png` — Branching Map — ĐÃ CHỐT)**:
-   - Grid 5×7 (15 ô, 3 nhánh), 2 cổng (Trái Xanh lá `[4]`, Phải Đỏ `[4]`), 8 khối `1x1`.
-4. **Level 4 (`map_lv4.png` — E-Shape Map — ĐÃ CHỐT)**:
-   - Grid 4×5 (14 ô, hình chữ E), 3 cổng hướng phải (Đỏ `[3]`, Xanh lá `[3]`, Hồng `[2]`), 7 khối `1x1` (kiểm chứng BFS 22 bước).
-5. **Level 5 (`map_lv5.png` — Diamond Cross Multi-Shape Map — ĐÃ CHỐT)**:
-   - Grid 8×11 (40 ô + 4 ô cổng), 2 cổng rộng 2 ô (Trên Vàng `[5]`, Dưới Xanh lá `[2]`), 17 khối (`2x1`, `1x2`, `L`, `2x2`).
-6. **Level 6 (`map_lv6 (1).png` — Cross Piece & 4-Gate Asymmetric Map — ĐÃ CHỐT)**:
-   - Grid 7×8 (26 ô + 8 ô cổng), 4 cổng, 10 khối đa hình (bao gồm chữ thập `Cross_3x3`).
-7. **Level 7 (`map_lv7.png` — Pyramid Stepped Map + Ice Mechanic — ĐÃ CHỐT)**:
-   - Grid 8×4 (12 ô + 4 ô cổng), 3 cổng yêu cầu `[2]`, 5 khối (gồm khối Xanh lá `2x2` **đóng băng `IceCount = 2`**).
-8. **Level 8 (`map_lv8.png` — Asymmetric Inner-Obstacle Map + Dual Ice + Mở Booster Freeze — ĐÃ CHỐT)**:
-   - Grid 8×9 với 2 lỗ chướng ngại `(3,3)` & `(4,4)`, 5 cổng `[2]`, 15 khối (2 khối `2x2` **đóng băng `IceCount = 4`**).
-   - **Mốc mở khóa Booster #1 (Freeze — Level 8)**: Hiện `FreezeTutorialOverlay` lần đầu khi vào màn.
-9. **Level 9 (`map_lv9.png` — Vertical 5-Gate Map, 2D Restored — ĐÃ CHỐT)**:
-   - Grid 5×8 (khôi phục 2D chuẩn), 5 cổng, 12 khối (gồm khối `2x2` đóng băng `IceCount = 4`).
-10. **Level 10 (`map_lv10 (2).png` — Christmas-Tree Multi-Shape Map — ĐÃ CHỐT)**:
-    - Grid 9×11, 4 cổng (`ApplyLevel10GateVisualScale`), 26 khối đa hình dạng.
+| Level | Lưới | Cổng | Cổng Băng | Khối | Khối Băng | Thời Gian | Độ Khó | Mốc Tính Năng / Ghi Chú |
+|---|---|---|---|---|---|---|---|---|
+| **Level 1** | `5×3` | 1 | 0 | 2 | 0 | `300s` | `Easy` | Tutorial `TutorialHandGuide` 2 pha (`Merge` → `ExitGate`) |
+| **Level 2** | `6×6` | 2 | 0 | 5 | 0 | `300s` | `Easy` | Chữ thập bất đối xứng |
+| **Level 3** | `5×7` | 2 | 0 | 8 | 0 | `240s` | `Easy` | Bản đồ phân nhánh 3 hướng |
+| **Level 4** | `8×11` | 2 | 0 | 17 | 0 | `180s` | `Easy` | Bản đồ đa hình (`2x1`, `1x2`, `L`, `2x2`) |
+| **Level 5** | `7×8` | 4 | 0 | 10 | 0 | `105s` | `Hard` | Cảnh báo **Hard Level**, có khối chữ thập `Cross_3x3` |
+| **Level 6** | `10×12` | 4 | 0 | 13 | 5 | `120s` | `Easy` | **Intro Khối Đóng Băng (`IceBlocks` — `BMP_IceBlocksIntroSeen`)** |
+| **Level 7** | `10×12` | 3 | 0 | 11 | 2 | `120s` | `Easy` | 3 cổng kết hợp 2 khối băng |
+| **Level 8** | `8×9` | 5 | 0 | 15 | 2 | `100s` | `Easy` | **Mở khóa Booster #1 (Freeze)** + Tutorial + 2 lỗ chướng ngại |
+| **Level 9** | `8×11` | 5 | 0 | 12 | 1 | `120s` | `Easy` | 5 cổng xung quanh + 1 khối băng |
+| **Level 10** | `9×11` | 4 | 0 | 26 | 0 | `120s` | `SuperHard` | Bản đồ cây thông (`ApplyLevel10GateVisualScale`), cảnh báo **Super Hard** |
+| **Level 11** | `4×5` | 3 | 2 | 7 | 0 | `120s` | `Easy` | **Intro Cổng Đóng Băng (`IceGate` — `BMP_IceGateIntroSeen`)** |
+| **Level 12** | `8×10` | 4 | 3 | 12 | 0 | `100s` | `Hard` | Cảnh báo **Hard Level**, 3 cổng đóng băng |
+| **Level 13** | `10×12` | 2 | 1 | 4 | 0 | `120s` | `Easy` | **Mở khóa Booster #2 (Magnet)** + Tutorial + 1 cổng băng |
+| **Level 14** | `10×12` | 4 | 0 | 18 | 0 | `120s` | `Easy` | Mật độ 18 khối đa hình dạng |
+| **Level 15** | `10×11` | 4 | 0 | 15 | 2 | `100s` | `Hard` | Cảnh báo **Hard Level**, 2 khối băng |
+| **Level 16** | `10×12` | 4 | 0 | 12 | 0 | `80s` | `Easy` | **Mở khóa Booster #3 (Magic Wand)** + Tutorial |
+| **Level 17** | `10×12` | 5 | 0 | 19 | 1 | `120s` | `Easy` | 19 khối đa hình + 1 khối băng |
+| **Level 18** | `10×12` | 5 | 4 | 18 | 0 | `120s` | `Easy` | 4/5 cổng thoát bị đóng băng |
+| **Level 19** | `10×12` | 2 | 1 | 17 | 0 | `120s` | `Easy` | 2 cổng (1 cổng băng), 17 khối |
+| **Level 20** | `8×11` | 7 | 0 | 16 | 1 | `100s` | `SuperHard` | Cảnh báo **Super Hard Level**, 7 cổng + 1 khối băng |
 
-### Danh Sách 9 Màn Chơi Mở Rộng (`Level 11` – `Level 19` via JSON & Baker)
-
-Mỗi level lưu dữ liệu cấu trúc trong `Assets/Resources/Levels/level_{11..19}.json` và được bake thành scene/prefab riêng (`Assets/Scenes/Level{11..19}.unity`, `Assets/Prefabs/Levels/Level{11..19}_Board.prefab`):
-
-| Level | Lưới | Số Cổng | Số Khối | Khối Băng (`Ice`) | Thời Gian | Ghi Chú / Mốc Tính Năng |
-|---|---|---|---|---|---|---|
-| **Level 11** | `8×10` | 4 | 12 | 0 | `120s` | Bàn cờ custom procedural tường bo góc |
-| **Level 12** | `10×12` | 2 | 4 | 0 | `120s` | **Mở khóa Booster #2 (Magnet)** + Tutorial spotlight |
-| **Level 13** | `8×11` | 7 | 16 | 1 | `500s` | Nhiều cổng xung quanh kết hợp khối băng |
-| **Level 14** | `10×12` | 5 | 18 | 0 | `120s` | Mật độ khối cao, đa hình dạng |
-| **Level 15** | `10×11` | 4 | 15 | 2 | `180s` | 2 khối đóng băng cần giải phóng dần qua cổng |
-| **Level 16** | `10×12` | 4 | 12 | 0 | `120s` | **Mở khóa Booster #3 (Magic Wand)** + Tutorial spotlight |
-| **Level 17** | `10×12` | 5 | 19 | 1 | `120s` | Màn nâng cao 19 khối + 1 khối băng |
-| **Level 18** | `10×12` | 3 | 11 | 2 | `120s` | 3 cổng, 2 khối đóng băng |
-| **Level 19** | `10×12` | 2 | 17 | 0 | `120s` | 2 cổng, nhiều khối đa hình cần sắp xếp merge |
-
-### Build Settings Scenes (`ProjectSettings/EditorBuildSettings.asset` — 22 Scenes)
+### Build Settings Scenes (`ProjectSettings/EditorBuildSettings.asset` — 24 Scenes `0..23`)
 - `[0] Assets/Scenes/FreshStart.unity` *(reset tiến trình về mới khi build/chạy)*
-- `[1] Assets/Scenes/HomeScene.unity`
-- `[2] Assets/Scenes/MainScene.unity`
-- `[3]..[13] Assets/Scenes/Level1.unity` .. `Assets/Scenes/Level11.unity`
-- `[14] Assets/Scenes/Level13.unity`
-- `[15] Assets/Scenes/Level15.unity`
-- `[16] Assets/Scenes/Level14.unity`
-- `[17] Assets/Scenes/Level17.unity`
-- `[18] Assets/Scenes/Level19.unity`
-- `[19] Assets/Scenes/Level18.unity`
-- `[20] Assets/Scenes/Level12.unity`
-- `[21] Assets/Scenes/Level16.unity`
+- `[1] Assets/Scenes/LoadingScene.unity` *(màn hình splash/loading khởi động)*
+- `[2] Assets/Scenes/HomeScene.unity`
+- `[3] Assets/Scenes/MainScene.unity`
+- `[4]..[14] Assets/Scenes/Level1.unity` .. `Assets/Scenes/Level11.unity`
+- `[15] Assets/Scenes/Level13.unity`
+- `[16] Assets/Scenes/Level15.unity`
+- `[17] Assets/Scenes/Level14.unity`
+- `[18] Assets/Scenes/Level17.unity`
+- `[19] Assets/Scenes/Level19.unity`
+- `[20] Assets/Scenes/Level18.unity`
+- `[21] Assets/Scenes/Level12.unity`
+- `[22] Assets/Scenes/Level16.unity`
+- `[23] Assets/Scenes/Level20.unity`
 
 ### Lưu Trữ, Git & Kết Nối MCP
 - **Git Repository**: `https://github.com/huy113-dev/BlockMergePuzzle.git` — nhánh hiện tại: `feat/level-4-map`.
@@ -79,52 +69,79 @@ Mỗi level lưu dữ liệu cấu trúc trong `Assets/Resources/Levels/level_{1
 
 ## 2. Các Hệ Thống & Tính Năng Đã Hoàn Thiện
 
-### a. Kéo Thả, Merge Slam, Gate Escape, Khối Đá & Khóa Trục (`PlayerPieceController.cs`, `LevelManager.cs`, `PuzzlePiece.cs`)
+### a. Kéo Thả, Merge Slam, Gate Escape, Khối Đá, Khóa Trục & Cổng Đóng Băng (`PlayerPieceController.cs`, `LevelManager.cs`, `PuzzlePiece.cs`, `ExitGateView.cs`, `CustomLevelData.cs`)
 - **Trượt đa hướng (`_currentOrigin`) & bàn phím `WASD`/mũi tên**.
 - **Chướng ngại nâng cao**:
   - `PuzzlePiece.IsStone`: Khối đá cố định không thể di chuyển, bị bỏ qua khi tính `RemainingBlocksCount`, không thể chọn bằng Magnet/Magic Wand.
   - `PuzzlePiece.MoveAxisConstraint`: Khóa chỉ trượt ngang (`HorizontalOnly`) hoặc chỉ trượt dọc (`VerticalOnly`) kèm mũi tên `AxisOverlayRoot`.
+- **Cổng Đóng Băng (`ExitGateView.cs`)**:
+  - Bổ sung `IceCount` (`_initialIceCount`, `IsFrozen => IceCount > 0`), `SetIceCount(int, bool)`, `ResetIceToInitial()`, `DecrementIceCount()`, `PlayFrozenShake()`, `CoIceCrackPulse()`, `CoShatterIce()`, và `GateIceShatterVfxRunner` tạo hiệu ứng vỡ băng 3D trên cổng.
+  - `CustomLevelData.GatePlacementData.iceCount`: Validate chống cấu hình lỗi (báo lỗi nếu tất cả cổng đều đóng băng hoặc `gate.iceCount >= nonStoneCount`).
+  - `LevelManager.DecrementAllFrozenIce(PuzzlePiece escapedPiece)`: Khi một khối thoát cổng hợp lệ, giảm đồng thời `-1` băng cho toàn bộ khối & cổng đang đóng băng; đồng thời `PuzzlePiece.DecrementIceCount()` phát `SoundManager.Instance?.PlayIceFracture()`.
 - **Hợp nhất & Thoát cổng**: `SlideAndSlamMerge` + `GUI/Text Shader` white flash + `Custom/SpritePortalDissolve` shader + `EscapeVfxRunner`.
-- **Loại bỏ chữ đỏ báo lỗi**: `GameUI.ShowFeedbackError()` đã vô hiệu hóa hiển thị `FeedbackBanner` chữ đỏ khi kéo sai màu/số/hình dạng hoặc đụng khối băng/đá.
+- **Loại bỏ chữ đỏ báo lỗi**: `GameUI.ShowFeedbackError()` đã vô hiệu hóa hiển thị `FeedbackBanner` chữ đỏ; `PlayerPieceController` kích hoạt `PlayFrozenShake()` khi trượt vào cổng đóng băng thay vì phát âm thanh lỗi.
 
 ### b. Hệ Thống 3 Booster Đầy Đủ (`Freeze`, `Magnet`, `Magic Wand`)
-Thứ tự mở khóa trong `GameUI.cs`: `BoosterFreezeUnlockLevel = 8`, `BoosterMagnetUnlockLevel = 12`, `BoosterWandUnlockLevel = 16`. Tất cả đều bảo toàn nguyên sprite nút gốc (`booster1`, `booster2`, `booster3` và nền `BG booster.png`) và đồng bộ chặn xung đột chéo giữa 3 booster & kéo thả khối.
+Thứ tự mở khóa trong `GameUI.cs`: `BoosterFreezeUnlockLevel = 8`, `BoosterMagnetUnlockLevel = 13`, `BoosterWandUnlockLevel = 16`. Tất cả đều bảo toàn nguyên sprite nút gốc (`booster1`, `booster2`, `booster3` và nền `BG booster.png`), cập nhật badge số lượt qua `ApplyBoosterCountBadgeVisual` / `RefreshSingleBoosterVisual`, và đồng bộ chặn xung đột chéo giữa 3 booster & kéo thả khối.
 
 1. **Booster 1 — Freeze (`FreezeBoosterEffectController.cs`)**:
-   - Tutorial lần đầu tại Level 8 (`PrefFreezeTutorialSeenKey = "BMP_FreezeTutorialSeen"`, đảm bảo tối thiểu 3 lượt).
+   - Tutorial lần đầu tại **Level 8** (`PrefFreezeTutorialSeenKey = "BMP_FreezeTutorialSeen"`, đảm bảo tối thiểu 3 lượt).
    - Khi kích hoạt: icon `booster1` bay vòng cung đập vào `Banner_Time`, rung nhẹ màn hình, đóng băng timer **`15s`** (`FreezeBoosterDuration = 15f`), bật viền sương giá toàn màn hình (`GetFreezeScreenBorderSprite`) và 22 bông tuyết bay xung quanh, tự tan chảy mượt khi hết `15s`.
    - Âm thanh: `SoundManager.PlayFreezeTime()`.
 
 2. **Booster 2 — Magnet (`MagnetBoosterController.cs`)**:
-   - Tutorial lần đầu tại Level 12 (`PrefMagnetTutorialSeenKey = "BMP_MagnetTutorialSeen"`, đảm bảo tối thiểu 3 lượt).
+   - Tutorial lần đầu tại **Level 13** (`PrefMagnetTutorialSeenKey = "BMP_MagnetTutorialSeen"`, đảm bảo tối thiểu 3 lượt).
    - Pha `SelectFirst`: Làm tối nền/khối không hợp lệ bằng `MagnetBoardDimOverlay` (`sortingOrder = 40`), nâng `sortingOrder` (+42) cho các khối có thể kéo merge/thoát cổng hoặc đang đóng băng — **vùng tối hoàn toàn không thể ấn**.
-   - Nếu lượt ấn đầu tiên chọn **khối đóng băng (`IsFrozen`)**: tiêu tốn 1 lượt Magnet, icon `booster2` bay giáng xuống trừ ngay **`-1` băng** (`DecrementIceCount`) + `CoMagnetCrackIce`.
+   - Nếu lượt ấn đầu tiên chọn **khối đóng băng (`IsFrozen`)** hoặc **cổng đóng băng (`FindFrozenGateAtWorldPos`)**: tiêu tốn 1 lượt Magnet, icon `booster2` bay giáng xuống trừ ngay **`-1` băng** (`DecrementIceCount`) + `CoMagnetCrackIce`.
    - Pha `SelectTarget`: Giữ sáng + nâng badge nam châm trên khối nguồn, làm tối toàn bộ mọi thứ ngoại trừ các **khối cùng dạng/màu/số có thể merge** và **cổng đủ điều kiện thoát (`CanPieceMagnetEscapeGate`)** — vùng tối không thể ấn.
    - Khi chọn khối đích: chạy `ExecuteMagnetJumpMerge` -> `PuzzlePiece.JumpAndSlamMerge`. Khi chọn cổng đích: chạy `ExecuteMagnetJumpEscape` -> `PuzzlePiece.JumpToGate` -> `PlayEscapeAnimation`.
    - Âm thanh: `SoundManager.PlayMagnetPull()`.
 
 3. **Booster 3 — Magic Wand (`WandBoosterController.cs`)**:
-   - Tutorial lần đầu tại Level 16 (`PrefWandTutorialSeenKey = "BMP_WandTutorialSeen"`, đảm bảo tối thiểu 3 lượt).
+   - Tutorial lần đầu tại **Level 16** (`PrefWandTutorialSeenKey = "BMP_WandTutorialSeen"`, đảm bảo tối thiểu 3 lượt).
    - Pha `SelectColor`: Làm tối nền, cổng & khối đá (`WandBoardDimOverlay` ở `sortingOrder = 40`), nâng sáng tất cả khối block hợp lệ (`!IsStone`), hiển thị prompt `"Magic Wand — Choose a Color to Eliminate"`.
    - Khi chọn 1 khối block bất kỳ (theo màu `PieceColor` của khối đó): giữ sáng tất cả các khối cùng màu đó trên bàn cờ, cho icon `booster3` bay cong từ nút booster lên giữa bàn cờ kèm vệt sao lấp lánh, nổ vòng sóng năng lượng + 14 ngôi sao tỏa sáng (`CoMagicShockwave`, `SpawnRadiatingMagicStars`).
-   - Tự làm tan băng nếu có khối cùng màu đang đóng băng (`SetIceCount(0)` + `PlayIceCrack`), sắp xếp theo khoảng cách gần cổng nhất và phóng lần lượt (`0.065s` stagger) qua `LevelManager.FindBestGateForColor` + `ExecuteWandJumpEscape` -> `JumpToGate` -> `PlayEscapeAnimation` về cổng cùng màu bất kể hình dạng hay giá trị số của khối.
+   - Tự làm tan băng nếu có khối cùng màu đang đóng băng (`SetIceCount(0)` + `PlayIceCrack`), sắp xếp theo khoảng cách gần cổng nhất và phóng lần lượt (`0.065s` stagger) qua `LevelManager.FindBestGateForColor` + `ExecuteWandJumpEscape` -> `JumpToGate` -> `PlayEscapeAnimation` về cổng cùng màu (fallback sang cổng không đóng băng / cổng bất kỳ nếu cần).
    - Âm thanh: `SoundManager.PlayWandCast()` + `PlayEscape()`.
 
-### c. Màn Hình `HomeScene` & Scene Reset `FreshStart`
+### c. Loading, Chuyển Cảnh Iris, Feature Intros & Cảnh Báo Độ Khó
+- **`StartupLoadingUI.cs` (`Assets/Scenes/LoadingScene.unity`)**: Màn hình splash/loading vũ trụ với vòng xoáy năng lượng (`startup_vortex_ring`), logo `game_logo.png`, thanh tiến trình lục giác (`startup_bar_*`) và chuyển mượt sang `HomeScene`.
+- **`LevelLoadingTransition.cs` + `LoadingIrisCurtain.shader`**: Singleton `DontDestroyOnLoad` thực hiện hiệu ứng màn trập iris (`Expand Outward` → `Hold & Load` → `Shrink Inward`) khi chuyển giữa `HomeScene` và các màn chơi, kèm `PlayTransitionIn()` / `PlayTransitionPop()`.
+- **`IceBlocksIntroController.cs`**:
+  - **Level 6** (`IceBlocksIntroLevel = 6`, key `BMP_IceBlocksIntroSeen`): Hiển thị popup giới thiệu cơ chế **Khối Đóng Băng (`FeatureIntroKind.IceBlocks`)**.
+  - **Level 11** (`IceGateIntroLevel = 11`, key `BMP_IceGateIntroSeen`): Hiển thị popup giới thiệu cơ chế **Cổng Đóng Băng (`FeatureIntroKind.IceGate`)**.
+- **`DifficultyWarningController.cs`**: Hiển thị banner cảnh báo hoạt họa kèm crest & sparkle cho màn `Hard` (Lv 5, 12, 15) và `SuperHard` (Lv 10, 20), đồng bộ phát `SoundManager.PlayHardWarning(isSuperHard)`.
+
+### d. Màn Hình `HomeScene` & Scene Reset `FreshStart`
 - **`HomeUI.cs` (`Assets/Scenes/HomeScene.unity`)**:
   - Đọc/khởi tạo `PlayerPrefs`: `BMP_CurrentLevel` (mặc định `1`), `BMP_Lives` (`5`), `BMP_TotalCoins` (`356`), `BMP_JustWonLevel`, `BMP_FbRewardClaimed`, `BMP_NoAdsPurchased`.
-  - Hỗ trợ 3 tab: **Shop**, **Home** (thang level 4 bậc + nút Play + Facebook +20 xu + Remove Ads Popup), **Collection** (chọn nhanh các level đã mở), và **Settings Panel**.
+  - **Shop Tab (`RebuildShopPanel`, `ShopUI`)**: Drop Pass, Remove Ads, Cooler Remove Ads, Starter Brick, các gói xu kèm coin bag sprite (`shop_coin_bag.png`).
+  - **Add More Lives Popup (`RebuildAddLivesPanel`, `AddLivesUI`)**: Hồi đầy tim bằng xu (`OnRefillLivesCoinsClicked`), xem quảng cáo nhận tim miễn phí (`OnFreeAdLifeClicked`), mua Starter Brick (`OnBuyStarterBrickClicked`), mở từ thanh tim hoặc nút cộng.
+  - **Settings Panel nâng cấp (`RebuildSettingsPanel`, `SettingUI`)**: Thẻ **Master Volume** với slider + nút `+/-`, công tắc **Mute** (`ToggleMuteAudio`), và 3 ô **Sound / Music / Vibration**.
+  - **Home & Collection**: Thang tiến trình 20 level, nhận thưởng Facebook (`+20` xu), Remove Ads Popup, chọn nhanh các level đã mở.
 - **`FreshGameLauncher.cs` (`Assets/Scenes/FreshStart.unity`)**:
-  - Mỗi lần scene chạy (`Start()`), đặt `Time.timeScale = 1f`, `CustomLevelRepository.PendingRuntimeLevelNumber = 0`, `SoundManager.Instance?.ResetMergeCombo()`, và xóa sạch toàn bộ 12 key tiến trình + tutorial (`BMP_CurrentLevel`, `BMP_JustWonLevel`, `BMP_TotalCoins`, `BMP_Lives`, `BMP_FbRewardClaimed`, `BMP_NoAdsPurchased`, `BMP_BoosterFreeze`, `BMP_BoosterMagnet`, `BMP_BoosterWand`, `BMP_FreezeTutorialSeen`, `BMP_MagnetTutorialSeen`, `BMP_WandTutorialSeen`, `BlockMerge_BestScore`), tùy chọn `_resetAudioAndVibrationSettings`, rồi `SceneManager.LoadScene("HomeScene")` (có thể đổi `_startSceneName` sang `"Level1"` trong Inspector nếu muốn vào thẳng màn 1).
-  - `GameBootstrapper.AutoBootstrapIfEmpty()` đã thêm guard cho `"FreshStart"` và `FindObj<FreshGameLauncher>() != null` để không tự sinh `LevelManager`/`GameUI` trong khung hình chuyển scene.
+  - Mỗi lần scene chạy (`Start()`), đặt `Time.timeScale = 1f`, `CustomLevelRepository.PendingRuntimeLevelNumber = 0`, `SoundManager.Instance?.ResetMergeCombo()`, và xóa sạch toàn bộ 14 key tiến trình + tutorial/intro (`BMP_CurrentLevel`, `BMP_JustWonLevel`, `BMP_TotalCoins`, `BMP_Lives`, `BMP_FbRewardClaimed`, `BMP_NoAdsPurchased`, `BMP_BoosterFreeze`, `BMP_BoosterMagnet`, `BMP_BoosterWand`, `BMP_FreezeTutorialSeen`, `BMP_MagnetTutorialSeen`, `BMP_WandTutorialSeen`, `BMP_IceBlocksIntroSeen`, `BMP_IceGateIntroSeen`, `BlockMerge_BestScore`), tùy chọn `_resetAudioAndVibrationSettings` (`BMP_SoundEnabled`, `BMP_MusicEnabled`, `BMP_MasterVolume`, `BMP_AudioMuted`, `BMP_VibrationEnabled`), rồi `SceneManager.LoadScene("LoadingScene")` (có thể đổi `_startSceneName` sang `"HomeScene"` hoặc `"Level1"` trong Inspector).
+  - `GameBootstrapper.AutoBootstrapIfEmpty()` đã thêm guard cho `"FreshStart"`, `"HomeScene"` và `"LoadingScene"` cùng `FindObj<FreshGameLauncher>() != null` để không tự sinh `LevelManager`/`GameUI`.
 
-### d. Win / Lose / TimeOut / Revive UI & Kinh Tế Trong Game (`GameUI.cs`)
-- **Victory Panel**: Đồng bộ bộ sprite `WinUI` (`WELL DONE`, 3 sao, xu bay động `PlayCoinTick`, nhân thưởng xem quảng cáo, cộng dồn xu & tăng `BMP_CurrentLevel` + bật cờ `BMP_JustWonLevel`).
-- **TimeOut / Lose / Revive Panel**: Tích hợp bộ sprite `LoseUI`, trừ tim `BMP_Lives` khi thua, tùy chọn hồi sinh / thêm thời gian với SFX `PlayHeartBreak()` và `PlayRevive()`.
+### e. UI Trong Màn Chơi: Low-Time Warning, Replay/Quit Confirm, Victory & TimeOut (`GameUI.cs`)
+- **Low-Time Warning (`UpdateLowTimeWarningEffects`)**: Khi `_timeRemaining <= 15s` (`LowTimeWarningSeconds = 15`), bật viền cảnh báo đỏ nhấp nháy (`EnsureLowTimeWarningOverlay`) và bật vòng lặp `SoundManager.SetLowTimeTickLoop(true, isUrgent)`.
+- **Replay / Quit Life-Loss Confirm (`OpenLifeConfirmPanel`, `LifeConfirmMode`, `ReplayUI`)**: Khi bấm nút **Replay** hoặc **Home** (trong Pause/Settings) lúc màn chơi đang diễn ra, mở popup xác nhận trừ 1 tim (`replay_confirm_card`, `replay_confirm_heart`, `replay_confirm_btn`, `quit_confirm_btn`).
+- **Pause / Settings (`SettingUI`)**: Nâng cấp giao diện Settings trong màn chơi (nút `btn_home_setting.png` về Home, Volume/Sound/Music/Vibration đồng bộ `SoundManager`).
+- **Victory / TimeOut / Revive**: Đồng bộ sprite Figma (`WinUI`, `LoseUI`, `RemoveAdsUI`), thưởng xu bay (`PlayCoinReward`), nhân thưởng quảng cáo, trừ tim (`BMP_Lives`), thêm thời gian / hồi sinh (`PlayHeartBreak`, `PlayRevive`).
 
-### e. Custom Level Pipeline & Level Editor (`LevelEditorWindow.cs`, `Tools/LevelEditor.html`)
-- `CustomLevelData` / `CustomLevelRepository`: Đọc/ghi `Assets/Resources/Levels/level_{n}.json`, hỗ trợ Play Test an toàn mà không làm hỏng `BMP_CurrentLevel` / `BMP_TotalCoins` thật của người chơi (backup qua `EditorPrefs`).
-- `ProceduralBoardRenderer.cs` & `CustomLevelSceneBaker.cs`: Vẽ lưới bàn cờ & bo tường tự động cho các level mới và bake thành `.unity` + `_Board.prefab`.
+### f. Kiến Trúc Âm Thanh FMOD Studio (`SoundManager.cs`, `FMODProject/`, `Assets/Plugins/FMOD/`)
+- **FMOD Project & Banks**: `FMODProject/FMODProject.fspro` với `FMODProject/Build/Desktop/Master.bank` và `Master.strings.bank`.
+- **BGM**: `event:/music/BGM_Planet` (`StartBackgroundMusic`, `StopBackgroundMusic`).
+- **SFX FMOD Events (`TryPlayFmod`)**:
+  - `event:/SFX/block_move`, `event:/SFX/merge_block` (combo 4 bậc), `event:/SFX/block_vanish`, `event:/SFX/icecrak`, `event:/SFX/clock_tick` (hỗ trợ loop khi sắp hết giờ), `event:/SFX/collect_coin`, `event:/SFX/coin_single`, `event:/SFX/coin_reward_burst`, `event:/SFX/click`, `event:/SFX/victory`, `event:/SFX/warning`.
+  - Fallback đầy đủ sang clip Unity trong `Assets/Resources/Sound/` & `Assets/Sound/` và procedural SFX (`PlayFreezeTime`, `PlayMagnetPull`, `PlayWandCast`, `PlayTransitionIn`, `PlayTransitionPop`, `PlayHeartBreak`, `PlayRevive`).
+- **Điều khiển âm lượng toàn cục**: `MasterVolume` (`BMP_MasterVolume`), `IsMuted` (`BMP_AudioMuted`), `SoundEnabled` (`BMP_SoundEnabled`), `MusicEnabled` (`BMP_MusicEnabled`), `EffectiveMasterVolume`.
+
+### g. Custom Level Pipeline, Level Editor & Trailer Studio
+- `CustomLevelData` / `CustomLevelRepository`: Đọc/ghi `Assets/Resources/Levels/level_{n}.json`, hỗ trợ `iceCount` trên cổng & Play Test an toàn qua `EditorPrefs`.
+- `Tools/LevelEditor.html` & `LevelEditorWindow.cs`: Hỗ trợ thiết kế lưới, khối đa hình, khối đá, khóa trục và **Ice Gate (`setGateIce`)**, bake qua `CustomLevelSceneBaker.cs` + `ProceduralBoardRenderer.cs`.
+- `SceneSetupHelper.cs`: Bổ sung các menu `Tools/Block Merge Puzzle/`: `Update Booster Count Badges (All Levels + MainScene)`, `Upgrade Settings Panel (All Levels + MainScene)`, `Upgrade Time Out Screen (All 20 Levels + MainScene)`, `Build & Open Loading Scene`, và các lệnh Preview/Hide trong Edit Mode cho `Add More Lives Popup`, `Shop Tab`, `Level Loading Screen`.
+- **Trailer Studio (`TrailerStudioWindow.cs`, `TrailerHotkeysRuntime.cs`, `com.unity.recorder 5.1.8`)**: Quay video MP4 `1080×1920 @ 60fps` sạch UI debug với 8 shot presets (`01_Intro_Loading` → `08_Win_And_TimeOut`), phím tắt `F1`–`F6` nhảy scene/refill, `F9` bật/tắt quay, `F10` chuyển shot kế tiếp, `Shift+S/G/T/V` mở nhanh Shop/Settings/TimeOut/Victory.
 
 ---
 
@@ -132,30 +149,38 @@ Thứ tự mở khóa trong `GameUI.cs`: `BoosterFreezeUnlockLevel = 8`, `Booste
 
 | Đường dẫn | Vai trò | Trạng thái |
 |---|---|---|
-| `Assets/Scenes/FreshStart.unity` | Scene reset toàn bộ tiến trình game về mới | Hoàn thiện |
-| `Assets/Scenes/HomeScene.unity` | Màn hình chính (Home / Shop / Collection / Remove Ads) | Hoàn thiện |
+| `Assets/Scenes/FreshStart.unity` | Scene reset toàn bộ tiến trình game về mới (`Index 0`) | Hoàn thiện |
+| `Assets/Scenes/LoadingScene.unity` | Màn hình splash/loading khởi động (`Index 1`) | Hoàn thiện |
+| `Assets/Scenes/HomeScene.unity` | Màn hình chính (Home / Shop / AddLives / Collection / Settings / Remove Ads) | Hoàn thiện |
 | `Assets/Scenes/MainScene.unity` | Scene dự phòng mặc định | Hoàn thiện |
-| `Assets/Scenes/Level1.unity` .. `Level10.unity` | 10 scene thủ công đã chốt | Hoàn thiện (Khóa) |
-| `Assets/Scenes/Level11.unity` .. `Level19.unity` | 9 scene mở rộng (gồm Level 12 Magnet & Level 16 Wand) | Hoàn thiện |
-| `Assets/Prefabs/Levels/Level1_Board.prefab` .. `Level19_Board.prefab` | Prefab bàn cờ Level 1..19 | Hoàn thiện |
-| `Assets/Resources/Levels/level_1.json` .. `level_19.json` | File JSON cấu hình 19 màn chơi | Hoàn thiện |
-| `Assets/Scripts/Core/FreshGameLauncher.cs` | Reset `PlayerPrefs` tiến trình & mở `HomeScene` | Hoàn thiện |
-| `Assets/Scripts/Core/GameBootstrapper.cs` | Khởi tạo singleton runtime (guard `HomeScene` & `FreshStart`) | Hoàn thiện |
-| `Assets/Scripts/Core/CustomLevelData.cs` & `CustomLevelRepository.cs` | Schema JSON & kho lưu trữ màn chơi custom | Hoàn thiện |
-| `Assets/Scripts/Core/LevelManager.cs` | Quản lý bàn cờ, merge, escape, băng, đá, Magnet/Wand jump | Hoàn thiện |
+| `Assets/Scenes/Level1.unity` .. `Level20.unity` | 20 scene màn chơi (gồm Lv 6 IceBlocks, Lv 8 Freeze, Lv 11 IceGate, Lv 13 Magnet, Lv 16 Wand, Lv 20 SuperHard) | Hoàn thiện |
+| `Assets/Prefabs/Levels/Level1_Board.prefab` .. `Level20_Board.prefab` | Prefab bàn cờ Level 1..20 | Hoàn thiện |
+| `Assets/Resources/Levels/level_1.json` .. `level_20.json` | File JSON cấu hình 20 màn chơi | Hoàn thiện |
+| `Assets/Resources/Shaders/LoadingIrisCurtain.shader` | Shader hiệu ứng chuyển cảnh iris | Hoàn thiện |
+| `Assets/Resources/Shaders/SpritePortalDissolve.shader` | Shader tan biến khối khi thoát cổng | Hoàn thiện |
+| `Assets/Plugins/FMOD/` & `FMODProject/` | SDK FMOD for Unity & project FMOD Studio (`Master.bank`) | Hoàn thiện |
+| `Assets/Scripts/Core/FreshGameLauncher.cs` | Reset `PlayerPrefs` tiến trình/intro & mở `LoadingScene` | Hoàn thiện |
+| `Assets/Scripts/Core/GameBootstrapper.cs` | Khởi tạo singleton runtime (guard `HomeScene`, `FreshStart`, `LoadingScene`) | Hoàn thiện |
+| `Assets/Scripts/Core/CustomLevelData.cs` & `CustomLevelRepository.cs` | Schema JSON (kèm gate `iceCount`) & kho lưu trữ màn chơi custom | Hoàn thiện |
+| `Assets/Scripts/Core/LevelManager.cs` | Quản lý bàn cờ, merge, escape, băng khối/cổng, đá, Magnet/Wand jump | Hoàn thiện |
 | `Assets/Scripts/Gameplay/PlayerPieceController.cs` | Kéo thả đa hướng, bàn phím & route tap Magnet/Wand | Hoàn thiện |
 | `Assets/Scripts/Gameplay/PuzzlePiece.cs` | Khối đa hình, băng `IceCount`, đá `IsStone`, `JumpAndSlamMerge`, `JumpToGate` | Hoàn thiện |
-| `Assets/Scripts/Gameplay/ExitGateView.cs` | Cổng Tech Hologram & khóa ô cổng | Hoàn thiện |
-| `Assets/Scripts/UI/HomeUI.cs` | Quản lý giao diện & luồng `HomeScene` | Hoàn thiện |
-| `Assets/Scripts/UI/GameUI.cs` | Header, Timer, BoosterBar (Lv8/12/16), Pause, Victory, TimeOut/Revive | Hoàn thiện |
+| `Assets/Scripts/Gameplay/ExitGateView.cs` | Cổng Tech Hologram, khóa ô cổng & lớp băng `IceGate` (`IceCount`) | Hoàn thiện |
+| `Assets/Scripts/UI/StartupLoadingUI.cs` | Giao diện & hiệu ứng màn hình `LoadingScene` | Hoàn thiện |
+| `Assets/Scripts/UI/LevelLoadingTransition.cs` | Hiệu ứng chuyển cảnh iris `DontDestroyOnLoad` | Hoàn thiện |
+| `Assets/Scripts/UI/HomeUI.cs` | Quản lý giao diện & luồng `HomeScene` (Home / Shop / AddLives / Settings / Collection) | Hoàn thiện |
+| `Assets/Scripts/UI/GameUI.cs` | Header, Timer, LowTimeWarning, BoosterBar (Lv8/13/16), Pause/Settings, ReplayConfirm, Victory, TimeOut/Revive | Hoàn thiện |
+| `Assets/Scripts/UI/DifficultyWarningController.cs` | Banner cảnh báo màn `Hard` / `SuperHard` | Hoàn thiện |
+| `Assets/Scripts/UI/IceBlocksIntroController.cs` | Popup giới thiệu Khối Đóng Băng (Lv 6) & Cổng Đóng Băng (Lv 11) | Hoàn thiện |
 | `Assets/Scripts/UI/FreezeBoosterEffectController.cs` | Tutorial & VFX Booster 1 (Freeze 15s) | Hoàn thiện |
 | `Assets/Scripts/UI/MagnetBoosterController.cs` | Tutorial, Spotlight vùng tối & VFX Booster 2 (Magnet) | Hoàn thiện |
 | `Assets/Scripts/UI/WandBoosterController.cs` | Tutorial, Spotlight vùng tối & VFX Booster 3 (Magic Wand) | Hoàn thiện |
 | `Assets/Scripts/UI/TutorialHandGuide.cs` | Bàn tay & banner hướng dẫn Level 1 | Hoàn thiện |
-| `Assets/Scripts/Audio/SoundManager.cs` | Phát SFX 2D (`DontDestroyOnLoad`), combo merge & procedural audio | Hoàn thiện |
+| `Assets/Scripts/Audio/SoundManager.cs` | FMOD Studio BGM/SFX + Audio 2D fallback + Master Volume/Mute + procedural SFX | Hoàn thiện |
 | `Assets/Scripts/Utils/GemSpriteManager.cs`, `SpriteGenerator.cs`, `ProceduralBoardRenderer.cs` | Nạp sprite, sinh texture VFX/băng/tuyết, vẽ bàn cờ procedural | Hoàn thiện |
-| `Assets/Scripts/Editor/SceneSetupHelper.cs`, `LevelEditorWindow.cs`, `CustomLevelSceneBaker.cs` | Công cụ Editor, bảo vệ Level 1..10, bake & PlayTest Level 11+ | Hoàn thiện |
-| `Tools/LevelEditor.html` | Web tool xếp bản đồ JSON cho `Level Editor & Importer` | Hoàn thiện |
+| `Assets/Scripts/Editor/SceneSetupHelper.cs`, `LevelEditorWindow.cs`, `CustomLevelSceneBaker.cs` | Công cụ Editor, nâng cấp UI/Scene, bake & PlayTest Level | Hoàn thiện |
+| `Assets/Scripts/Editor/TrailerStudioWindow.cs` & `Assets/Scripts/Debug/TrailerHotkeysRuntime.cs` | Công cụ quay MP4 trailer 1080×1920 @ 60fps & hotkey Play Mode | Hoàn thiện |
+| `Tools/LevelEditor.html` | Web tool xếp bản đồ JSON cho `Level Editor & Importer` (có `setGateIce`) | Hoàn thiện |
 
 ---
 
@@ -163,21 +188,25 @@ Thứ tự mở khóa trong `GameUI.cs`: `BoosterFreezeUnlockLevel = 8`, `Booste
 
 1. **Chơi lại toàn bộ game từ đầu trong Unity Editor**:
    - Trong cửa sổ **Project**, mở `Assets/Scenes/FreshStart.unity` *(double-click để `Hierarchy` hiện `FreshStart`)*.
-   - Bấm **Play (▶)** → toàn bộ dữ liệu chơi cũ & tutorial sẽ tự xóa, game tự chuyển vào `HomeScene` ở Level 1 (`5` tim, `356` xu) để trải nghiệm xuyên suốt tới Level 8 (Freeze), Level 12 (Magnet), Level 16 (Magic Wand).
-2. **Test nhanh từng Booster trong Edit/Play Mode**:
-   - Component `GameUI` trên scene có sẵn 3 ContextMenu tiện ích: `Reset Freeze Booster Tutorial`, `Reset Magnet Booster Tutorial`, `Reset Wand Booster Tutorial`.
-3. **Mở rộng / Thiết kế màn chơi mới (`Level 20+`)**:
-   - Dùng `Tools/LevelEditor.html` hoặc cửa sổ **Level Editor & Importer** trong Unity (`LevelEditorWindow.cs`) để tạo/sửa JSON trong `Assets/Resources/Levels/` và bake qua `CustomLevelSceneBaker.cs` thành `Level{n}.unity` + `Level{n}_Board.prefab` riêng biệt (tuyệt đối không ghi đè Level 1..10).
+   - Bấm **Play (▶)** → toàn bộ dữ liệu chơi cũ, tutorial & feature intro sẽ tự xóa, game chạy `LoadingScene` rồi vào `HomeScene` ở Level 1 (`5` tim, `356` xu) để trải nghiệm xuyên suốt qua Level 6 (Ice Blocks), Level 8 (Freeze), Level 10 (Super Hard), Level 11 (Ice Gate), Level 13 (Magnet), Level 16 (Magic Wand) đến Level 20.
+2. **Test nhanh từng Booster & Intro trong Edit/Play Mode**:
+   - Component `GameUI` trên scene có sẵn các ContextMenu tiện ích: `Reset Freeze Booster Tutorial`, `Reset Magnet Booster Tutorial`, `Reset Wand Booster Tutorial`, `Reset Ice Blocks Intro`, `Reset Ice Gate Intro`.
+3. **Preview UI & nâng cấp hàng loạt trong Editor (`Tools/Block Merge Puzzle/`)**:
+   - Có sẵn các menu preview Edit Mode cho `Add More Lives Popup`, `Shop Tab`, `Level Loading Screen`, `Build & Open Loading Scene`, và các lệnh đồng bộ `Upgrade Settings Panel`, `Upgrade Time Out Screen`, `Update Booster Count Badges`.
+4. **Mở rộng / Thiết kế màn chơi mới (`Level 21+`)**:
+   - Dùng `Tools/LevelEditor.html` hoặc cửa sổ **Level Editor & Importer** trong Unity (`LevelEditorWindow.cs`) để tạo/sửa JSON trong `Assets/Resources/Levels/` (hỗ trợ cả `IceGate`) và bake qua `CustomLevelSceneBaker.cs` thành `Level{n}.unity` + `Level{n}_Board.prefab` riêng biệt.
+5. **Quay Trailer bằng Trailer Studio**:
+   - Mở `TrailerStudioWindow` trong Unity Editor, bật Trailer Mode và dùng `F1`–`F6` để nhảy scene/refill, `F9` ghi hình MP4 `1080×1920 @ 60fps` (qua `Unity Recorder`), `F10` chuyển shot tiếp theo, `Shift+S/G/T/V` để kích hoạt Shop/Settings/TimeOut/Victory.
 
 ---
 
 ## 5. Hạng Mục Tiếp Theo (Next Session Roadmap)
 
-1. **Nhạc nền (BGM) & Rung phản hồi (Haptics)**:
-   - Kết nối kênh nhạc nền lặp (`BGM`) trong `SoundManager` với công tắc `Music`, và gọi rung phản hồi thiết bị (`Handheld.Vibrate` / plugin Android haptic) với công tắc `Vibration`.
+1. **Rung phản hồi thiết bị Android (Haptics)**:
+   - Nối công tắc `Vibration` với plugin Android native haptic / `Handheld.Vibrate` cho các sự kiện Merge Slam, Escape, Booster và Low-Time.
 2. **Tích hợp SDK Quảng Cáo & IAP thật**:
-   - Nối **Remove Ads**, **x2 Coin sau màn thắng**, và **xem quảng cáo thêm thời gian / thêm tim** vào SDK quảng cáo & thanh toán thực tế khi đóng gói Android.
-3. **Mở rộng bộ màn chơi `Level 20+` & Đóng gói bản build Android (`APK / AAB`)**:
-   - Thiết kế thêm các màn từ Level 20 trở lên bằng `Level Editor & Importer`, kiểm tra cân bằng độ khó và test build APK trên máy Android thật.
-4. **Tiện ích Editor Play-From-FreshStart (tùy chọn)**:
-   - Nếu cần bấm Play ở bất kỳ scene nào cũng luôn bắt đầu từ `FreshStart.unity`, có thể bổ sung menu toggle `EditorSceneManager.playModeStartScene` trong `SceneSetupHelper.cs`.
+   - Nối **Remove Ads / Cooler Remove Ads / Drop Pass / Starter Brick / Coin Packs** trong `ShopUI`, **nhận tim miễn phí** trong `AddLivesUI`, **x2 Coin sau màn thắng**, và **xem quảng cáo thêm thời gian / thêm tim** vào SDK quảng cáo & thanh toán thực tế khi đóng gói Android.
+3. **Đóng gói FMOD Mobile Banks & Build Android (`APK / AAB`)**:
+   - Kiểm tra build FMOD Mobile/Android bank (`Assets/StreamingAssets/` hoặc FMOD Settings cho Android) để đảm bảo toàn bộ nhạc nền `BGM_Planet` và SFX FMOD phát ổn định trên thiết bị thật, không bị thiếu bank khi build APK/AAB.
+4. **Mở rộng bộ màn chơi `Level 21+` & Merge nhánh lên `main`**:
+   - Thiết kế thêm các màn từ Level 21 trở lên bằng `Level Editor & Importer`, kiểm tra cân bằng độ khó và thực hiện merge `feat/level-4-map` về `main` khi chốt bản release.

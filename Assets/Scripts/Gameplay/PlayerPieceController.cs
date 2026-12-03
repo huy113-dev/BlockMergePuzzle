@@ -115,7 +115,6 @@ namespace BlockMergePuzzle.Gameplay
                         if (piece.IsStone)
                         {
                             piece.PlayFrozenShake();
-                            Audio.SoundManager.Instance?.PlayError();
                             GameUI.Instance?.ShowFeedbackError("Khối đá cố định không thể di chuyển!");
                             _selectedPiece = null;
                             return;
@@ -123,7 +122,6 @@ namespace BlockMergePuzzle.Gameplay
                         if (piece.IsFrozen)
                         {
                             piece.PlayFrozenShake();
-                            Audio.SoundManager.Instance?.PlayError();
                             GameUI.Instance?.ShowFeedbackError($"Khối đang bị đóng băng! Hãy đưa {piece.IceCount} khối khác thoát cổng để phá băng.");
                             _selectedPiece = null;
                             return;
@@ -347,10 +345,13 @@ namespace BlockMergePuzzle.Gameplay
                         if (attemptedDir != Vector2Int.zero)
                         {
                             var slideCheck = LevelManager.Instance.RaycastSlide(_selectedPiece, attemptedDir, 1);
+                            if (slideCheck.TargetGate != null && slideCheck.TargetGate.IsFrozen)
+                            {
+                                slideCheck.TargetGate.PlayFrozenShake();
+                            }
                             if (!string.IsNullOrEmpty(slideCheck.FailReason))
                             {
                                 GameUI.Instance?.ShowFeedbackError(slideCheck.FailReason);
-                                Audio.SoundManager.Instance?.PlayError();
                             }
                         }
 

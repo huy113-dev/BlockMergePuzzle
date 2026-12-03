@@ -72,13 +72,22 @@ namespace BlockMergePuzzle.UI
         [SerializeField] private int _removeAdsBonusCoins = 600;
         [SerializeField] private int _removeAdsBonusBoosterCount = 3;
 
+        [Header("Add More Lives Popup Settings")]
+        [SerializeField] private int _refillLivesCoinCost = 900;
+        [SerializeField] private int _starterBrickCoins = 450;
+        [SerializeField] private int _starterBrickBoosterCount = 1;
+        [SerializeField] private string _starterBrickDiscountText = "-75%";
+        [SerializeField] private string _starterBrickPriceText = "₫52,000";
+
         private const string PrefCurrentLevelKey = "BMP_CurrentLevel";
         private const string PrefCoinsKey = "BMP_TotalCoins";
         private const string PrefLivesKey = "BMP_Lives";
         private const string PrefFbClaimedKey = "BMP_FbRewardClaimed";
         private const string PrefNoAdsKey = "BMP_NoAdsPurchased";
-        private const string PrefSoundKey = "BMP_SoundEnabled";
-        private const string PrefMusicKey = "BMP_MusicEnabled";
+        private const string PrefSoundKey = SoundManager.PrefSoundKey;
+        private const string PrefMusicKey = SoundManager.PrefMusicKey;
+        private const string PrefMasterVolumeKey = SoundManager.PrefMasterVolumeKey;
+        private const string PrefAudioMutedKey = SoundManager.PrefAudioMutedKey;
         private const string PrefVibrationKey = "BMP_VibrationEnabled";
         private const string PrefJustWonLevelKey = "BMP_JustWonLevel";
         private const string PrefBoosterFreezeKey = "BMP_BoosterFreeze";
@@ -123,6 +132,7 @@ namespace BlockMergePuzzle.UI
         private RectTransform _playShineRect;
 
         private GameObject _shopPanel;
+        private ScrollRect _shopScrollRect;
         private GameObject _collectionPanel;
         private RectTransform[] _collectionTileRects;
         private Image[] _collectionTileImgs;
@@ -141,11 +151,23 @@ namespace BlockMergePuzzle.UI
         private Image _soundToggleImg;
         private Image _musicIconImg;
         private Image _musicToggleImg;
-        private Image _vibrationIconImg;
-        private Image _vibrationToggleImg;
+        private Image _volumeIconImg;
+        private Text _volumePercentText;
+        private Slider _volumeSlider;
+        private Image _volumeSliderTrackImg;
+        private Image _volumeSliderFillImg;
+        private Image _volumeSliderHandleImg;
+        private Button _volumeDownBtn;
+        private Button _volumeUpBtn;
+        private Image _muteIconImg;
+        private Image _muteBtnImg;
+        private Text _muteBtnLabel;
+        private Button _muteToggleBtn;
         private bool _soundEnabled = true;
         private bool _musicEnabled = true;
-        private bool _vibrationEnabled = true;
+        private float _masterVolume = 1.0f;
+        private bool _isMuted = false;
+        private bool _isUpdatingVolumeSlider = false;
 
         private GameObject _removeAdsPanel;
         private CanvasGroup _removeAdsCanvasGroup;
@@ -159,6 +181,26 @@ namespace BlockMergePuzzle.UI
         private RectTransform _removeAdsHeroMagnetRect;
         private RectTransform _removeAdsBottomGlowRect;
         private Coroutine _removeAdsAnimCoroutine;
+
+        // Add More Lives Popup references
+        private GameObject _addLivesPanel;
+        private CanvasGroup _addLivesCanvasGroup;
+        private RectTransform _addLivesDialogRect;
+        private RectTransform _addLivesHeroHeartRect;
+        private RectTransform _addLivesStarterShineRect;
+        private Text _addLivesHeartCountText;
+        private Text _addLivesTimerText;
+        private Text _addLivesRefillCostText;
+        private Text _addLivesStarterCoinsText;
+        private Text _addLivesDiscountTagText;
+        private Text _addLivesStarterPriceText;
+        private Text _addLivesBooster1CountText;
+        private Text _addLivesBooster2CountText;
+        private Text _addLivesBooster3CountText;
+        private Button _addLivesRefillBtn;
+        private Button _addLivesAdBtn;
+        private Button _addLivesStarterBtn;
+        private Coroutine _addLivesAnimCoroutine;
 
         private GameObject _feedbackBanner;
         private CanvasGroup _feedbackCanvasGroup;
@@ -187,10 +229,14 @@ namespace BlockMergePuzzle.UI
 
             _soundEnabled = PlayerPrefs.GetInt(PrefSoundKey, 1) == 1;
             _musicEnabled = PlayerPrefs.GetInt(PrefMusicKey, 1) == 1;
-            _vibrationEnabled = PlayerPrefs.GetInt(PrefVibrationKey, 1) == 1;
+            _masterVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefMasterVolumeKey, 1.0f));
+            _isMuted = PlayerPrefs.GetInt(PrefAudioMutedKey, 0) == 1;
             if (SoundManager.Instance != null)
             {
                 SoundManager.Instance.SoundEnabled = _soundEnabled;
+                SoundManager.Instance.MusicEnabled = _musicEnabled;
+                SoundManager.Instance.SetMasterVolume(_masterVolume, unmuteIfPositive: false);
+                SoundManager.Instance.IsMuted = _isMuted;
             }
 
             if (transform.childCount > 0)
@@ -393,6 +439,23 @@ namespace BlockMergePuzzle.UI
                 if (_removeAdsTapContinueGroup != null)
                 {
                     _removeAdsTapContinueGroup.alpha = 0.62f + 0.38f * (0.5f + 0.5f * Mathf.Sin(_idleTime * 3.0f));
+                }
+            }
+
+            if (_addLivesPanel != null && _addLivesPanel.activeSelf)
+            {
+                UpdateAddLivesDynamicLabels();
+                if (_addLivesHeroHeartRect != null)
+                {
+                    float pulse = 1.0f + 0.025f * Mathf.Sin(_idleTime * 2.6f);
+                    _addLivesHeroHeartRect.localScale = new Vector3(pulse, pulse, 1f);
+                }
+                if (_addLivesStarterShineRect != null)
+                {
+                    float period = 2.8f;
+                    float t = (_idleTime % period) / period;
+                    float x = Mathf.Lerp(-520f, 520f, t);
+                    _addLivesStarterShineRect.anchoredPosition = new Vector2(x, 0f);
                 }
             }
         }
@@ -646,6 +709,22 @@ namespace BlockMergePuzzle.UI
                 }
             }
 
+            Transform addLivesTr = transform.Find("AddLivesPanel");
+            if (addLivesTr != null)
+            {
+                BindAddLivesPanel(addLivesTr);
+            }
+            else
+            {
+                Font fallbackFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                if (fallbackFont == null) fallbackFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                BuildAddLivesPanel(fallbackFont);
+                if (_addLivesPanel != null && feedbackTr != null)
+                {
+                    _addLivesPanel.transform.SetSiblingIndex(Mathf.Max(0, feedbackTr.GetSiblingIndex()));
+                }
+            }
+
             if (feedbackTr != null)
             {
                 _feedbackBanner = feedbackTr.gameObject;
@@ -742,7 +821,9 @@ namespace BlockMergePuzzle.UI
                 }
             }
 
+            EnsureShopPanelSprites();
             EnsureRemoveAdsPanelSprites();
+            EnsureAddLivesPanelSprites();
         }
 
         private void BuildHomeUIHierarchy()
@@ -776,6 +857,7 @@ namespace BlockMergePuzzle.UI
             BuildBottomNavBar(font);
             BuildSettingsPanel(font);
             BuildRemoveAdsPanel(font);
+            BuildAddLivesPanel(font);
             BuildFeedbackBanner(font);
 
             RefreshHomeDisplay();
@@ -983,85 +1065,373 @@ namespace BlockMergePuzzle.UI
 
         private void BuildShopPanel(Font font)
         {
+            Font displayFont = GetResolvedLevelNumberFont() ?? font;
+            FontStyle displayStyle = GetResolvedLevelNumberFontStyle(displayFont);
+
             GameObject shopRoot = CreateContainer("ShopPanel", transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             _shopPanel = shopRoot;
 
-            GameObject cardObj = CreatePanel("ShopCard", shopRoot.transform, new Vector2(0f, 32f), new Vector2(820f, 940f),
-                GemSpriteManager.GetLoseHelperSprite("lose_card_frame") ?? SpriteGenerator.GetLoseCardFrameSprite(), preserveAspect: false);
-            cardObj.GetComponent<Image>().type = Image.Type.Sliced;
+            // Scrollable viewport directly over the cosmic BackgroundLayer (between TopBar and BottomNavBar)
+            GameObject scrollObj = CreateContainer("ShopScrollView", shopRoot.transform,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            RectTransform scrollRt = scrollObj.GetComponent<RectTransform>();
+            scrollRt.offsetMin = new Vector2(0f, 232f);
+            scrollRt.offsetMax = new Vector2(0f, -200f);
 
-            GameObject headerObj = CreatePanel("ShopHeader", cardObj.transform, new Vector2(0f, 456f), new Vector2(640f, 120f),
-                GemSpriteManager.GetLoseHelperSprite("lose_header_banner") ?? SpriteGenerator.GetLoseHeaderBannerSprite(), preserveAspect: false);
-            headerObj.GetComponent<Image>().type = Image.Type.Sliced;
-            CreateOutlinedText("Title", headerObj.transform, "COSMIC SHOP", font, 48,
-                Color.white, new Vector2(0f, 2f), new Vector2(540f, 84f),
-                new Color(0.125f, 0.031f, 0.259f, 0.98f), new Vector2(3f, -3f), TextAnchor.MiddleCenter);
+            ScrollRect sr = scrollObj.AddComponent<ScrollRect>();
+            sr.horizontal = false;
+            sr.vertical = true;
+            sr.movementType = ScrollRect.MovementType.Elastic;
+            sr.elasticity = 0.1f;
+            sr.inertia = true;
+            sr.decelerationRate = 0.135f;
+            sr.scrollSensitivity = 48f;
+            _shopScrollRect = sr;
 
-            Sprite offerBgSp = GemSpriteManager.GetLoseHelperSprite("lose_offer_card") ?? SpriteGenerator.GetLoseOfferCardSprite();
-            Sprite btnGreenSp = GemSpriteManager.GetLoseHelperSprite("lose_btn_green") ?? SpriteGenerator.GetLoseGreenButtonSprite();
-            Sprite coinsSp = GemSpriteManager.GetWinSceneSprite("Coins");
-            Sprite freezeSp = GemSpriteManager.GetBoosterSprite("booster1");
-            Sprite magnetSp = GemSpriteManager.GetBoosterSprite("booster2");
-            Sprite wandSp = GemSpriteManager.GetBoosterSprite("booster3");
+            GameObject viewportObj = CreateContainer("Viewport", scrollObj.transform,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            viewportObj.AddComponent<RectMask2D>();
+            Image vpImg = viewportObj.AddComponent<Image>();
+            vpImg.color = new Color(0f, 0f, 0f, 0f);
+            vpImg.raycastTarget = true;
+            sr.viewport = viewportObj.GetComponent<RectTransform>();
 
-            BuildShopRow(cardObj.transform, "Row_Free", 240f, "Daily Gift", "+50 Coins", "FREE", 50,
-                offerBgSp, btnGreenSp, coinsSp, null, null, null, font);
-            BuildShopRow(cardObj.transform, "Row_Starter", -18f, "Cosmic Pack", "450 Coins + Boosters", "₫52,000", 450,
-                offerBgSp, btnGreenSp, coinsSp, freezeSp, magnetSp, wandSp, font);
-            BuildShopRow(cardObj.transform, "Row_Mega", -276f, "Galaxy Mega", "1400 Coins + Boosters", "₫131,000", 1400,
-                offerBgSp, btnGreenSp, coinsSp, freezeSp, magnetSp, wandSp, font);
+            const float contentHeight = 2840f;
+            GameObject contentObj = new GameObject("Content", typeof(RectTransform));
+            contentObj.transform.SetParent(viewportObj.transform, false);
+            RectTransform contentRt = contentObj.GetComponent<RectTransform>();
+            contentRt.anchorMin = new Vector2(0.5f, 1f);
+            contentRt.anchorMax = new Vector2(0.5f, 1f);
+            contentRt.pivot = new Vector2(0.5f, 1f);
+            contentRt.anchoredPosition = Vector2.zero;
+            contentRt.sizeDelta = new Vector2(1080f, contentHeight);
+            sr.content = contentRt;
+
+            Sprite dropPassSp = GemSpriteManager.GetShopSceneSprite("Group 404");
+            Sprite removeAdsBgSp = GemSpriteManager.GetShopSceneSprite("Gemini_Generated_Image_ypzh9dypzh9dypzh-removebg-preview 1");
+            Sprite coolerRemoveAdsSp = GemSpriteManager.GetShopSceneSprite("Group 403");
+            Sprite starterCardSp = GemSpriteManager.GetShopSceneSprite("Group 405");
+            Sprite tealBtnSp = GemSpriteManager.GetShopSceneSprite("Group 396");
+            Sprite barBgSp = GemSpriteManager.GetShopSceneSprite("Group 415");
+
+            Sprite freezeSp = GemSpriteManager.GetShopSceneSprite("Group 389-1") ?? GemSpriteManager.GetBoosterSprite("booster1");
+            Sprite wandSp = GemSpriteManager.GetShopSceneSprite("Group 389-2") ?? GemSpriteManager.GetBoosterSprite("booster3");
+            Sprite magnetSp = GemSpriteManager.GetShopSceneSprite("Group 389") ?? GemSpriteManager.GetBoosterSprite("booster2");
+            Sprite noAdsCircleSp = GemSpriteManager.GetShopHelperSprite("shop_no_ads_circle") ?? SpriteGenerator.GetShopNoAdsCircleSprite();
+            Sprite coinBagSp = GemSpriteManager.GetShopHelperSprite("shop_coin_bag") ?? GemSpriteManager.GetWinSceneSprite("Coins");
+
+            Sprite starterCoinsSp = GemSpriteManager.GetShopSceneSprite("Group 410") ?? GemSpriteManager.GetWinSceneSprite("Coins");
+            Sprite rowCoins1Sp = GemSpriteManager.GetShopSceneSprite("Group 409") ?? starterCoinsSp;
+            Sprite rowCoins2Sp = GemSpriteManager.GetShopSceneSprite("Group 412") ?? GemSpriteManager.GetWinSceneSprite("Coins");
+            Sprite rowCoins3Sp = GemSpriteManager.GetShopSceneSprite("Group 413") ?? rowCoins2Sp;
+
+            Color cardOutline = new Color(0.10f, 0.04f, 0.28f, 0.98f);
+            Color tealBtnOutline = new Color(0.05f, 0.25f, 0.30f, 0.98f);
+            Color qtyOutline = new Color(0.05f, 0.02f, 0.16f, 0.98f);
+
+            // 1. Card_DropPass (Top Hero Banner Card)
+            GameObject dropCard = CreateShopPanelObj("Card_DropPass", contentRt, new Vector2(0f, -294f), new Vector2(1010f, 551f), dropPassSp, true);
+            Text dropTitle = CreateOutlinedText("Title", dropCard.transform, "Drop Pass", displayFont, 54,
+                Color.white, new Vector2(-132f, -168f), new Vector2(480f, 76f), cardOutline, new Vector2(2.8f, -2.8f), TextAnchor.MiddleCenter);
+            dropTitle.fontStyle = displayStyle;
+
+            GameObject dropBtnObj = CreateShopBuyButton("Btn_Buy", dropCard.transform, new Vector2(282f, -168f), new Vector2(284f, 125f),
+                tealBtnSp, "₫263,000", displayFont, 42, displayStyle, tealBtnOutline, () => OnShopDropPassClicked(null));
+            RebindButton(dropBtnObj.GetComponent<Button>(), () => OnShopDropPassClicked(dropBtnObj.transform));
+
+            // 2. Row_RemoveAds (Side-by-side Remove Ads & Cooler Remove Ads)
+            GameObject adsRow = CreateContainer("Row_RemoveAds", contentRt,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -836f), new Vector2(920f, 490f));
+
+            // Left: Remove Ads
+            GameObject leftCard = CreateShopPanelObj("Card_RemoveAds", adsRow.transform, new Vector2(-282f, 0f), new Vector2(292f, 490f),
+                removeAdsBgSp, true, anchorMin: new Vector2(0.5f, 0.5f), anchorMax: new Vector2(0.5f, 0.5f));
+            Text leftTitle = CreateOutlinedText("Title", leftCard.transform, "Remove Ads", displayFont, 32,
+                Color.white, new Vector2(0f, 194f), new Vector2(264f, 52f), cardOutline, new Vector2(2.2f, -2.2f), TextAnchor.MiddleCenter);
+            leftTitle.fontStyle = displayStyle;
+
+            Image noAdsCircle = CreateImage("NoAdsIcon", leftCard.transform, new Vector2(0f, 14f), new Vector2(166f, 166f),
+                noAdsCircleSp, Color.white, preserveAspect: true);
+            Text adsLabel = CreateOutlinedText("AdsText", noAdsCircle.transform, "ADS", displayFont, 44,
+                Color.white, new Vector2(0f, 1f), new Vector2(140f, 64f), new Color(0.58f, 0.03f, 0.06f, 0.98f), new Vector2(2.6f, -2.6f), TextAnchor.MiddleCenter);
+            adsLabel.fontStyle = displayStyle;
+
+            GameObject leftBtnObj = CreateShopBuyButton("Btn_Buy", leftCard.transform, new Vector2(0f, -156f), new Vector2(232f, 102f),
+                tealBtnSp, "₫162,000", displayFont, 33, displayStyle, tealBtnOutline, () => OnShopRemoveAdsClicked(null));
+            RebindButton(leftBtnObj.GetComponent<Button>(), () => OnShopRemoveAdsClicked(leftBtnObj.transform));
+
+            // Right: Cooler Remove Ads (Group 403 already includes title, ADS icon, dark booster box, and teal button art)
+            GameObject rightCard = CreateShopPanelObj("Card_CoolerRemoveAds", adsRow.transform, new Vector2(154f, 0f), new Vector2(531f, 490f),
+                coolerRemoveAdsSp, true, anchorMin: new Vector2(0.5f, 0.5f), anchorMax: new Vector2(0.5f, 0.5f));
+
+            BuildShopBoosterItem(rightCard.transform, "Item_Wand", new Vector2(40f, 96f), new Vector2(68f, 68f), wandSp,
+                "x3", new Vector2(36f, -28f), displayFont, 26, displayStyle, qtyOutline);
+            BuildShopBoosterItem(rightCard.transform, "Item_Magnet", new Vector2(172f, 96f), new Vector2(68f, 68f), magnetSp,
+                "x1", new Vector2(36f, -28f), displayFont, 26, displayStyle, qtyOutline);
+            BuildShopBoosterItem(rightCard.transform, "Item_Coins", new Vector2(40f, 2f), new Vector2(70f, 70f), coinBagSp,
+                "x600", new Vector2(42f, -28f), displayFont, 25, displayStyle, qtyOutline);
+            BuildShopBoosterItem(rightCard.transform, "Item_Freeze", new Vector2(172f, 2f), new Vector2(68f, 68f), freezeSp,
+                "x3", new Vector2(36f, -28f), displayFont, 26, displayStyle, qtyOutline);
+
+            GameObject rightBtnObj = CreateShopHitButton("Btn_Buy", rightCard.transform, new Vector2(0f, -156f), new Vector2(376f, 110f),
+                "₫264,000", displayFont, 43, displayStyle, tealBtnOutline);
+            RebindButton(rightBtnObj.GetComponent<Button>(), () => OnShopCoolerRemoveAdsClicked(rightBtnObj.transform));
+
+            // 3. Card_StarterBrick (Best Offer! Card)
+            GameObject starterCard = CreateShopPanelObj("Card_StarterBrick", contentRt, new Vector2(0f, -1372f), new Vector2(964f, 510f), starterCardSp, true);
+            CreateImage("Icon_Coins", starterCard.transform, new Vector2(-240f, 60f), new Vector2(184f, 128f),
+                starterCoinsSp, Color.white, preserveAspect: true);
+            Text starterCoinsTxt = CreateOutlinedText("Txt_Coins", starterCard.transform, "450", displayFont, 44,
+                Color.white, new Vector2(-240f, -22f), new Vector2(180f, 60f), qtyOutline, new Vector2(2.4f, -2.4f), TextAnchor.MiddleCenter);
+            starterCoinsTxt.fontStyle = displayStyle;
+
+            BuildShopBoosterItem(starterCard.transform, "Item_Freeze", new Vector2(82f, 76f), new Vector2(84f, 84f), freezeSp,
+                "x1", new Vector2(32f, -34f), displayFont, 29, displayStyle, qtyOutline);
+            BuildShopBoosterItem(starterCard.transform, "Item_Wand", new Vector2(196f, 76f), new Vector2(84f, 84f), wandSp,
+                "x1", new Vector2(32f, -34f), displayFont, 29, displayStyle, qtyOutline);
+            BuildShopBoosterItem(starterCard.transform, "Item_Magnet", new Vector2(310f, 76f), new Vector2(84f, 84f), magnetSp,
+                "x1", new Vector2(32f, -34f), displayFont, 29, displayStyle, qtyOutline);
+
+            Text starterTitle = CreateOutlinedText("Title", starterCard.transform, "Starter Brick!", displayFont, 46,
+                Color.white, new Vector2(-176f, -138f), new Vector2(400f, 74f), qtyOutline, new Vector2(2.6f, -2.6f), TextAnchor.MiddleLeft);
+            starterTitle.fontStyle = displayStyle;
+
+            GameObject starterBtnObj = CreateShopBuyButton("Btn_Buy", starterCard.transform, new Vector2(216f, -138f), new Vector2(324f, 118f),
+                tealBtnSp, "₫52,000", displayFont, 42, displayStyle, tealBtnOutline, () => OnShopStarterBrickClicked(null));
+            RebindButton(starterBtnObj.GetComponent<Button>(), () => OnShopStarterBrickClicked(starterBtnObj.transform));
+
+            // 4..9. Coin Pack Bars
+            int[] coinAmounts = { 450, 2500, 5000, 12500, 25000, 50000 };
+            string[] coinPrices = { "₫52,000", "₫213,000", "₫396,000", "₫788,000", "₫1,300,000", "₫2,650,000" };
+            int[] priceFontSizes = { 38, 38, 38, 38, 33, 33 };
+            Sprite[] coinRowIcons = { rowCoins1Sp, rowCoins2Sp, rowCoins3Sp, rowCoins3Sp, rowCoins3Sp, rowCoins3Sp };
+            Vector2[] coinIconSizes = {
+                new Vector2(134f, 94f), new Vector2(144f, 136f), new Vector2(148f, 140f),
+                new Vector2(148f, 140f), new Vector2(148f, 140f), new Vector2(148f, 140f)
+            };
+
+            for (int i = 0; i < coinAmounts.Length; i++)
+            {
+                float posY = -1754f - i * 190f;
+                int amount = coinAmounts[i];
+                string rowName = "Row_Coins_" + amount;
+
+                GameObject rowObj = CreateShopPanelObj(rowName, contentRt, new Vector2(0f, posY), new Vector2(896f, 174f), barBgSp, true);
+                CreateImage("CoinsIcon", rowObj.transform, new Vector2(-336f, 4f), coinIconSizes[i], coinRowIcons[i], Color.white, preserveAspect: true);
+
+                Text amtTxt = CreateOutlinedText("AmountLabel", rowObj.transform, amount.ToString(), displayFont, 52,
+                    Color.white, new Vector2(-84f, 2f), new Vector2(320f, 76f), qtyOutline, new Vector2(2.6f, -2.6f), TextAnchor.MiddleLeft);
+                amtTxt.fontStyle = displayStyle;
+
+                GameObject buyObj = CreateShopBuyButton("Btn_Buy", rowObj.transform, new Vector2(282f, 2f), new Vector2(280f, 118f),
+                    tealBtnSp, coinPrices[i], displayFont, priceFontSizes[i], displayStyle, tealBtnOutline, null);
+                int capturedCoins = amount;
+                string capturedTitle = $"{amount} Coins";
+                RebindButton(buyObj.GetComponent<Button>(), () => OnShopOfferClicked(capturedTitle, capturedCoins, buyObj.transform));
+            }
 
             shopRoot.SetActive(false);
         }
 
-        private void BuildShopRow(Transform parent, string rowName, float posY, string title, string subtitle, string priceText, int coinGrant,
-            Sprite rowBgSp, Sprite btnSp, Sprite coinsSp, Sprite b1, Sprite b2, Sprite b3, Font font)
+        private static GameObject CreateShopPanelObj(string name, Transform parent, Vector2 anchoredPos, Vector2 sizeDelta,
+            Sprite sprite, bool preserveAspect, Vector2? anchorMin = null, Vector2? anchorMax = null)
         {
-            GameObject row = CreatePanel(rowName, parent, new Vector2(0f, posY), new Vector2(740f, 224f), rowBgSp, preserveAspect: false);
-            row.GetComponent<Image>().type = Image.Type.Sliced;
+            GameObject obj = CreatePanel(name, parent, anchoredPos, sizeDelta, sprite, preserveAspect,
+                anchorMin ?? new Vector2(0.5f, 1f), anchorMax ?? new Vector2(0.5f, 1f));
+            Image img = obj.GetComponent<Image>();
+            img.raycastTarget = false;
+            return obj;
+        }
 
-            CreateImage("CoinsIcon", row.transform, new Vector2(-260f, 16f), new Vector2(130f, 112f), coinsSp, Color.white, preserveAspect: true);
+        private static GameObject CreateShopBuyButton(string name, Transform parent, Vector2 anchoredPos, Vector2 sizeDelta,
+            Sprite btnSprite, string priceText, Font displayFont, int fontSize, FontStyle displayStyle, Color outlineCol,
+            UnityEngine.Events.UnityAction onClick)
+        {
+            GameObject btnObj = CreatePanel(name, parent, anchoredPos, sizeDelta, btnSprite, preserveAspect: true);
+            Button btn = btnObj.AddComponent<Button>();
+            btn.targetGraphic = btnObj.GetComponent<Image>();
+            if (onClick != null) btn.onClick.AddListener(onClick);
 
-            if (b1 != null && b2 != null && b3 != null)
+            Text pTxt = CreateOutlinedText("PriceText", btnObj.transform, priceText, displayFont, fontSize,
+                Color.white, new Vector2(0f, 3f), new Vector2(sizeDelta.x - 24f, sizeDelta.y - 20f),
+                outlineCol, new Vector2(2.4f, -2.4f), TextAnchor.MiddleCenter);
+            pTxt.fontStyle = displayStyle;
+            pTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            pTxt.verticalOverflow = VerticalWrapMode.Overflow;
+            return btnObj;
+        }
+
+        private static GameObject CreateShopHitButton(string name, Transform parent, Vector2 anchoredPos, Vector2 sizeDelta,
+            string priceText, Font displayFont, int fontSize, FontStyle displayStyle, Color outlineCol)
+        {
+            GameObject btnObj = CreateContainer(name, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), anchoredPos, sizeDelta);
+            Image hitImg = btnObj.AddComponent<Image>();
+            hitImg.color = new Color(1f, 1f, 1f, 0f);
+            hitImg.raycastTarget = true;
+            Button btn = btnObj.AddComponent<Button>();
+            btn.targetGraphic = hitImg;
+
+            Text pTxt = CreateOutlinedText("PriceText", btnObj.transform, priceText, displayFont, fontSize,
+                Color.white, new Vector2(0f, 3f), new Vector2(sizeDelta.x - 24f, sizeDelta.y - 20f),
+                outlineCol, new Vector2(2.6f, -2.6f), TextAnchor.MiddleCenter);
+            pTxt.fontStyle = displayStyle;
+            pTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            pTxt.verticalOverflow = VerticalWrapMode.Overflow;
+            return btnObj;
+        }
+
+        private static void BuildShopBoosterItem(Transform parent, string name, Vector2 pos, Vector2 iconSize, Sprite iconSp,
+            string qtyText, Vector2 qtyOffset, Font displayFont, int qtySize, FontStyle displayStyle, Color outlineCol)
+        {
+            GameObject holder = CreateContainer(name, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, iconSize);
+            CreateImage("Icon", holder.transform, Vector2.zero, iconSize, iconSp, Color.white, preserveAspect: true);
+            Text qTxt = CreateOutlinedText("QtyText", holder.transform, qtyText, displayFont, qtySize,
+                Color.white, qtyOffset, new Vector2(100f, 40f), outlineCol, new Vector2(2.0f, -2.0f), TextAnchor.MiddleCenter);
+            qTxt.fontStyle = displayStyle;
+            qTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            qTxt.verticalOverflow = VerticalWrapMode.Overflow;
+        }
+
+        public void RebuildShopPanel()
+        {
+            Transform existing = transform.Find("ShopPanel");
+            if (existing != null)
             {
-                CreateImage("B1", row.transform, new Vector2(-120f, -14f), new Vector2(68f, 68f), b1, Color.white, preserveAspect: true);
-                CreateImage("B2", row.transform, new Vector2(-46f, -14f), new Vector2(68f, 68f), b2, Color.white, preserveAspect: true);
-                CreateImage("B3", row.transform, new Vector2(-84f, 44f), new Vector2(68f, 68f), b3, Color.white, preserveAspect: true);
+                if (Application.isPlaying) Destroy(existing.gameObject);
+                else DestroyImmediate(existing.gameObject);
+            }
+            _shopPanel = null;
+            _shopScrollRect = null;
+
+            Font fallbackFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (fallbackFont == null) fallbackFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            BuildShopPanel(fallbackFont);
+
+            Transform colTr = transform.Find("CollectionPanel");
+            if (_shopPanel != null && colTr != null)
+            {
+                int colIdx = colTr.GetSiblingIndex();
+                _shopPanel.transform.SetSiblingIndex(Mathf.Max(0, colIdx));
+            }
+        }
+
+        public void SetShopScrollPosition(float normalizedY)
+        {
+            if (_shopScrollRect == null && _shopPanel != null)
+            {
+                _shopScrollRect = _shopPanel.transform.Find("ShopScrollView")?.GetComponent<ScrollRect>();
+            }
+            if (_shopScrollRect != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                _shopScrollRect.verticalNormalizedPosition = Mathf.Clamp01(normalizedY);
+            }
+        }
+
+        private void EnsureShopPanelSprites()
+        {
+            if (_shopPanel == null) return;
+            Transform content = _shopPanel.transform.Find("ShopScrollView/Viewport/Content");
+            if (content == null) return;
+
+            Sprite dropPassSp = GemSpriteManager.GetShopSceneSprite("Group 404");
+            Sprite removeAdsBgSp = GemSpriteManager.GetShopSceneSprite("Gemini_Generated_Image_ypzh9dypzh9dypzh-removebg-preview 1");
+            Sprite coolerRemoveAdsSp = GemSpriteManager.GetShopSceneSprite("Group 403");
+            Sprite starterCardSp = GemSpriteManager.GetShopSceneSprite("Group 405");
+            Sprite tealBtnSp = GemSpriteManager.GetShopSceneSprite("Group 396");
+            Sprite barBgSp = GemSpriteManager.GetShopSceneSprite("Group 415");
+
+            Sprite freezeSp = GemSpriteManager.GetShopSceneSprite("Group 389-1") ?? GemSpriteManager.GetBoosterSprite("booster1");
+            Sprite wandSp = GemSpriteManager.GetShopSceneSprite("Group 389-2") ?? GemSpriteManager.GetBoosterSprite("booster3");
+            Sprite magnetSp = GemSpriteManager.GetShopSceneSprite("Group 389") ?? GemSpriteManager.GetBoosterSprite("booster2");
+            Sprite noAdsCircleSp = GemSpriteManager.GetShopHelperSprite("shop_no_ads_circle") ?? SpriteGenerator.GetShopNoAdsCircleSprite();
+            Sprite coinBagSp = GemSpriteManager.GetShopHelperSprite("shop_coin_bag") ?? GemSpriteManager.GetWinSceneSprite("Coins");
+
+            Sprite starterCoinsSp = GemSpriteManager.GetShopSceneSprite("Group 410") ?? GemSpriteManager.GetWinSceneSprite("Coins");
+            Sprite rowCoins1Sp = GemSpriteManager.GetShopSceneSprite("Group 409") ?? starterCoinsSp;
+            Sprite rowCoins2Sp = GemSpriteManager.GetShopSceneSprite("Group 412") ?? GemSpriteManager.GetWinSceneSprite("Coins");
+            Sprite rowCoins3Sp = GemSpriteManager.GetShopSceneSprite("Group 413") ?? rowCoins2Sp;
+
+            SetImageSprite(content.Find("Card_DropPass"), dropPassSp);
+            SetImageSprite(content.Find("Card_DropPass/Btn_Buy"), tealBtnSp);
+
+            Transform adsRow = content.Find("Row_RemoveAds");
+            if (adsRow != null)
+            {
+                SetImageSprite(adsRow.Find("Card_RemoveAds"), removeAdsBgSp);
+                SetImageSprite(adsRow.Find("Card_RemoveAds/NoAdsIcon"), noAdsCircleSp);
+                SetImageSprite(adsRow.Find("Card_RemoveAds/Btn_Buy"), tealBtnSp);
+
+                Transform cooler = adsRow.Find("Card_CoolerRemoveAds");
+                SetImageSprite(cooler, coolerRemoveAdsSp);
+                if (cooler != null)
+                {
+                    SetImageSprite(cooler.Find("Item_Wand/Icon"), wandSp);
+                    SetImageSprite(cooler.Find("Item_Magnet/Icon"), magnetSp);
+                    SetImageSprite(cooler.Find("Item_Coins/Icon"), coinBagSp);
+                    SetImageSprite(cooler.Find("Item_Freeze/Icon"), freezeSp);
+                }
             }
 
-            CreateOutlinedText("RowTitle", row.transform, title, font, 38,
-                Color.white, new Vector2(150f, 52f), new Vector2(360f, 54f),
-                new Color(0.10f, 0.03f, 0.22f, 0.96f), new Vector2(2f, -2f), TextAnchor.MiddleCenter);
-            CreateStyledText("RowSub", row.transform, subtitle, font, 24,
-                new Color(0.95f, 0.90f, 1.00f), new Vector2(150f, 10f), new Vector2(380f, 40f),
-                new Color(0.08f, 0.02f, 0.18f, 0.9f), new Vector2(0f, -1.5f));
+            Transform starter = content.Find("Card_StarterBrick");
+            if (starter != null)
+            {
+                SetImageSprite(starter, starterCardSp);
+                SetImageSprite(starter.Find("Icon_Coins"), starterCoinsSp);
+                SetImageSprite(starter.Find("Item_Freeze/Icon"), freezeSp);
+                SetImageSprite(starter.Find("Item_Wand/Icon"), wandSp);
+                SetImageSprite(starter.Find("Item_Magnet/Icon"), magnetSp);
+                SetImageSprite(starter.Find("Btn_Buy"), tealBtnSp);
+            }
 
-            GameObject buyBtnObj = CreatePanel("Btn_Buy", row.transform, new Vector2(150f, -54f), new Vector2(280f, 74f), btnSp, preserveAspect: false);
-            buyBtnObj.GetComponent<Image>().type = Image.Type.Sliced;
-            Button btn = buyBtnObj.AddComponent<Button>();
-            btn.targetGraphic = buyBtnObj.GetComponent<Image>();
-            btn.onClick.AddListener(() => OnShopOfferClicked(title, coinGrant, buyBtnObj.transform));
-
-            CreateOutlinedText("PriceLabel", buyBtnObj.transform, priceText, font, 32,
-                Color.white, Vector2.zero, new Vector2(240f, 52f),
-                new Color(0.039f, 0.180f, 0.102f, 0.98f), new Vector2(2f, -2f), TextAnchor.MiddleCenter);
+            int[] coinAmounts = { 450, 2500, 5000, 12500, 25000, 50000 };
+            Sprite[] coinRowIcons = { rowCoins1Sp, rowCoins2Sp, rowCoins3Sp, rowCoins3Sp, rowCoins3Sp, rowCoins3Sp };
+            for (int i = 0; i < coinAmounts.Length; i++)
+            {
+                Transform rowTr = content.Find("Row_Coins_" + coinAmounts[i]);
+                if (rowTr == null) continue;
+                SetImageSprite(rowTr, barBgSp);
+                SetImageSprite(rowTr.Find("CoinsIcon"), coinRowIcons[i]);
+                SetImageSprite(rowTr.Find("Btn_Buy"), tealBtnSp);
+            }
         }
 
         private void BindShopPanel(Transform shopRoot)
         {
-            Transform cardTr = shopRoot.Find("ShopCard");
-            if (cardTr == null) return;
-            BindShopRowButton(cardTr.Find("Row_Free"), "Daily Gift", 50);
-            BindShopRowButton(cardTr.Find("Row_Starter"), "Cosmic Pack", 450);
-            BindShopRowButton(cardTr.Find("Row_Mega"), "Galaxy Mega", 1400);
-        }
+            Transform content = shopRoot.Find("ShopScrollView/Viewport/Content");
+            if (content == null || content.Find("Card_DropPass") == null)
+            {
+                RebuildShopPanel();
+                return;
+            }
 
-        private void BindShopRowButton(Transform rowTr, string title, int coinGrant)
-        {
-            if (rowTr == null) return;
-            Transform btnTr = rowTr.Find("Btn_Buy");
-            Button btn = btnTr?.GetComponent<Button>();
-            RebindButton(btn, () => OnShopOfferClicked(title, coinGrant, btnTr));
+            _shopScrollRect = shopRoot.Find("ShopScrollView")?.GetComponent<ScrollRect>();
+
+            Transform dropBtnTr = content.Find("Card_DropPass/Btn_Buy");
+            RebindButton(dropBtnTr?.GetComponent<Button>(), () => OnShopDropPassClicked(dropBtnTr));
+
+            Transform adsRow = content.Find("Row_RemoveAds");
+            if (adsRow != null)
+            {
+                Transform leftBtnTr = adsRow.Find("Card_RemoveAds/Btn_Buy");
+                RebindButton(leftBtnTr?.GetComponent<Button>(), () => OnShopRemoveAdsClicked(leftBtnTr));
+
+                Transform rightBtnTr = adsRow.Find("Card_CoolerRemoveAds/Btn_Buy");
+                RebindButton(rightBtnTr?.GetComponent<Button>(), () => OnShopCoolerRemoveAdsClicked(rightBtnTr));
+            }
+
+            Transform starterBtnTr = content.Find("Card_StarterBrick/Btn_Buy");
+            RebindButton(starterBtnTr?.GetComponent<Button>(), () => OnShopStarterBrickClicked(starterBtnTr));
+
+            int[] coinAmounts = { 450, 2500, 5000, 12500, 25000, 50000 };
+            for (int i = 0; i < coinAmounts.Length; i++)
+            {
+                int amt = coinAmounts[i];
+                Transform btnTr = content.Find($"Row_Coins_{amt}/Btn_Buy");
+                RebindButton(btnTr?.GetComponent<Button>(), () => OnShopOfferClicked($"{amt} Coins", amt, btnTr));
+            }
+
+            EnsureShopPanelSprites();
         }
 
         private void BuildCollectionPanel(Font font)
@@ -1261,6 +1631,27 @@ namespace BlockMergePuzzle.UI
             }
         }
 
+        [ContextMenu("Rebuild Settings Panel")]
+        public void RebuildSettingsPanel()
+        {
+            Transform oldSettings = transform.Find("SettingsPanel");
+            int siblingIdx = oldSettings != null ? oldSettings.GetSiblingIndex() : -1;
+            if (oldSettings != null)
+            {
+                if (Application.isPlaying) Destroy(oldSettings.gameObject);
+                else DestroyImmediate(oldSettings.gameObject);
+            }
+
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            BuildSettingsPanel(font);
+
+            if (_settingsPanel != null && siblingIdx >= 0)
+            {
+                _settingsPanel.transform.SetSiblingIndex(Mathf.Min(siblingIdx, transform.childCount - 1));
+            }
+        }
+
         private void BuildSettingsPanel(Font font)
         {
             _settingsPanel = CreateContainer("SettingsPanel", transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -1282,36 +1673,188 @@ namespace BlockMergePuzzle.UI
             closeBtn.onClick.AddListener(() => SetSettingsOpen(false));
 
             GameObject cardObj = CreateContainer("SettingsCard", dialog.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -44f), new Vector2(740f, 460f));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -45f), new Vector2(740f, 500f));
 
-            BuildSettingRow(cardObj.transform, "SoundRow", 156f, "Sound", font, ref _soundIconImg, ref _soundToggleImg, ToggleSound);
-            BuildSettingRow(cardObj.transform, "MusicRow", 0f, "Music", font, ref _musicIconImg, ref _musicToggleImg, ToggleMusic);
-            BuildSettingRow(cardObj.transform, "VibrationRow", -156f, "Vibration", font, ref _vibrationIconImg, ref _vibrationToggleImg, ToggleVibration);
+            BuildVolumeCard(cardObj.transform, 148f, font);
+            BuildMuteRow(cardObj.transform, -22f, font);
+            BuildChannelsRow(cardObj.transform, -156f, font);
 
             UpdateSettingViews();
             _settingsPanel.SetActive(false);
         }
 
-        private void BuildSettingRow(Transform parent, string rowName, float posY, string title, Font font,
-            ref Image iconImgRef, ref Image toggleImgRef, UnityEngine.Events.UnityAction onToggle)
+        private void BuildVolumeCard(Transform parent, float posY, Font font)
         {
-            GameObject rowObj = CreatePanel(rowName, parent, new Vector2(0f, posY), new Vector2(720f, 134f),
+            GameObject card = CreatePanel("VolumeCard", parent, new Vector2(0f, posY), new Vector2(720f, 186f),
+                SpriteGenerator.GetSettingRowSprite(), preserveAspect: false);
+            Image cardBg = card.GetComponent<Image>();
+            cardBg.type = Image.Type.Sliced;
+            cardBg.raycastTarget = false;
+
+            // Header row: icon + title + percentage readout
+            GameObject iconObj = CreatePanel("Icon", card.transform, new Vector2(58f, 46f), new Vector2(54f, 52f),
+                null, preserveAspect: true, anchorMin: new Vector2(0f, 0.5f), anchorMax: new Vector2(0f, 0.5f));
+            _volumeIconImg = iconObj.GetComponent<Image>();
+            _volumeIconImg.raycastTarget = false;
+
+            Text lbl = CreateStyledText("Label", card.transform, "Volume", font, 38,
+                new Color(0.95f, 0.91f, 1.0f), new Vector2(108f, 46f), new Vector2(280f, 58f),
+                new Color(0.10f, 0.04f, 0.22f, 0.60f), new Vector2(1.5f, -1.5f));
+            RectTransform lblRt = lbl.rectTransform;
+            lblRt.anchorMin = new Vector2(0f, 0.5f);
+            lblRt.anchorMax = new Vector2(0f, 0.5f);
+            lblRt.pivot = new Vector2(0f, 0.5f);
+            lblRt.anchoredPosition = new Vector2(108f, 46f);
+            lbl.alignment = TextAnchor.MiddleLeft;
+
+            _volumePercentText = CreateStyledText("PercentText", card.transform, "100%", font, 36,
+                new Color(0.84f, 0.94f, 1.0f), new Vector2(-46f, 46f), new Vector2(190f, 58f),
+                new Color(0.10f, 0.04f, 0.22f, 0.65f), new Vector2(1.5f, -1.5f));
+            RectTransform pctRt = _volumePercentText.rectTransform;
+            pctRt.anchorMin = new Vector2(1f, 0.5f);
+            pctRt.anchorMax = new Vector2(1f, 0.5f);
+            pctRt.pivot = new Vector2(1f, 0.5f);
+            pctRt.anchoredPosition = new Vector2(-46f, 46f);
+            _volumePercentText.alignment = TextAnchor.MiddleRight;
+
+            // Bottom row: [-] button, slider, [+] button
+            _volumeDownBtn = BuildVolumeStepButton(card.transform, "Btn_VolumeDown",
+                new Vector2(64f, -34f), new Vector2(0f, 0.5f), "-", 46, font, DecreaseVolume);
+            _volumeUpBtn = BuildVolumeStepButton(card.transform, "Btn_VolumeUp",
+                new Vector2(-64f, -34f), new Vector2(1f, 0.5f), "+", 44, font, IncreaseVolume);
+
+            GameObject sliderObj = CreateContainer("VolumeSlider", card.transform,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -34f), new Vector2(460f, 56f));
+            _volumeSlider = sliderObj.AddComponent<Slider>();
+            _volumeSlider.minValue = 0f;
+            _volumeSlider.maxValue = 1f;
+            _volumeSlider.wholeNumbers = false;
+            _volumeSlider.direction = Slider.Direction.LeftToRight;
+            _volumeSlider.transition = Selectable.Transition.None;
+
+            GameObject trackObj = CreateContainer("Background", sliderObj.transform,
+                new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(0f, 24f));
+            _volumeSliderTrackImg = trackObj.AddComponent<Image>();
+            _volumeSliderTrackImg.sprite = SpriteGenerator.GetVolumeSliderTrackSprite();
+            _volumeSliderTrackImg.type = Image.Type.Sliced;
+            _volumeSliderTrackImg.color = Color.white;
+
+            GameObject fillArea = CreateContainer("Fill Area", sliderObj.transform,
+                new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(-12f, 24f));
+            GameObject fillObj = CreateContainer("Fill", fillArea.transform,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            _volumeSliderFillImg = fillObj.AddComponent<Image>();
+            _volumeSliderFillImg.sprite = SpriteGenerator.GetVolumeSliderFillSprite();
+            _volumeSliderFillImg.type = Image.Type.Sliced;
+            _volumeSliderFillImg.color = Color.white;
+            _volumeSliderFillImg.raycastTarget = false;
+
+            GameObject handleArea = CreateContainer("Handle Slide Area", sliderObj.transform,
+                Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-44f, 0f));
+            GameObject handleObj = CreatePanel("Handle", handleArea.transform, Vector2.zero, new Vector2(52f, 52f),
+                SpriteGenerator.GetVolumeSliderKnobSprite(), preserveAspect: true);
+            _volumeSliderHandleImg = handleObj.GetComponent<Image>();
+
+            _volumeSlider.fillRect = fillObj.GetComponent<RectTransform>();
+            _volumeSlider.handleRect = handleObj.GetComponent<RectTransform>();
+            _volumeSlider.targetGraphic = _volumeSliderHandleImg;
+            _volumeSlider.onValueChanged.AddListener(OnVolumeSliderChanged);
+        }
+
+        private Button BuildVolumeStepButton(Transform parent, string name, Vector2 anchoredPos, Vector2 anchor,
+            string symbol, int fontSize, Font font, UnityEngine.Events.UnityAction onClick)
+        {
+            GameObject btnObj = CreatePanel(name, parent, anchoredPos, new Vector2(72f, 62f),
+                SpriteGenerator.GetVolumeStepButtonSprite(), preserveAspect: false,
+                anchorMin: anchor, anchorMax: anchor);
+            Image btnImg = btnObj.GetComponent<Image>();
+            btnImg.type = Image.Type.Sliced;
+
+            Button btn = btnObj.AddComponent<Button>();
+            btn.targetGraphic = btnImg;
+            btn.onClick.AddListener(onClick);
+
+            Text txt = CreateStyledText("Symbol", btnObj.transform, symbol, font, fontSize,
+                Color.white, new Vector2(0f, 2f), new Vector2(64f, 56f),
+                new Color(0.10f, 0.04f, 0.22f, 0.70f), new Vector2(1.5f, -1.5f));
+            txt.alignment = TextAnchor.MiddleCenter;
+            return btn;
+        }
+
+        private void BuildMuteRow(Transform parent, float posY, Font font)
+        {
+            GameObject rowObj = CreatePanel("MuteRow", parent, new Vector2(0f, posY), new Vector2(720f, 114f),
                 SpriteGenerator.GetSettingRowSprite(), preserveAspect: false);
             Image rowBg = rowObj.GetComponent<Image>();
             rowBg.type = Image.Type.Sliced;
             rowBg.raycastTarget = false;
 
-            GameObject iconObj = CreatePanel("Icon", rowObj.transform, new Vector2(78f, 0f), new Vector2(72f, 68f),
+            GameObject iconObj = CreatePanel("Icon", rowObj.transform, new Vector2(58f, 0f), new Vector2(56f, 54f),
+                null, preserveAspect: true, anchorMin: new Vector2(0f, 0.5f), anchorMax: new Vector2(0f, 0.5f));
+            _muteIconImg = iconObj.GetComponent<Image>();
+            _muteIconImg.raycastTarget = false;
+
+            Text lbl = CreateStyledText("Label", rowObj.transform, "Mute Audio", font, 38,
+                new Color(0.95f, 0.91f, 1.0f), new Vector2(108f, 0f), new Vector2(320f, 62f),
+                new Color(0.10f, 0.04f, 0.22f, 0.60f), new Vector2(1.5f, -1.5f));
+            RectTransform lblRt = lbl.rectTransform;
+            lblRt.anchorMin = new Vector2(0f, 0.5f);
+            lblRt.anchorMax = new Vector2(0f, 0.5f);
+            lblRt.pivot = new Vector2(0f, 0.5f);
+            lblRt.anchoredPosition = new Vector2(108f, 0f);
+            lbl.alignment = TextAnchor.MiddleLeft;
+
+            GameObject btnObj = CreatePanel("Btn_MuteToggle", rowObj.transform, new Vector2(-126f, 0f), new Vector2(196f, 66f),
+                SpriteGenerator.GetMutePillButtonSprite(_isMuted), preserveAspect: false,
+                anchorMin: new Vector2(1f, 0.5f), anchorMax: new Vector2(1f, 0.5f));
+            _muteBtnImg = btnObj.GetComponent<Image>();
+            _muteBtnImg.type = Image.Type.Sliced;
+
+            _muteToggleBtn = btnObj.AddComponent<Button>();
+            _muteToggleBtn.targetGraphic = _muteBtnImg;
+            _muteToggleBtn.onClick.AddListener(ToggleMuteAudio);
+
+            _muteBtnLabel = CreateStyledText("Label", btnObj.transform, _isMuted ? "UNMUTE" : "MUTE", font, 30,
+                Color.white, Vector2.zero, new Vector2(180f, 54f),
+                new Color(0.10f, 0.04f, 0.22f, 0.70f), new Vector2(1.5f, -1.5f));
+        }
+
+        private void BuildChannelsRow(Transform parent, float posY, Font font)
+        {
+            GameObject rowContainer = CreateContainer("ChannelsRow", parent,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, posY), new Vector2(720f, 114f));
+
+            BuildCompactChannelTile(rowContainer.transform, "SoundTile", -186f, "Sound", font,
+                ref _soundIconImg, ref _soundToggleImg, ToggleSound);
+            BuildCompactChannelTile(rowContainer.transform, "MusicTile", 186f, "Music", font,
+                ref _musicIconImg, ref _musicToggleImg, ToggleMusic);
+        }
+
+        private void BuildCompactChannelTile(Transform parent, string tileName, float posX, string title, Font font,
+            ref Image iconImgRef, ref Image toggleImgRef, UnityEngine.Events.UnityAction onToggle)
+        {
+            GameObject tileObj = CreatePanel(tileName, parent, new Vector2(posX, 0f), new Vector2(348f, 114f),
+                SpriteGenerator.GetSettingRowSprite(), preserveAspect: false);
+            Image tileBg = tileObj.GetComponent<Image>();
+            tileBg.type = Image.Type.Sliced;
+            tileBg.raycastTarget = false;
+
+            GameObject iconObj = CreatePanel("Icon", tileObj.transform, new Vector2(46f, 0f), new Vector2(46f, 44f),
                 null, preserveAspect: true, anchorMin: new Vector2(0f, 0.5f), anchorMax: new Vector2(0f, 0.5f));
             iconImgRef = iconObj.GetComponent<Image>();
             iconImgRef.raycastTarget = false;
 
-            Text lbl = CreateStyledText("Label", rowObj.transform, title, font, 42,
-                new Color(0.95f, 0.91f, 1.0f), new Vector2(318f, 0f), new Vector2(300f, 68f),
+            Text lbl = CreateStyledText("Label", tileObj.transform, title, font, 31,
+                new Color(0.95f, 0.91f, 1.0f), new Vector2(82f, 0f), new Vector2(132f, 56f),
                 new Color(0.10f, 0.04f, 0.22f, 0.60f), new Vector2(1.5f, -1.5f));
+            RectTransform lblRt = lbl.rectTransform;
+            lblRt.anchorMin = new Vector2(0f, 0.5f);
+            lblRt.anchorMax = new Vector2(0f, 0.5f);
+            lblRt.pivot = new Vector2(0f, 0.5f);
+            lblRt.anchoredPosition = new Vector2(82f, 0f);
             lbl.alignment = TextAnchor.MiddleLeft;
 
-            GameObject swObj = CreatePanel("Switch", rowObj.transform, new Vector2(-115f, 0f), new Vector2(158f, 72f),
+            GameObject swObj = CreatePanel("Switch", tileObj.transform, new Vector2(-68f, 0f), new Vector2(116f, 54f),
                 null, preserveAspect: true, anchorMin: new Vector2(1f, 0.5f), anchorMax: new Vector2(1f, 0.5f));
             toggleImgRef = swObj.GetComponent<Image>();
             Button swBtn = swObj.AddComponent<Button>();
@@ -1325,16 +1868,78 @@ namespace BlockMergePuzzle.UI
             RebindButton(backdropBtn, () => SetSettingsOpen(false));
 
             Transform dialog = settingsTr.Find("DialogBox");
-            if (dialog == null) return;
-            RebindButton(dialog.Find("Btn_Close")?.GetComponent<Button>(), () => SetSettingsOpen(false));
-
-            Transform card = dialog.Find("SettingsCard");
-            if (card != null)
+            Transform card = dialog != null ? dialog.Find("SettingsCard") : null;
+            if (dialog == null || card == null ||
+                card.Find("VolumeCard/VolumeSlider") == null ||
+                card.Find("MuteRow/Btn_MuteToggle") == null ||
+                card.Find("ChannelsRow/SoundTile") == null ||
+                card.Find("ChannelsRow/MusicTile") == null)
             {
-                BindSettingRow(card.Find("SoundRow"), ref _soundIconImg, ref _soundToggleImg, ToggleSound);
-                BindSettingRow(card.Find("MusicRow"), ref _musicIconImg, ref _musicToggleImg, ToggleMusic);
-                BindSettingRow(card.Find("VibrationRow"), ref _vibrationIconImg, ref _vibrationToggleImg, ToggleVibration);
+                RebuildSettingsPanel();
+                return;
             }
+
+            SetImageSprite(dialog, GemSpriteManager.GetSettingSprite("Group 331"));
+            Transform closeTr = dialog.Find("Btn_Close");
+            SetImageSprite(closeTr, GemSpriteManager.GetSettingSprite("X (1)"));
+            RebindButton(closeTr?.GetComponent<Button>(), () => SetSettingsOpen(false));
+
+            // Volume Card
+            Transform volCard = card.Find("VolumeCard");
+            SetImageSprite(volCard, SpriteGenerator.GetSettingRowSprite(), Image.Type.Sliced);
+            _volumeIconImg = volCard.Find("Icon")?.GetComponent<Image>();
+            _volumePercentText = volCard.Find("PercentText")?.GetComponent<Text>();
+
+            Transform downTr = volCard.Find("Btn_VolumeDown");
+            SetImageSprite(downTr, SpriteGenerator.GetVolumeStepButtonSprite(), Image.Type.Sliced);
+            _volumeDownBtn = downTr?.GetComponent<Button>();
+            RebindButton(_volumeDownBtn, DecreaseVolume);
+
+            Transform upTr = volCard.Find("Btn_VolumeUp");
+            SetImageSprite(upTr, SpriteGenerator.GetVolumeStepButtonSprite(), Image.Type.Sliced);
+            _volumeUpBtn = upTr?.GetComponent<Button>();
+            RebindButton(_volumeUpBtn, IncreaseVolume);
+
+            Transform sliderTr = volCard.Find("VolumeSlider");
+            _volumeSlider = sliderTr?.GetComponent<Slider>();
+            if (_volumeSlider != null)
+            {
+                Transform bgTr = sliderTr.Find("Background");
+                _volumeSliderTrackImg = bgTr?.GetComponent<Image>();
+                SetImageSprite(bgTr, SpriteGenerator.GetVolumeSliderTrackSprite(), Image.Type.Sliced);
+
+                Transform fillTr = sliderTr.Find("Fill Area/Fill");
+                _volumeSliderFillImg = fillTr?.GetComponent<Image>();
+                SetImageSprite(fillTr, SpriteGenerator.GetVolumeSliderFillSprite(), Image.Type.Sliced);
+
+                Transform handleTr = sliderTr.Find("Handle Slide Area/Handle");
+                _volumeSliderHandleImg = handleTr?.GetComponent<Image>();
+                SetImageSprite(handleTr, SpriteGenerator.GetVolumeSliderKnobSprite(), Image.Type.Simple);
+
+                _volumeSlider.onValueChanged.RemoveAllListeners();
+                _volumeSlider.onValueChanged.AddListener(OnVolumeSliderChanged);
+            }
+
+            // Mute Row
+            Transform muteRow = card.Find("MuteRow");
+            SetImageSprite(muteRow, SpriteGenerator.GetSettingRowSprite(), Image.Type.Sliced);
+            _muteIconImg = muteRow.Find("Icon")?.GetComponent<Image>();
+            Transform muteBtnTr = muteRow.Find("Btn_MuteToggle");
+            _muteBtnImg = muteBtnTr?.GetComponent<Image>();
+            _muteBtnLabel = muteBtnTr?.Find("Label")?.GetComponent<Text>();
+            _muteToggleBtn = muteBtnTr?.GetComponent<Button>();
+            RebindButton(_muteToggleBtn, ToggleMuteAudio);
+
+            // Channels Row
+            Transform channelsRow = card.Find("ChannelsRow");
+            Transform soundTile = channelsRow.Find("SoundTile");
+            SetImageSprite(soundTile, SpriteGenerator.GetSettingRowSprite(), Image.Type.Sliced);
+            BindSettingRow(soundTile, ref _soundIconImg, ref _soundToggleImg, ToggleSound);
+
+            Transform musicTile = channelsRow.Find("MusicTile");
+            SetImageSprite(musicTile, SpriteGenerator.GetSettingRowSprite(), Image.Type.Sliced);
+            BindSettingRow(musicTile, ref _musicIconImg, ref _musicToggleImg, ToggleMusic);
+
             UpdateSettingViews();
             _settingsPanel.SetActive(false);
         }
@@ -1552,7 +2157,11 @@ namespace BlockMergePuzzle.UI
             _activeTabIndex = tabIndex;
 
             if (_homeContentRoot != null) _homeContentRoot.SetActive(tabIndex == 1);
-            if (_shopPanel != null) _shopPanel.SetActive(tabIndex == 0);
+            if (_shopPanel != null)
+            {
+                _shopPanel.SetActive(tabIndex == 0);
+                if (tabIndex == 0) SetShopScrollPosition(1f);
+            }
             if (_collectionPanel != null) _collectionPanel.SetActive(tabIndex == 2);
 
             Sprite activeSp = GemSpriteManager.GetHomeSceneSprite("Group 320");
@@ -1595,7 +2204,7 @@ namespace BlockMergePuzzle.UI
 
         public void OnPlayClicked()
         {
-            if (_isLoadingLevel) return;
+            if (_isLoadingLevel || LevelLoadingTransition.IsTransitioning) return;
             if (SoundManager.Instance != null) SoundManager.Instance.PlayButton();
             if (_playBtnRect != null && Application.isPlaying) StartCoroutine(CoPunch(_playBtnRect));
 
@@ -1610,19 +2219,19 @@ namespace BlockMergePuzzle.UI
             {
                 CustomLevelRepository.PendingRuntimeLevelNumber = 0;
                 _isLoadingLevel = true;
-                SceneManager.LoadScene(targetScene);
+                LevelLoadingTransition.LoadScene(targetScene);
             }
             else if (CustomLevelRepository.HasLevel(targetLevel) && Application.CanStreamedLevelBeLoaded("MainScene"))
             {
                 CustomLevelRepository.PendingRuntimeLevelNumber = targetLevel;
                 _isLoadingLevel = true;
-                SceneManager.LoadScene("MainScene");
+                LevelLoadingTransition.LoadScene("MainScene");
             }
             else if (Application.CanStreamedLevelBeLoaded("MainScene"))
             {
                 CustomLevelRepository.PendingRuntimeLevelNumber = 0;
                 _isLoadingLevel = true;
-                SceneManager.LoadScene("MainScene");
+                LevelLoadingTransition.LoadScene("MainScene");
             }
             else
             {
@@ -1650,17 +2259,809 @@ namespace BlockMergePuzzle.UI
         private void OnLivesPillClicked()
         {
             if (SoundManager.Instance != null) SoundManager.Instance.PlayButton();
-            int lives = PlayerPrefs.GetInt(PrefLivesKey, DefaultLives);
-            if (lives >= MaxLives)
+            Transform livesBtnTr = transform.Find("TopBar/Btn_Lives");
+            if (livesBtnTr != null && Application.isPlaying && gameObject.activeInHierarchy)
             {
-                ShowToast("Tim đã đầy!");
+                StartCoroutine(CoPunchAddLivesRect(livesBtnTr as RectTransform, 1.08f, 0.14f));
+            }
+            SetAddLivesOpen(true, animate: Application.isPlaying);
+        }
+
+        #region Add More Lives Popup
+
+        public void RebuildAddLivesPanel()
+        {
+            Transform existing = transform.Find("AddLivesPanel");
+            if (existing != null)
+            {
+                if (Application.isPlaying) Destroy(existing.gameObject);
+                else DestroyImmediate(existing.gameObject);
+            }
+            _addLivesPanel = null;
+            _addLivesAnimCoroutine = null;
+
+            Font fallbackFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (fallbackFont == null) fallbackFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            BuildAddLivesPanel(fallbackFont);
+
+            Transform feedbackTr = transform.Find("FeedbackBanner");
+            if (_addLivesPanel != null && feedbackTr != null)
+            {
+                int targetIdx = feedbackTr.GetSiblingIndex();
+                _addLivesPanel.transform.SetSiblingIndex(Mathf.Max(0, targetIdx));
+                feedbackTr.SetAsLastSibling();
+            }
+        }
+
+        public void SetAddLivesOpen(bool open, bool animate = true)
+        {
+            if (_addLivesPanel == null)
+            {
+                Transform existing = transform.Find("AddLivesPanel");
+                if (existing != null)
+                {
+                    BindAddLivesPanel(existing);
+                }
+                else
+                {
+                    Font fallbackFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                    if (fallbackFont == null) fallbackFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                    BuildAddLivesPanel(fallbackFont);
+                }
+            }
+
+            if (_addLivesPanel == null) return;
+
+            if (_addLivesAnimCoroutine != null)
+            {
+                StopCoroutine(_addLivesAnimCoroutine);
+                _addLivesAnimCoroutine = null;
+            }
+
+            if (open)
+            {
+                EnsureAddLivesPanelSprites();
+                RefreshAddLivesPanelContent();
+                _addLivesPanel.SetActive(true);
+
+                Transform feedbackTr = transform.Find("FeedbackBanner");
+                if (feedbackTr != null)
+                {
+                    int targetIdx = feedbackTr.GetSiblingIndex();
+                    if (_addLivesPanel.transform.GetSiblingIndex() > targetIdx)
+                    {
+                        _addLivesPanel.transform.SetSiblingIndex(targetIdx);
+                    }
+                    else
+                    {
+                        _addLivesPanel.transform.SetSiblingIndex(Mathf.Max(0, targetIdx - 1));
+                    }
+                    feedbackTr.SetAsLastSibling();
+                }
+                else
+                {
+                    _addLivesPanel.transform.SetAsLastSibling();
+                }
+
+                if (animate && Application.isPlaying && gameObject.activeInHierarchy)
+                {
+                    _addLivesAnimCoroutine = StartCoroutine(CoAnimateAddLivesOpen());
+                }
+                else
+                {
+                    if (_addLivesCanvasGroup != null)
+                    {
+                        _addLivesCanvasGroup.alpha = 1f;
+                        _addLivesCanvasGroup.interactable = true;
+                        _addLivesCanvasGroup.blocksRaycasts = true;
+                    }
+                    if (_addLivesDialogRect != null)
+                    {
+                        _addLivesDialogRect.localScale = Vector3.one;
+                    }
+                }
             }
             else
             {
-                SetActiveTab(0, playSound: false);
-                ShowToast("Mua gói Cosmic trong Shop để nhận thêm tài nguyên!");
+                if (_addLivesCanvasGroup != null)
+                {
+                    _addLivesCanvasGroup.alpha = 0f;
+                    _addLivesCanvasGroup.interactable = false;
+                    _addLivesCanvasGroup.blocksRaycasts = false;
+                }
+                _addLivesPanel.SetActive(false);
             }
         }
+
+        private IEnumerator CoAnimateAddLivesOpen()
+        {
+            if (_addLivesCanvasGroup != null)
+            {
+                _addLivesCanvasGroup.alpha = 0f;
+                _addLivesCanvasGroup.interactable = true;
+                _addLivesCanvasGroup.blocksRaycasts = true;
+            }
+            if (_addLivesDialogRect != null)
+            {
+                _addLivesDialogRect.localScale = Vector3.one * 0.86f;
+            }
+
+            const float duration = 0.22f;
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float easeOutBack = 1f + 2.2f * Mathf.Pow(t - 1f, 3f) + 1.2f * Mathf.Pow(t - 1f, 2f);
+                if (_addLivesCanvasGroup != null)
+                {
+                    _addLivesCanvasGroup.alpha = Mathf.Clamp01(t * 1.4f);
+                }
+                if (_addLivesDialogRect != null)
+                {
+                    float s = Mathf.LerpUnclamped(0.86f, 1.0f, easeOutBack);
+                    _addLivesDialogRect.localScale = new Vector3(s, s, 1f);
+                }
+                yield return null;
+            }
+
+            if (_addLivesCanvasGroup != null) _addLivesCanvasGroup.alpha = 1f;
+            if (_addLivesDialogRect != null) _addLivesDialogRect.localScale = Vector3.one;
+            _addLivesAnimCoroutine = null;
+        }
+
+        private IEnumerator CoPunchAddLivesRect(RectTransform rect, float peakScale, float duration)
+        {
+            if (rect == null) yield break;
+            float half = duration * 0.5f;
+            float t = 0f;
+            while (t < half && rect != null)
+            {
+                t += Time.unscaledDeltaTime;
+                float s = Mathf.Lerp(1f, peakScale, Mathf.Clamp01(t / half));
+                rect.localScale = new Vector3(s, s, 1f);
+                yield return null;
+            }
+            t = 0f;
+            while (t < half && rect != null)
+            {
+                t += Time.unscaledDeltaTime;
+                float s = Mathf.Lerp(peakScale, 1f, Mathf.Clamp01(t / half));
+                rect.localScale = new Vector3(s, s, 1f);
+                yield return null;
+            }
+            if (rect != null) rect.localScale = Vector3.one;
+        }
+
+        private void UpdateAddLivesDynamicLabels()
+        {
+            int lives = Mathf.Clamp(PlayerPrefs.GetInt(PrefLivesKey, DefaultLives), 0, MaxLives);
+            string livesStr = (_livesCountText != null && !string.IsNullOrEmpty(_livesCountText.text))
+                ? _livesCountText.text
+                : lives.ToString();
+            if (_addLivesHeartCountText != null && _addLivesHeartCountText.text != livesStr)
+            {
+                _addLivesHeartCountText.text = livesStr;
+            }
+
+            string timerStr = (_livesStatusText != null && !string.IsNullOrEmpty(_livesStatusText.text))
+                ? _livesStatusText.text
+                : (lives >= MaxLives ? "FULL" : "19:40");
+            if (lives >= MaxLives && string.Equals(timerStr, "Full", StringComparison.OrdinalIgnoreCase))
+            {
+                timerStr = "FULL";
+            }
+            if (_addLivesTimerText != null && _addLivesTimerText.text != timerStr)
+            {
+                _addLivesTimerText.text = timerStr;
+            }
+        }
+
+        private void RefreshAddLivesPanelContent()
+        {
+            UpdateAddLivesDynamicLabels();
+
+            if (_addLivesRefillCostText != null) _addLivesRefillCostText.text = _refillLivesCoinCost.ToString();
+            if (_addLivesStarterCoinsText != null) _addLivesStarterCoinsText.text = _starterBrickCoins.ToString();
+            if (_addLivesDiscountTagText != null) _addLivesDiscountTagText.text = _starterBrickDiscountText;
+            if (_addLivesStarterPriceText != null) _addLivesStarterPriceText.text = _starterBrickPriceText;
+
+            string qtyText = "x" + Mathf.Max(1, _starterBrickBoosterCount);
+            if (_addLivesBooster1CountText != null) _addLivesBooster1CountText.text = qtyText;
+            if (_addLivesBooster2CountText != null) _addLivesBooster2CountText.text = qtyText;
+            if (_addLivesBooster3CountText != null) _addLivesBooster3CountText.text = qtyText;
+        }
+
+        private void EnsureAddLivesPanelSprites()
+        {
+            if (_addLivesPanel == null) return;
+            Transform root = _addLivesPanel.transform;
+            Transform dialog = root.Find("Dialog");
+            if (dialog == null) return;
+
+            Image cardImg = dialog.GetComponent<Image>();
+            if (cardImg != null)
+            {
+                cardImg.sprite = GemSpriteManager.GetAddLivesSprite("add_lives_card_frame")
+                    ?? BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesCardFrameSprite();
+                cardImg.type = Image.Type.Simple;
+                cardImg.preserveAspect = true;
+                cardImg.color = Color.white;
+            }
+
+            Image closeImg = dialog.Find("Btn_Close")?.GetComponent<Image>();
+            if (closeImg != null)
+            {
+                closeImg.sprite = GemSpriteManager.GetSettingSprite("X (1)");
+                closeImg.type = Image.Type.Simple;
+                closeImg.preserveAspect = true;
+                closeImg.color = Color.white;
+            }
+
+            Image glowImg = dialog.Find("HeroHeartGlow")?.GetComponent<Image>();
+            if (glowImg != null)
+            {
+                glowImg.sprite = GemSpriteManager.GetWinHelperSprite("win_radial_glow")
+                    ?? BlockMergePuzzle.Utils.SpriteGenerator.GetRadialGlowSprite();
+                glowImg.type = Image.Type.Simple;
+                glowImg.preserveAspect = false;
+                glowImg.color = new Color(1.0f, 0.36f, 0.64f, 0.56f);
+            }
+
+            Image heartImg = dialog.Find("HeroHeart")?.GetComponent<Image>();
+            if (heartImg != null)
+            {
+                heartImg.sprite = GemSpriteManager.GetAddLivesSprite("add_lives_hero_heart")
+                    ?? BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesHeroHeartSprite();
+                heartImg.type = Image.Type.Simple;
+                heartImg.preserveAspect = true;
+                heartImg.color = Color.white;
+            }
+
+            Image refillBg = dialog.Find("Btn_Refill")?.GetComponent<Image>();
+            if (refillBg != null)
+            {
+                refillBg.sprite = GemSpriteManager.GetAddLivesSprite("add_lives_green_btn")
+                    ?? BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesGreenButtonSprite();
+                refillBg.type = Image.Type.Sliced;
+                refillBg.color = Color.white;
+            }
+
+            Image refillCoin = dialog.Find("Btn_Refill/Icon_Coin")?.GetComponent<Image>();
+            if (refillCoin != null)
+            {
+                refillCoin.sprite = GemSpriteManager.GetWinSceneSprite("Coin");
+                refillCoin.type = Image.Type.Simple;
+                refillCoin.preserveAspect = true;
+                refillCoin.color = Color.white;
+            }
+
+            Image adBg = dialog.Find("Btn_AdFree")?.GetComponent<Image>();
+            if (adBg != null)
+            {
+                adBg.sprite = GemSpriteManager.GetAddLivesSprite("add_lives_purple_btn")
+                    ?? BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesPurpleButtonSprite();
+                adBg.type = Image.Type.Sliced;
+                adBg.color = Color.white;
+            }
+
+            Image adIcon = dialog.Find("Btn_AdFree/Icon_AdPlay")?.GetComponent<Image>();
+            if (adIcon != null)
+            {
+                adIcon.sprite = GemSpriteManager.GetAddLivesSprite("add_lives_ad_play_icon")
+                    ?? BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesAdPlayIconSprite();
+                adIcon.type = Image.Type.Simple;
+                adIcon.preserveAspect = true;
+                adIcon.color = Color.white;
+            }
+
+            Image offerBoxBg = dialog.Find("OfferBox")?.GetComponent<Image>();
+            if (offerBoxBg != null)
+            {
+                offerBoxBg.sprite = GemSpriteManager.GetAddLivesSprite("add_lives_offer_box")
+                    ?? BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesOfferBoxSprite();
+                offerBoxBg.type = Image.Type.Sliced;
+                offerBoxBg.color = Color.white;
+            }
+
+            Image coinsStackImg = dialog.Find("OfferBox/Icon_Coins")?.GetComponent<Image>();
+            if (coinsStackImg != null)
+            {
+                coinsStackImg.sprite = GemSpriteManager.GetWinSceneSprite("Coins");
+                coinsStackImg.type = Image.Type.Simple;
+                coinsStackImg.preserveAspect = true;
+                coinsStackImg.color = Color.white;
+            }
+
+            Image trayBg = dialog.Find("OfferBox/BoosterTray")?.GetComponent<Image>();
+            if (trayBg != null)
+            {
+                trayBg.sprite = GemSpriteManager.GetAddLivesSprite("add_lives_booster_tray")
+                    ?? BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesBoosterTraySprite();
+                trayBg.type = Image.Type.Sliced;
+                trayBg.color = Color.white;
+            }
+
+            Image b1Img = dialog.Find("OfferBox/BoosterTray/Icon_Booster1")?.GetComponent<Image>();
+            if (b1Img != null)
+            {
+                b1Img.sprite = GemSpriteManager.GetBoosterSprite("booster1");
+                b1Img.type = Image.Type.Simple;
+                b1Img.preserveAspect = true;
+                b1Img.color = Color.white;
+            }
+
+            Image b2Img = dialog.Find("OfferBox/BoosterTray/Icon_Booster2")?.GetComponent<Image>();
+            if (b2Img != null)
+            {
+                b2Img.sprite = GemSpriteManager.GetBoosterSprite("booster2");
+                b2Img.type = Image.Type.Simple;
+                b2Img.preserveAspect = true;
+                b2Img.color = Color.white;
+            }
+
+            Image b3Img = dialog.Find("OfferBox/BoosterTray/Icon_Booster3")?.GetComponent<Image>();
+            if (b3Img != null)
+            {
+                b3Img.sprite = GemSpriteManager.GetBoosterSprite("booster3");
+                b3Img.type = Image.Type.Simple;
+                b3Img.preserveAspect = true;
+                b3Img.color = Color.white;
+            }
+
+            Image discountBg = dialog.Find("OfferBox/DiscountTag")?.GetComponent<Image>();
+            if (discountBg != null)
+            {
+                discountBg.sprite = GemSpriteManager.GetAddLivesSprite("add_lives_discount_tag")
+                    ?? BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesDiscountTagSprite();
+                discountBg.type = Image.Type.Simple;
+                discountBg.preserveAspect = true;
+                discountBg.color = Color.white;
+            }
+
+            Image starterBg = dialog.Find("Btn_StarterBrick")?.GetComponent<Image>();
+            if (starterBg != null)
+            {
+                starterBg.sprite = GemSpriteManager.GetAddLivesSprite("add_lives_starter_bar")
+                    ?? BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesStarterBarSprite();
+                starterBg.type = Image.Type.Sliced;
+                starterBg.color = Color.white;
+            }
+
+            Image pricePillBg = dialog.Find("Btn_StarterBrick/PricePill")?.GetComponent<Image>();
+            if (pricePillBg != null)
+            {
+                pricePillBg.sprite = GemSpriteManager.GetAddLivesSprite("add_lives_price_pill")
+                    ?? BlockMergePuzzle.Utils.SpriteGenerator.GetAddLivesPricePillSprite();
+                pricePillBg.type = Image.Type.Sliced;
+                pricePillBg.color = Color.white;
+            }
+
+            Image shineImg = (dialog.Find("Btn_StarterBrick/ShineClip/ShineSweep") ?? dialog.Find("Btn_StarterBrick/ShineSweep"))?.GetComponent<Image>();
+            if (shineImg != null)
+            {
+                shineImg.sprite = GemSpriteManager.GetWinHelperSprite("win_shine_sweep")
+                    ?? BlockMergePuzzle.Utils.SpriteGenerator.GetWinShineSweepSprite();
+                shineImg.type = Image.Type.Simple;
+                shineImg.color = new Color(1f, 1f, 1f, 0.24f);
+            }
+        }
+
+        private void BindAddLivesPanel(Transform panelTr)
+        {
+            if (panelTr == null) return;
+            _addLivesPanel = panelTr.gameObject;
+            _addLivesCanvasGroup = _addLivesPanel.GetComponent<CanvasGroup>();
+            if (_addLivesCanvasGroup == null) _addLivesCanvasGroup = _addLivesPanel.AddComponent<CanvasGroup>();
+
+            Transform dialog = panelTr.Find("Dialog");
+            if (dialog == null || dialog.Find("Btn_StarterBrick/ShineClip/ShineSweep") == null || dialog.Find("HeroHeartGlow") == null)
+            {
+                RebuildAddLivesPanel();
+                return;
+            }
+
+            _addLivesDialogRect = dialog.GetComponent<RectTransform>();
+            _addLivesHeroHeartRect = dialog.Find("HeroHeart")?.GetComponent<RectTransform>();
+            _addLivesStarterShineRect = dialog.Find("Btn_StarterBrick/ShineClip/ShineSweep")?.GetComponent<RectTransform>();
+
+            _addLivesHeartCountText = dialog.Find("HeroHeart/Txt_LivesCount")?.GetComponent<Text>();
+            _addLivesTimerText = dialog.Find("Txt_Timer")?.GetComponent<Text>();
+            _addLivesRefillCostText = dialog.Find("Btn_Refill/Txt_Cost")?.GetComponent<Text>();
+            _addLivesStarterCoinsText = dialog.Find("OfferBox/Txt_CoinsCount")?.GetComponent<Text>();
+            _addLivesDiscountTagText = dialog.Find("OfferBox/DiscountTag/Txt_Discount")?.GetComponent<Text>();
+            _addLivesStarterPriceText = dialog.Find("Btn_StarterBrick/PricePill/Txt_Price")?.GetComponent<Text>();
+
+            _addLivesBooster1CountText = dialog.Find("OfferBox/BoosterTray/Txt_Count1")?.GetComponent<Text>();
+            _addLivesBooster2CountText = dialog.Find("OfferBox/BoosterTray/Txt_Count2")?.GetComponent<Text>();
+            _addLivesBooster3CountText = dialog.Find("OfferBox/BoosterTray/Txt_Count3")?.GetComponent<Text>();
+
+            Button backdropBtn = panelTr.GetComponent<Button>();
+            if (backdropBtn != null)
+            {
+                backdropBtn.onClick.RemoveAllListeners();
+                backdropBtn.onClick.AddListener(OnAddLivesCloseClicked);
+            }
+
+            Button closeBtn = dialog.Find("Btn_Close")?.GetComponent<Button>();
+            if (closeBtn != null)
+            {
+                closeBtn.onClick.RemoveAllListeners();
+                closeBtn.onClick.AddListener(OnAddLivesCloseClicked);
+            }
+
+            _addLivesRefillBtn = dialog.Find("Btn_Refill")?.GetComponent<Button>();
+            if (_addLivesRefillBtn != null)
+            {
+                _addLivesRefillBtn.onClick.RemoveAllListeners();
+                _addLivesRefillBtn.onClick.AddListener(OnRefillLivesCoinsClicked);
+            }
+
+            _addLivesAdBtn = dialog.Find("Btn_AdFree")?.GetComponent<Button>();
+            if (_addLivesAdBtn != null)
+            {
+                _addLivesAdBtn.onClick.RemoveAllListeners();
+                _addLivesAdBtn.onClick.AddListener(OnFreeAdLifeClicked);
+            }
+
+            _addLivesStarterBtn = dialog.Find("Btn_StarterBrick")?.GetComponent<Button>();
+            if (_addLivesStarterBtn != null)
+            {
+                _addLivesStarterBtn.onClick.RemoveAllListeners();
+                _addLivesStarterBtn.onClick.AddListener(OnBuyStarterBrickClicked);
+            }
+
+            EnsureAddLivesPanelSprites();
+            RefreshAddLivesPanelContent();
+            _addLivesPanel.SetActive(false);
+        }
+
+        private void BuildAddLivesPanel(Font fallbackFont)
+        {
+            if (fallbackFont == null)
+            {
+                fallbackFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                if (fallbackFont == null) fallbackFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            }
+
+            Font displayFont = GetResolvedLevelNumberFont();
+            if (displayFont == null) displayFont = fallbackFont;
+            FontStyle displayStyle = GetResolvedLevelNumberFontStyle(displayFont);
+
+            // Full-screen cosmic dark overlay
+            GameObject panelGo = new GameObject("AddLivesPanel", typeof(RectTransform), typeof(CanvasGroup), typeof(Image), typeof(Button));
+            panelGo.transform.SetParent(transform, false);
+            RectTransform panelRt = panelGo.GetComponent<RectTransform>();
+            panelRt.anchorMin = Vector2.zero;
+            panelRt.anchorMax = Vector2.one;
+            panelRt.offsetMin = Vector2.zero;
+            panelRt.offsetMax = Vector2.zero;
+
+            Image backdropImg = panelGo.GetComponent<Image>();
+            backdropImg.color = new Color(0.05f, 0.03f, 0.14f, 0.80f);
+            backdropImg.raycastTarget = true;
+
+            Button backdropBtn = panelGo.GetComponent<Button>();
+            backdropBtn.transition = Selectable.Transition.None;
+            backdropBtn.onClick.AddListener(OnAddLivesCloseClicked);
+
+            _addLivesPanel = panelGo;
+            _addLivesCanvasGroup = panelGo.GetComponent<CanvasGroup>();
+
+            // Faceted purple crystal dialog container (aspect-preserving sculpted card with top plaque)
+            RectTransform dialog = CreateAddLivesRect("Dialog", panelRt, new Vector2(0f, 12f), new Vector2(860f, 1110f));
+            Image dialogBg = dialog.gameObject.AddComponent<Image>();
+            dialogBg.raycastTarget = true;
+            _addLivesDialogRect = dialog;
+
+            // Header title container positioned directly over the sculpted top plaque
+            RectTransform headerRt = CreateAddLivesRect("HeaderBanner", dialog, new Vector2(0f, 476f), new Vector2(560f, 96f));
+            Text headerTxt = CreateAddLivesText("Txt_Title", headerRt, "ADD MORE LIVES", displayFont, 48, displayStyle, Color.white, TextAnchor.MiddleCenter);
+            headerTxt.rectTransform.anchoredPosition = new Vector2(0f, 0f);
+            headerTxt.rectTransform.sizeDelta = new Vector2(520f, 82f);
+            AddLivesTextShadow(headerTxt, new Color(0.16f, 0.05f, 0.36f, 0.88f), new Vector2(0f, -3f));
+
+            // Top-right octagonal close button
+            RectTransform closeRt = CreateAddLivesRect("Btn_Close", dialog, new Vector2(352f, 438f), new Vector2(108f, 108f));
+            Image closeImg = closeRt.gameObject.AddComponent<Image>();
+            closeImg.raycastTarget = true;
+            Button closeBtn = closeRt.gameObject.AddComponent<Button>();
+            closeBtn.targetGraphic = closeImg;
+            closeBtn.onClick.AddListener(OnAddLivesCloseClicked);
+
+            // Soft rose-pink halo behind Hero Heart
+            RectTransform glowRt = CreateAddLivesRect("HeroHeartGlow", dialog, new Vector2(0f, 250f), new Vector2(380f, 330f));
+            Image glowImg = glowRt.gameObject.AddComponent<Image>();
+            glowImg.raycastTarget = false;
+
+            // Hero Heart with orbit ring
+            RectTransform heartRt = CreateAddLivesRect("HeroHeart", dialog, new Vector2(0f, 250f), new Vector2(436f, 332f));
+            Image heartImg = heartRt.gameObject.AddComponent<Image>();
+            heartImg.raycastTarget = false;
+            _addLivesHeroHeartRect = heartRt;
+
+            _addLivesHeartCountText = CreateAddLivesText("Txt_LivesCount", heartRt, "5", displayFont, 110, displayStyle, Color.white, TextAnchor.MiddleCenter);
+            _addLivesHeartCountText.rectTransform.anchoredPosition = new Vector2(0f, 14f);
+            _addLivesHeartCountText.rectTransform.sizeDelta = new Vector2(210f, 136f);
+            AddLivesTextShadow(_addLivesHeartCountText, new Color(0.55f, 0.05f, 0.22f, 0.55f), new Vector2(0f, -4f));
+
+            // Live regen countdown label under heart
+            _addLivesTimerText = CreateAddLivesText("Txt_Timer", dialog, "FULL", displayFont, 38, displayStyle, new Color(0.75f, 0.66f, 0.99f, 1f), TextAnchor.MiddleCenter);
+            _addLivesTimerText.rectTransform.anchoredPosition = new Vector2(0f, 84f);
+            _addLivesTimerText.rectTransform.sizeDelta = new Vector2(340f, 52f);
+            AddLivesTextShadow(_addLivesTimerText, new Color(0.10f, 0.04f, 0.28f, 0.65f), new Vector2(0f, -2f));
+
+            // Left green REFILL 900 button
+            RectTransform refillRt = CreateAddLivesRect("Btn_Refill", dialog, new Vector2(-178f, -36f), new Vector2(336f, 128f));
+            Image refillImg = refillRt.gameObject.AddComponent<Image>();
+            refillImg.raycastTarget = true;
+            _addLivesRefillBtn = refillRt.gameObject.AddComponent<Button>();
+            _addLivesRefillBtn.targetGraphic = refillImg;
+            _addLivesRefillBtn.onClick.AddListener(OnRefillLivesCoinsClicked);
+
+            RectTransform refillCoinRt = CreateAddLivesRect("Icon_Coin", refillRt, new Vector2(-86f, 3f), new Vector2(76f, 76f));
+            Image refillCoinImg = refillCoinRt.gameObject.AddComponent<Image>();
+            refillCoinImg.raycastTarget = false;
+
+            Text refillTitle = CreateAddLivesText("Txt_Refill", refillRt, "REFILL", displayFont, 34, displayStyle, Color.white, TextAnchor.MiddleCenter);
+            refillTitle.rectTransform.anchoredPosition = new Vector2(36f, 22f);
+            refillTitle.rectTransform.sizeDelta = new Vector2(200f, 48f);
+            AddLivesTextShadow(refillTitle, new Color(0.08f, 0.34f, 0.08f, 0.80f), new Vector2(0f, -3f));
+
+            _addLivesRefillCostText = CreateAddLivesText("Txt_Cost", refillRt, _refillLivesCoinCost.ToString(), displayFont, 42, displayStyle, Color.white, TextAnchor.MiddleCenter);
+            _addLivesRefillCostText.rectTransform.anchoredPosition = new Vector2(36f, -20f);
+            _addLivesRefillCostText.rectTransform.sizeDelta = new Vector2(200f, 48f);
+            AddLivesTextShadow(_addLivesRefillCostText, new Color(0.08f, 0.34f, 0.08f, 0.80f), new Vector2(0f, -3f));
+
+            // Right purple AD FREE button
+            RectTransform adRt = CreateAddLivesRect("Btn_AdFree", dialog, new Vector2(178f, -36f), new Vector2(336f, 128f));
+            Image adImg = adRt.gameObject.AddComponent<Image>();
+            adImg.raycastTarget = true;
+            _addLivesAdBtn = adRt.gameObject.AddComponent<Button>();
+            _addLivesAdBtn.targetGraphic = adImg;
+            _addLivesAdBtn.onClick.AddListener(OnFreeAdLifeClicked);
+
+            RectTransform adIconRt = CreateAddLivesRect("Icon_AdPlay", adRt, new Vector2(-74f, 2f), new Vector2(108f, 92f));
+            Image adIconImg = adIconRt.gameObject.AddComponent<Image>();
+            adIconImg.raycastTarget = false;
+
+            Text adBadgeTxt = CreateAddLivesText("Txt_AdBadge", adIconRt, "AD", displayFont, 18, displayStyle, new Color(0.353f, 0.176f, 0.761f, 1f), TextAnchor.MiddleCenter);
+            adBadgeTxt.rectTransform.anchoredPosition = new Vector2(21.5f, 17.5f);
+            adBadgeTxt.rectTransform.sizeDelta = new Vector2(44f, 26f);
+
+            Text adFreeTxt = CreateAddLivesText("Txt_Free", adRt, "FREE", displayFont, 42, displayStyle, Color.white, TextAnchor.MiddleCenter);
+            adFreeTxt.rectTransform.anchoredPosition = new Vector2(54f, 3f);
+            adFreeTxt.rectTransform.sizeDelta = new Vector2(168f, 64f);
+            AddLivesTextShadow(adFreeTxt, new Color(0.22f, 0.08f, 0.48f, 0.80f), new Vector2(0f, -3f));
+
+            // Subtle horizontal divider
+            RectTransform dividerRt = CreateAddLivesRect("Divider", dialog, new Vector2(0f, -138f), new Vector2(694f, 3f));
+            Image dividerImg = dividerRt.gameObject.AddComponent<Image>();
+            dividerImg.color = new Color(0.56f, 0.44f, 0.90f, 0.36f);
+            dividerImg.raycastTarget = false;
+
+            // Offer Box
+            RectTransform offerRt = CreateAddLivesRect("OfferBox", dialog, new Vector2(0f, -258f), new Vector2(694f, 188f));
+            Image offerImg = offerRt.gameObject.AddComponent<Image>();
+            offerImg.raycastTarget = false;
+
+            RectTransform coinsIconRt = CreateAddLivesRect("Icon_Coins", offerRt, new Vector2(-234f, 18f), new Vector2(112f, 88f));
+            Image coinsIconImg = coinsIconRt.gameObject.AddComponent<Image>();
+            coinsIconImg.raycastTarget = false;
+
+            _addLivesStarterCoinsText = CreateAddLivesText("Txt_CoinsCount", offerRt, _starterBrickCoins.ToString(), displayFont, 38, displayStyle, Color.white, TextAnchor.MiddleCenter);
+            _addLivesStarterCoinsText.rectTransform.anchoredPosition = new Vector2(-234f, -46f);
+            _addLivesStarterCoinsText.rectTransform.sizeDelta = new Vector2(150f, 46f);
+            AddLivesTextShadow(_addLivesStarterCoinsText, new Color(0.08f, 0.03f, 0.22f, 0.80f), new Vector2(0f, -2f));
+
+            Text plusTxt = CreateAddLivesText("Txt_Plus", offerRt, "+", displayFont, 48, displayStyle, new Color(0.75f, 0.66f, 0.99f, 1f), TextAnchor.MiddleCenter);
+            plusTxt.rectTransform.anchoredPosition = new Vector2(-122f, 4f);
+            plusTxt.rectTransform.sizeDelta = new Vector2(52f, 56f);
+
+            // Nested Booster Tray holding THIS GAME'S 3 boosters
+            RectTransform trayRt = CreateAddLivesRect("BoosterTray", offerRt, new Vector2(124f, 0f), new Vector2(398f, 136f));
+            Image trayImg = trayRt.gameObject.AddComponent<Image>();
+            trayImg.raycastTarget = false;
+
+            float[] slotX = { -118f, 0f, 118f };
+            Text[] countTexts = new Text[3];
+            for (int i = 0; i < 3; i++)
+            {
+                RectTransform bRt = CreateAddLivesRect($"Icon_Booster{i + 1}", trayRt, new Vector2(slotX[i], 10f), new Vector2(86f, 86f));
+                Image bImg = bRt.gameObject.AddComponent<Image>();
+                bImg.raycastTarget = false;
+
+                Text qtyTxt = CreateAddLivesText($"Txt_Count{i + 1}", trayRt, "x1", displayFont, 28, displayStyle, Color.white, TextAnchor.MiddleCenter);
+                qtyTxt.rectTransform.anchoredPosition = new Vector2(slotX[i] + 24f, -34f);
+                qtyTxt.rectTransform.sizeDelta = new Vector2(56f, 34f);
+                AddLivesTextShadow(qtyTxt, new Color(0.08f, 0.03f, 0.24f, 0.90f), new Vector2(0f, -2f));
+                countTexts[i] = qtyTxt;
+            }
+            _addLivesBooster1CountText = countTexts[0];
+            _addLivesBooster2CountText = countTexts[1];
+            _addLivesBooster3CountText = countTexts[2];
+
+            // Floating -75% discount tag on top-left corner of OfferBox
+            RectTransform discountRt = CreateAddLivesRect("DiscountTag", offerRt, new Vector2(-292f, 84f), new Vector2(154f, 76f));
+            discountRt.localEulerAngles = new Vector3(0f, 0f, 14f);
+            Image discountImg = discountRt.gameObject.AddComponent<Image>();
+            discountImg.raycastTarget = false;
+
+            _addLivesDiscountTagText = CreateAddLivesText("Txt_Discount", discountRt, _starterBrickDiscountText, displayFont, 34, displayStyle, Color.white, TextAnchor.MiddleCenter);
+            _addLivesDiscountTagText.rectTransform.anchoredPosition = new Vector2(0f, 2f);
+            _addLivesDiscountTagText.rectTransform.sizeDelta = new Vector2(132f, 54f);
+            AddLivesTextShadow(_addLivesDiscountTagText, new Color(0.45f, 0.04f, 0.14f, 0.70f), new Vector2(0f, -2f));
+
+            // Bottom Starter Brick CTA Bar (uses dedicated ShineClip RectMask2D instead of Mask on button root)
+            RectTransform starterRt = CreateAddLivesRect("Btn_StarterBrick", dialog, new Vector2(0f, -412f), new Vector2(694f, 118f));
+            Image starterImg = starterRt.gameObject.AddComponent<Image>();
+            starterImg.raycastTarget = true;
+            _addLivesStarterBtn = starterRt.gameObject.AddComponent<Button>();
+            _addLivesStarterBtn.targetGraphic = starterImg;
+            _addLivesStarterBtn.onClick.AddListener(OnBuyStarterBrickClicked);
+
+            RectTransform shineClipRt = CreateAddLivesRect("ShineClip", starterRt, new Vector2(0f, 2f), new Vector2(674f, 102f));
+            shineClipRt.gameObject.AddComponent<RectMask2D>();
+
+            RectTransform shineRt = CreateAddLivesRect("ShineSweep", shineClipRt, new Vector2(-420f, 0f), new Vector2(160f, 140f));
+            Image shineImg = shineRt.gameObject.AddComponent<Image>();
+            shineImg.raycastTarget = false;
+            _addLivesStarterShineRect = shineRt;
+
+            Text starterLabel = CreateAddLivesText("Txt_StarterLabel", starterRt, "Starter Brick!", displayFont, 43, displayStyle, Color.white, TextAnchor.MiddleLeft);
+            starterLabel.rectTransform.anchoredPosition = new Vector2(-128f, 3f);
+            starterLabel.rectTransform.sizeDelta = new Vector2(340f, 64f);
+            AddLivesTextShadow(starterLabel, new Color(0.24f, 0.05f, 0.48f, 0.75f), new Vector2(0f, -3f));
+
+            RectTransform pricePillRt = CreateAddLivesRect("PricePill", starterRt, new Vector2(178f, 3f), new Vector2(268f, 74f));
+            Image pricePillImg = pricePillRt.gameObject.AddComponent<Image>();
+            pricePillImg.raycastTarget = false;
+
+            _addLivesStarterPriceText = CreateAddLivesText("Txt_Price", pricePillRt, _starterBrickPriceText, displayFont, 36, displayStyle, new Color(0.278f, 0.161f, 0.580f, 1f), TextAnchor.MiddleCenter);
+            _addLivesStarterPriceText.rectTransform.anchoredPosition = new Vector2(0f, 3f);
+            _addLivesStarterPriceText.rectTransform.sizeDelta = new Vector2(246f, 60f);
+
+            EnsureAddLivesPanelSprites();
+            RefreshAddLivesPanelContent();
+            _addLivesPanel.SetActive(false);
+        }
+
+        private static RectTransform CreateAddLivesRect(string objName, Transform parent, Vector2 anchoredPos, Vector2 sizeDelta)
+        {
+            GameObject go = new GameObject(objName, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = sizeDelta;
+            return rt;
+        }
+
+        private static Text CreateAddLivesText(string objName, Transform parent, string content, Font font, int fontSize, FontStyle style, Color color, TextAnchor alignment)
+        {
+            GameObject go = new GameObject(objName, typeof(RectTransform), typeof(Text));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+
+            Text txt = go.GetComponent<Text>();
+            txt.text = content;
+            if (font != null) txt.font = font;
+            txt.fontSize = fontSize;
+            txt.fontStyle = style;
+            txt.color = color;
+            txt.alignment = alignment;
+            txt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            txt.verticalOverflow = VerticalWrapMode.Overflow;
+            txt.raycastTarget = false;
+            return txt;
+        }
+
+        private static void AddLivesTextShadow(Text txt, Color shadowCol, Vector2 distance)
+        {
+            if (txt == null) return;
+            Shadow s = txt.gameObject.AddComponent<Shadow>();
+            s.effectColor = shadowCol;
+            s.effectDistance = distance;
+        }
+
+        private void OnAddLivesCloseClicked()
+        {
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayButton();
+            SetAddLivesOpen(false, animate: false);
+        }
+
+        private void OnRefillLivesCoinsClicked()
+        {
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayButton();
+            if (_addLivesRefillBtn != null && Application.isPlaying && gameObject.activeInHierarchy)
+            {
+                StartCoroutine(CoPunchAddLivesRect(_addLivesRefillBtn.GetComponent<RectTransform>(), 0.94f, 0.12f));
+            }
+
+            int lives = Mathf.Clamp(PlayerPrefs.GetInt(PrefLivesKey, DefaultLives), 0, MaxLives);
+            if (lives >= MaxLives)
+            {
+                ShowToast("Tim đã đầy!");
+                return;
+            }
+
+            int coins = PlayerPrefs.HasKey(PrefCoinsKey) ? PlayerPrefs.GetInt(PrefCoinsKey, DefaultCoins) : DefaultCoins;
+            if (coins < _refillLivesCoinCost)
+            {
+                ShowToast($"Không đủ xu! Cần {_refillLivesCoinCost} xu.");
+                return;
+            }
+
+            PlayerPrefs.SetInt(PrefCoinsKey, coins - _refillLivesCoinCost);
+            PlayerPrefs.SetInt(PrefLivesKey, MaxLives);
+            PlayerPrefs.Save();
+
+            RefreshHomeDisplay();
+            RefreshAddLivesPanelContent();
+            ShowToast("Đã nạp đầy tim!");
+        }
+
+        private void OnFreeAdLifeClicked()
+        {
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayButton();
+            if (_addLivesAdBtn != null && Application.isPlaying && gameObject.activeInHierarchy)
+            {
+                StartCoroutine(CoPunchAddLivesRect(_addLivesAdBtn.GetComponent<RectTransform>(), 0.94f, 0.12f));
+            }
+
+            int lives = Mathf.Clamp(PlayerPrefs.GetInt(PrefLivesKey, DefaultLives), 0, MaxLives);
+            if (lives >= MaxLives)
+            {
+                ShowToast("Tim đã đầy!");
+                return;
+            }
+
+            PlayerPrefs.SetInt(PrefLivesKey, Mathf.Min(MaxLives, lives + 1));
+            PlayerPrefs.Save();
+
+            RefreshHomeDisplay();
+            RefreshAddLivesPanelContent();
+            ShowToast("+1 Tim miễn phí!");
+        }
+
+        private void OnBuyStarterBrickClicked()
+        {
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayButton();
+            if (_addLivesStarterBtn != null && Application.isPlaying && gameObject.activeInHierarchy)
+            {
+                StartCoroutine(CoPunchAddLivesRect(_addLivesStarterBtn.GetComponent<RectTransform>(), 0.95f, 0.12f));
+            }
+
+            int coins = (PlayerPrefs.HasKey(PrefCoinsKey) ? PlayerPrefs.GetInt(PrefCoinsKey, DefaultCoins) : DefaultCoins) + _starterBrickCoins;
+            PlayerPrefs.SetInt(PrefCoinsKey, coins);
+
+            int addB = Mathf.Max(1, _starterBrickBoosterCount);
+            int freeze = (PlayerPrefs.HasKey(PrefBoosterFreezeKey) ? PlayerPrefs.GetInt(PrefBoosterFreezeKey, 3) : 3) + addB;
+            int magnet = (PlayerPrefs.HasKey(PrefBoosterMagnetKey) ? PlayerPrefs.GetInt(PrefBoosterMagnetKey, 2) : 2) + addB;
+            int wand = (PlayerPrefs.HasKey(PrefBoosterWandKey) ? PlayerPrefs.GetInt(PrefBoosterWandKey, 1) : 1) + addB;
+            PlayerPrefs.SetInt(PrefBoosterFreezeKey, freeze);
+            PlayerPrefs.SetInt(PrefBoosterMagnetKey, magnet);
+            PlayerPrefs.SetInt(PrefBoosterWandKey, wand);
+
+            int lives = Mathf.Clamp(PlayerPrefs.GetInt(PrefLivesKey, DefaultLives), 0, MaxLives);
+            if (lives < MaxLives)
+            {
+                PlayerPrefs.SetInt(PrefLivesKey, Mathf.Min(MaxLives, lives + 1));
+            }
+
+            PlayerPrefs.Save();
+
+            RefreshHomeDisplay();
+            RefreshAddLivesPanelContent();
+            ShowToast($"Đã nhận Starter Brick (+{_starterBrickCoins} xu, +{addB} mỗi Booster)!");
+        }
+
+        #endregion
 
         private void OnCoinsPillClicked()
         {
@@ -1784,7 +3185,7 @@ namespace BlockMergePuzzle.UI
 
         public void OnConfirmBuyRemoveAdsClicked()
         {
-            if (SoundManager.Instance != null) SoundManager.Instance.PlayRevive();
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayCoinReward();
             if (_removeAdsBuyBtnRect != null && Application.isPlaying) StartCoroutine(CoPunch(_removeAdsBuyBtnRect));
 
             PlayerPrefs.SetInt(PrefNoAdsKey, 1);
@@ -2090,12 +3491,86 @@ namespace BlockMergePuzzle.UI
             SetImageSprite(dialog.Find("Btn_BuyRemoveAds/ShineClip/ShineSweep"), shineSp);
         }
 
-        private void OnShopOfferClicked(string title, int coinGrant, Transform btnTr)
+        private void OnShopDropPassClicked(Transform btnTr)
         {
-            if (SoundManager.Instance != null) SoundManager.Instance.PlayRevive();
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayCoinReward();
             if (btnTr != null && Application.isPlaying) StartCoroutine(CoPunch(btnTr));
 
-            int coins = PlayerPrefs.GetInt(PrefCoinsKey, DefaultCoins) + coinGrant;
+            int coins = (PlayerPrefs.HasKey(PrefCoinsKey) ? PlayerPrefs.GetInt(PrefCoinsKey, DefaultCoins) : DefaultCoins) + 1000;
+            PlayerPrefs.SetInt(PrefCoinsKey, coins);
+            PlayerPrefs.SetInt(PrefLivesKey, MaxLives);
+
+            int freeze = (PlayerPrefs.HasKey(PrefBoosterFreezeKey) ? PlayerPrefs.GetInt(PrefBoosterFreezeKey, 3) : 3) + 2;
+            int magnet = (PlayerPrefs.HasKey(PrefBoosterMagnetKey) ? PlayerPrefs.GetInt(PrefBoosterMagnetKey, 2) : 2) + 2;
+            int wand = (PlayerPrefs.HasKey(PrefBoosterWandKey) ? PlayerPrefs.GetInt(PrefBoosterWandKey, 1) : 1) + 2;
+            PlayerPrefs.SetInt(PrefBoosterFreezeKey, freeze);
+            PlayerPrefs.SetInt(PrefBoosterMagnetKey, magnet);
+            PlayerPrefs.SetInt(PrefBoosterWandKey, wand);
+            PlayerPrefs.Save();
+
+            RefreshHomeDisplay();
+            ShowToast("Đã kích hoạt Drop Pass! +1000 Xu & Đầy Tim!");
+        }
+
+        private void OnShopRemoveAdsClicked(Transform btnTr)
+        {
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayCoinReward();
+            if (btnTr != null && Application.isPlaying) StartCoroutine(CoPunch(btnTr));
+
+            PlayerPrefs.SetInt(PrefNoAdsKey, 1);
+            PlayerPrefs.Save();
+
+            RefreshHomeDisplay();
+            ShowToast("Đã mở khóa Remove Ads!");
+        }
+
+        private void OnShopCoolerRemoveAdsClicked(Transform btnTr)
+        {
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayCoinReward();
+            if (btnTr != null && Application.isPlaying) StartCoroutine(CoPunch(btnTr));
+
+            PlayerPrefs.SetInt(PrefNoAdsKey, 1);
+            int coins = (PlayerPrefs.HasKey(PrefCoinsKey) ? PlayerPrefs.GetInt(PrefCoinsKey, DefaultCoins) : DefaultCoins) + 600;
+            PlayerPrefs.SetInt(PrefCoinsKey, coins);
+
+            int freeze = (PlayerPrefs.HasKey(PrefBoosterFreezeKey) ? PlayerPrefs.GetInt(PrefBoosterFreezeKey, 3) : 3) + 3;
+            int magnet = (PlayerPrefs.HasKey(PrefBoosterMagnetKey) ? PlayerPrefs.GetInt(PrefBoosterMagnetKey, 2) : 2) + 1;
+            int wand = (PlayerPrefs.HasKey(PrefBoosterWandKey) ? PlayerPrefs.GetInt(PrefBoosterWandKey, 1) : 1) + 3;
+            PlayerPrefs.SetInt(PrefBoosterFreezeKey, freeze);
+            PlayerPrefs.SetInt(PrefBoosterMagnetKey, magnet);
+            PlayerPrefs.SetInt(PrefBoosterWandKey, wand);
+            PlayerPrefs.Save();
+
+            RefreshHomeDisplay();
+            ShowToast("Đã nhận Cooler Remove Ads! +600 Xu & Booster!");
+        }
+
+        private void OnShopStarterBrickClicked(Transform btnTr)
+        {
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayCoinReward();
+            if (btnTr != null && Application.isPlaying) StartCoroutine(CoPunch(btnTr));
+
+            int coins = (PlayerPrefs.HasKey(PrefCoinsKey) ? PlayerPrefs.GetInt(PrefCoinsKey, DefaultCoins) : DefaultCoins) + 450;
+            PlayerPrefs.SetInt(PrefCoinsKey, coins);
+
+            int freeze = (PlayerPrefs.HasKey(PrefBoosterFreezeKey) ? PlayerPrefs.GetInt(PrefBoosterFreezeKey, 3) : 3) + 1;
+            int magnet = (PlayerPrefs.HasKey(PrefBoosterMagnetKey) ? PlayerPrefs.GetInt(PrefBoosterMagnetKey, 2) : 2) + 1;
+            int wand = (PlayerPrefs.HasKey(PrefBoosterWandKey) ? PlayerPrefs.GetInt(PrefBoosterWandKey, 1) : 1) + 1;
+            PlayerPrefs.SetInt(PrefBoosterFreezeKey, freeze);
+            PlayerPrefs.SetInt(PrefBoosterMagnetKey, magnet);
+            PlayerPrefs.SetInt(PrefBoosterWandKey, wand);
+            PlayerPrefs.Save();
+
+            RefreshHomeDisplay();
+            ShowToast("Đã nhận Starter Brick! +450 Xu & +1 mỗi Booster!");
+        }
+
+        private void OnShopOfferClicked(string title, int coinGrant, Transform btnTr)
+        {
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayCoinReward();
+            if (btnTr != null && Application.isPlaying) StartCoroutine(CoPunch(btnTr));
+
+            int coins = (PlayerPrefs.HasKey(PrefCoinsKey) ? PlayerPrefs.GetInt(PrefCoinsKey, DefaultCoins) : DefaultCoins) + coinGrant;
             PlayerPrefs.SetInt(PrefCoinsKey, coins);
             PlayerPrefs.Save();
             RefreshHomeDisplay();
@@ -2120,9 +3595,116 @@ namespace BlockMergePuzzle.UI
             SetSettingsOpen(true);
         }
 
-        private void SetSettingsOpen(bool open)
+        public void SetSettingsOpen(bool open)
         {
+            if (open)
+            {
+                SyncAudioStateFromManager();
+                UpdateSettingViews();
+                if (_settingsPanel != null && _feedbackBanner != null)
+                {
+                    int targetIdx = Mathf.Max(0, _feedbackBanner.transform.GetSiblingIndex() - 1);
+                    _settingsPanel.transform.SetSiblingIndex(targetIdx);
+                }
+            }
             if (_settingsPanel != null) _settingsPanel.SetActive(open);
+        }
+
+        private void SyncAudioStateFromManager()
+        {
+            if (SoundManager.Instance != null)
+            {
+                _soundEnabled = SoundManager.Instance.SoundEnabled;
+                _musicEnabled = SoundManager.Instance.MusicEnabled;
+                _masterVolume = SoundManager.Instance.MasterVolume;
+                _isMuted = SoundManager.Instance.IsMuted;
+            }
+            else
+            {
+                _soundEnabled = PlayerPrefs.GetInt(PrefSoundKey, 1) == 1;
+                _musicEnabled = PlayerPrefs.GetInt(PrefMusicKey, 1) == 1;
+                _masterVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefMasterVolumeKey, 1.0f));
+                _isMuted = PlayerPrefs.GetInt(PrefAudioMutedKey, 0) == 1;
+            }
+        }
+
+        private void OnVolumeSliderChanged(float value)
+        {
+            if (_isUpdatingVolumeSlider) return;
+            float clamped = Mathf.Clamp01(value);
+            if (SoundManager.Instance != null)
+            {
+                SoundManager.Instance.SetMasterVolume(clamped, unmuteIfPositive: true);
+                _masterVolume = SoundManager.Instance.MasterVolume;
+                _isMuted = SoundManager.Instance.IsMuted;
+            }
+            else
+            {
+                _masterVolume = clamped;
+                if (_masterVolume > 0.0001f) _isMuted = false;
+                PlayerPrefs.SetFloat(PrefMasterVolumeKey, _masterVolume);
+                PlayerPrefs.SetInt(PrefAudioMutedKey, _isMuted ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+            UpdateSettingViews();
+        }
+
+        private void IncreaseVolume()
+        {
+            AdjustVolumeBy(0.1f, _volumeUpBtn != null ? _volumeUpBtn.transform : null);
+        }
+
+        private void DecreaseVolume()
+        {
+            AdjustVolumeBy(-0.1f, _volumeDownBtn != null ? _volumeDownBtn.transform : null);
+        }
+
+        private void AdjustVolumeBy(float delta, Transform btnTransform)
+        {
+            if (SoundManager.Instance != null)
+            {
+                SoundManager.Instance.AdjustMasterVolume(delta);
+                _masterVolume = SoundManager.Instance.MasterVolume;
+                _isMuted = SoundManager.Instance.IsMuted;
+                if (!_isMuted && _soundEnabled) SoundManager.Instance.PlayButton();
+            }
+            else
+            {
+                float baseVol = (_isMuted && delta > 0f) ? 0f : _masterVolume;
+                _masterVolume = Mathf.Clamp01(Mathf.Round((baseVol + delta) * 20f) / 20f);
+                if (delta > 0f && _masterVolume > 0.0001f) _isMuted = false;
+                PlayerPrefs.SetFloat(PrefMasterVolumeKey, _masterVolume);
+                PlayerPrefs.SetInt(PrefAudioMutedKey, _isMuted ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+
+            if (btnTransform != null && Application.isPlaying) StartCoroutine(CoPunch(btnTransform));
+            UpdateSettingViews();
+        }
+
+        private void ToggleMuteAudio()
+        {
+            if (SoundManager.Instance != null)
+            {
+                SoundManager.Instance.SetMuted(!_isMuted);
+                _masterVolume = SoundManager.Instance.MasterVolume;
+                _isMuted = SoundManager.Instance.IsMuted;
+                if (!_isMuted && _soundEnabled) SoundManager.Instance.PlayButton();
+            }
+            else
+            {
+                _isMuted = !_isMuted;
+                if (!_isMuted && _masterVolume <= 0.0001f)
+                {
+                    _masterVolume = 0.7f;
+                    PlayerPrefs.SetFloat(PrefMasterVolumeKey, _masterVolume);
+                }
+                PlayerPrefs.SetInt(PrefAudioMutedKey, _isMuted ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+
+            if (_muteToggleBtn != null && Application.isPlaying) StartCoroutine(CoPunch(_muteToggleBtn.transform));
+            UpdateSettingViews();
         }
 
         private void ToggleSound()
@@ -2132,9 +3714,16 @@ namespace BlockMergePuzzle.UI
             PlayerPrefs.Save();
             if (SoundManager.Instance != null)
             {
+                if (_soundEnabled)
+                {
+                    SoundManager.Instance.EnsureAudibleForChannelEnable();
+                    _masterVolume = SoundManager.Instance.MasterVolume;
+                    _isMuted = SoundManager.Instance.IsMuted;
+                }
                 SoundManager.Instance.SoundEnabled = _soundEnabled;
                 if (_soundEnabled) SoundManager.Instance.PlayButton();
             }
+            if (_soundToggleImg != null && Application.isPlaying) StartCoroutine(CoPunch(_soundToggleImg.transform));
             UpdateSettingViews();
         }
 
@@ -2143,21 +3732,63 @@ namespace BlockMergePuzzle.UI
             _musicEnabled = !_musicEnabled;
             PlayerPrefs.SetInt(PrefMusicKey, _musicEnabled ? 1 : 0);
             PlayerPrefs.Save();
-            if (SoundManager.Instance != null && _soundEnabled) SoundManager.Instance.PlayButton();
-            UpdateSettingViews();
-        }
-
-        private void ToggleVibration()
-        {
-            _vibrationEnabled = !_vibrationEnabled;
-            PlayerPrefs.SetInt(PrefVibrationKey, _vibrationEnabled ? 1 : 0);
-            PlayerPrefs.Save();
-            if (SoundManager.Instance != null && _soundEnabled) SoundManager.Instance.PlayButton();
+            if (SoundManager.Instance != null)
+            {
+                if (_musicEnabled)
+                {
+                    SoundManager.Instance.EnsureAudibleForChannelEnable();
+                    _masterVolume = SoundManager.Instance.MasterVolume;
+                    _isMuted = SoundManager.Instance.IsMuted;
+                }
+                SoundManager.Instance.MusicEnabled = _musicEnabled;
+                if (_soundEnabled) SoundManager.Instance.PlayButton();
+            }
+            if (_musicToggleImg != null && Application.isPlaying) StartCoroutine(CoPunch(_musicToggleImg.transform));
             UpdateSettingViews();
         }
 
         private void UpdateSettingViews()
         {
+            bool effectiveMuted = _isMuted || _masterVolume <= 0.0001f;
+            int volPercent = Mathf.RoundToInt(_masterVolume * 100f);
+
+            if (_volumeSlider != null)
+            {
+                _isUpdatingVolumeSlider = true;
+                _volumeSlider.SetValueWithoutNotify(_isMuted ? 0f : _masterVolume);
+                _isUpdatingVolumeSlider = false;
+            }
+            if (_volumeSliderFillImg != null)
+            {
+                _volumeSliderFillImg.color = _isMuted ? new Color(0.55f, 0.50f, 0.70f, 0.55f) : Color.white;
+            }
+            if (_volumeIconImg != null)
+            {
+                _volumeIconImg.sprite = GemSpriteManager.GetSettingSprite(effectiveMuted ? "Vector 390" : "Vector 389");
+                _volumeIconImg.preserveAspect = true;
+            }
+            if (_volumePercentText != null)
+            {
+                _volumePercentText.text = _isMuted ? "MUTED" : $"{volPercent}%";
+                _volumePercentText.color = _isMuted
+                    ? new Color(1.00f, 0.52f, 0.68f)
+                    : new Color(0.84f, 0.94f, 1.00f);
+            }
+            if (_muteIconImg != null)
+            {
+                _muteIconImg.sprite = GemSpriteManager.GetSettingSprite(_isMuted ? "Vector 390" : "Vector 389");
+                _muteIconImg.preserveAspect = true;
+            }
+            if (_muteBtnImg != null)
+            {
+                _muteBtnImg.sprite = SpriteGenerator.GetMutePillButtonSprite(_isMuted);
+                _muteBtnImg.type = Image.Type.Sliced;
+            }
+            if (_muteBtnLabel != null)
+            {
+                _muteBtnLabel.text = _isMuted ? "UNMUTE" : "MUTE";
+            }
+
             if (_soundIconImg != null)
             {
                 _soundIconImg.sprite = GemSpriteManager.GetSettingSprite(_soundEnabled ? "Vector 389" : "Vector 390");
@@ -2177,16 +3808,6 @@ namespace BlockMergePuzzle.UI
             {
                 _musicToggleImg.sprite = GemSpriteManager.GetSettingSprite(_musicEnabled ? "Group 334" : "Group 333");
                 _musicToggleImg.preserveAspect = true;
-            }
-            if (_vibrationIconImg != null)
-            {
-                _vibrationIconImg.sprite = GemSpriteManager.GetSettingSprite(_vibrationEnabled ? "Vector 394" : "Vector 395");
-                _vibrationIconImg.preserveAspect = true;
-            }
-            if (_vibrationToggleImg != null)
-            {
-                _vibrationToggleImg.sprite = GemSpriteManager.GetSettingSprite(_vibrationEnabled ? "Group 334" : "Group 333");
-                _vibrationToggleImg.preserveAspect = true;
             }
         }
 

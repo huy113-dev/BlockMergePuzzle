@@ -3,7 +3,7 @@
     "levelNumber": 15,
     "name": "Level 15",
     "difficulty": "Hard",
-    "timeSeconds": 180,
+    "timeSeconds": 100,
     "columns": 10,
     "rows": 11,
     "boardScale": 1.0700000524520875,
@@ -31,7 +31,8 @@
                 "x": 8,
                 "y": 6
             },
-            "span": 2
+            "span": 2,
+            "iceCount": 0
         },
         {
             "color": "Yellow",
@@ -41,7 +42,8 @@
                 "x": 7,
                 "y": 2
             },
-            "span": 2
+            "span": 2,
+            "iceCount": 0
         },
         {
             "color": "Green",
@@ -51,7 +53,8 @@
                 "x": 1,
                 "y": 3
             },
-            "span": 2
+            "span": 2,
+            "iceCount": 0
         },
         {
             "color": "Pink",
@@ -61,7 +64,8 @@
                 "x": 5,
                 "y": 0
             },
-            "span": 2
+            "span": 2,
+            "iceCount": 0
         }
     ],
     "pieces": [

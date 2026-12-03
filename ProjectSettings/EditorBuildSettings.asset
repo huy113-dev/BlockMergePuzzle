@@ -9,6 +9,9 @@ EditorBuildSettings:
     path: Assets/Scenes/FreshStart.unity
     guid: bec30e9614f49804db363062c7fd01bd
   - enabled: 1
+    path: Assets/Scenes/LoadingScene.unity
+    guid: 81373738a8fb27c4aba3314d6d4a0439
+  - enabled: 1
     path: Assets/Scenes/HomeScene.unity
     guid: f355e5d85341f3c48b011d7fd5d4a33b
   - enabled: 1
@@ -71,5 +74,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Level16.unity
     guid: 5ba502dbe5037e14b8994269eb152f41
+  - enabled: 1
+    path: Assets/Scenes/Level20.unity
+    guid: 95c84bf97587bd241bbd7d8fbf6b8139
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

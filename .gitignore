@@ -44,3 +44,9 @@ sysinfo.txt
 .DS_Store
 Thumbs.db
 .utmp/
+
+# FMOD Studio cache / transient files
+fmod_editor.log
+FMODProject/.cache/
+FMODProject/.unsaved/
+FMODProject/.user/

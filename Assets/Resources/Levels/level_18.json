@@ -1,68 +1,93 @@
 {
     "schemaVersion": 1,
     "levelNumber": 18,
-    "name": "Cosmic Ice Vault",
+    "name": "Level 18",
     "difficulty": "Easy",
     "timeSeconds": 120,
     "columns": 10,
     "rows": 12,
-    "boardScale": 0.9700000286102295,
+    "boardScale": 1.0700000524520875,
     "boardOffsetX": 0.05000000074505806,
     "boardOffsetY": -0.05000000074505806,
     "cells": [
         "0000000000",
-        "0011111000",
-        "0011111000",
-        "0011111000",
-        "0011111000",
-        "0011111000",
-        "0011111000",
-        "0000000000",
-        "0000000000",
-        "0000000000",
-        "0000000000",
+        "0111111100",
+        "0111111100",
+        "0110001100",
+        "0110001100",
+        "0111111100",
+        "0111111100",
+        "0110001100",
+        "0110001100",
+        "0111111100",
+        "0111111100",
         "0000000000"
     ],
     "gates": [
+        {
+            "color": "Blue",
+            "requiredValue": 2,
+            "side": "Right",
+            "startCell": {
+                "x": 8,
+                "y": 5
+            },
+            "span": 2,
+            "iceCount": 0
+        },
         {
             "color": "Purple",
             "requiredValue": 2,
             "side": "Bottom",
             "startCell": {
-                "x": 5,
-                "y": 7
+                "x": 3,
+                "y": 11
             },
-            "span": 2
+            "span": 2,
+            "iceCount": 5
+        },
+        {
+            "color": "Red",
+            "requiredValue": 2,
+            "side": "Left",
+            "startCell": {
+                "x": 0,
+                "y": 9
+            },
+            "span": 2,
+            "iceCount": 7
         },
         {
             "color": "Green",
-            "requiredValue": 2,
-            "side": "Top",
-            "startCell": {
-                "x": 2,
-                "y": 0
-            },
-            "span": 2
-        },
-        {
-            "color": "Orange",
             "requiredValue": 2,
             "side": "Top",
             "startCell": {
                 "x": 4,
                 "y": 0
             },
-            "span": 1
+            "span": 2,
+            "iceCount": 2
+        },
+        {
+            "color": "Pink",
+            "requiredValue": 2,
+            "side": "Left",
+            "startCell": {
+                "x": 0,
+                "y": 1
+            },
+            "span": 2,
+            "iceCount": 4
         }
     ],
     "pieces": [
         {
-            "color": "Green",
-            "shape": "Vertical_1x2",
+            "color": "Blue",
+            "shape": "Square_2x2",
             "value": 1,
             "origin": {
-                "x": 2,
-                "y": 3
+                "x": 5,
+                "y": 5
             },
             "iceCount": 0,
             "moveAxis": "None",
@@ -70,22 +95,178 @@
         },
         {
             "color": "Green",
-            "shape": "Vertical_1x2",
+            "shape": "Single_1x1",
             "value": 1,
             "origin": {
-                "x": 6,
-                "y": 3
+                "x": 4,
+                "y": 5
             },
             "iceCount": 0,
             "moveAxis": "None",
             "isStone": false
         },
         {
-            "color": "Green",
+            "color": "Purple",
+            "shape": "Single_1x1",
+            "value": 1,
+            "origin": {
+                "x": 4,
+                "y": 6
+            },
+            "iceCount": 0,
+            "moveAxis": "None",
+            "isStone": false
+        },
+        {
+            "color": "Blue",
+            "shape": "Vertical_1x2",
+            "value": 1,
+            "origin": {
+                "x": 7,
+                "y": 4
+            },
+            "iceCount": 0,
+            "moveAxis": "None",
+            "isStone": false
+        },
+        {
+            "color": "Blue",
+            "shape": "Vertical_1x2",
+            "value": 1,
+            "origin": {
+                "x": 1,
+                "y": 6
+            },
+            "iceCount": 0,
+            "moveAxis": "None",
+            "isStone": false
+        },
+        {
+            "color": "Pink",
+            "shape": "Vertical_1x2",
+            "value": 1,
+            "origin": {
+                "x": 1,
+                "y": 4
+            },
+            "iceCount": 0,
+            "moveAxis": "None",
+            "isStone": false
+        },
+        {
+            "color": "Pink",
+            "shape": "Vertical_1x2",
+            "value": 1,
+            "origin": {
+                "x": 7,
+                "y": 6
+            },
+            "iceCount": 0,
+            "moveAxis": "None",
+            "isStone": false
+        },
+        {
+            "color": "Blue",
+            "shape": "Square_2x2",
+            "value": 1,
+            "origin": {
+                "x": 1,
+                "y": 1
+            },
+            "iceCount": 0,
+            "moveAxis": "None",
+            "isStone": false
+        },
+        {
+            "color": "Pink",
             "shape": "Horizontal_2x1",
             "value": 1,
             "origin": {
-                "x": 2,
+                "x": 3,
+                "y": 1
+            },
+            "iceCount": 0,
+            "moveAxis": "None",
+            "isStone": false
+        },
+        {
+            "color": "Green",
+            "shape": "Square_2x2",
+            "value": 1,
+            "origin": {
+                "x": 1,
+                "y": 9
+            },
+            "iceCount": 0,
+            "moveAxis": "None",
+            "isStone": false
+        },
+        {
+            "color": "Green",
+            "shape": "Square_2x2",
+            "value": 1,
+            "origin": {
+                "x": 6,
+                "y": 9
+            },
+            "iceCount": 0,
+            "moveAxis": "None",
+            "isStone": false
+        },
+        {
+            "color": "Pink",
+            "shape": "Horizontal_2x1",
+            "value": 1,
+            "origin": {
+                "x": 3,
+                "y": 9
+            },
+            "iceCount": 0,
+            "moveAxis": "None",
+            "isStone": false
+        },
+        {
+            "color": "Purple",
+            "shape": "Single_1x1",
+            "value": 1,
+            "origin": {
+                "x": 5,
+                "y": 1
+            },
+            "iceCount": 0,
+            "moveAxis": "None",
+            "isStone": false
+        },
+        {
+            "color": "Green",
+            "shape": "Single_1x1",
+            "value": 1,
+            "origin": {
+                "x": 5,
+                "y": 9
+            },
+            "iceCount": 0,
+            "moveAxis": "None",
+            "isStone": false
+        },
+        {
+            "color": "Red",
+            "shape": "Horizontal_2x1",
+            "value": 1,
+            "origin": {
+                "x": 4,
+                "y": 10
+            },
+            "iceCount": 0,
+            "moveAxis": "None",
+            "isStone": false
+        },
+        {
+            "color": "Red",
+            "shape": "Horizontal_2x1",
+            "value": 1,
+            "origin": {
+                "x": 4,
                 "y": 2
             },
             "iceCount": 0,
@@ -93,98 +274,26 @@
             "isStone": false
         },
         {
-            "color": "Orange",
-            "shape": "Single_1x1",
+            "color": "Red",
+            "shape": "Square_2x2",
             "value": 1,
             "origin": {
-                "x": 4,
-                "y": 6
+                "x": 2,
+                "y": 5
             },
             "iceCount": 0,
             "moveAxis": "None",
             "isStone": false
         },
         {
-            "color": "Orange",
-            "shape": "Single_1x1",
+            "color": "Red",
+            "shape": "Square_2x2",
             "value": 1,
             "origin": {
                 "x": 6,
-                "y": 5
-            },
-            "iceCount": 0,
-            "moveAxis": "None",
-            "isStone": false
-        },
-        {
-            "color": "Orange",
-            "shape": "Vertical_1x3",
-            "value": 2,
-            "origin": {
-                "x": 4,
-                "y": 3
-            },
-            "iceCount": 0,
-            "moveAxis": "None",
-            "isStone": false
-        },
-        {
-            "color": "Green",
-            "shape": "ShapeL_TopRight",
-            "value": 2,
-            "origin": {
-                "x": 5,
                 "y": 1
             },
             "iceCount": 0,
-            "moveAxis": "None",
-            "isStone": false
-        },
-        {
-            "color": "Purple",
-            "shape": "ShapeL_BottomLeft",
-            "value": 2,
-            "origin": {
-                "x": 2,
-                "y": 5
-            },
-            "iceCount": 0,
-            "moveAxis": "None",
-            "isStone": false
-        },
-        {
-            "color": "Purple",
-            "shape": "Vertical_1x2",
-            "value": 2,
-            "origin": {
-                "x": 4,
-                "y": 1
-            },
-            "iceCount": 0,
-            "moveAxis": "None",
-            "isStone": false
-        },
-        {
-            "color": "Purple",
-            "shape": "Horizontal_2x1",
-            "value": 2,
-            "origin": {
-                "x": 2,
-                "y": 1
-            },
-            "iceCount": 2,
-            "moveAxis": "None",
-            "isStone": false
-        },
-        {
-            "color": "Green",
-            "shape": "Horizontal_2x1",
-            "value": 1,
-            "origin": {
-                "x": 5,
-                "y": 6
-            },
-            "iceCount": 4,
             "moveAxis": "None",
             "isStone": false
         }
