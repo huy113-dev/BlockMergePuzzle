@@ -3,7 +3,7 @@
     "levelNumber": 15,
     "name": "Level 15",
     "difficulty": "Hard",
-    "timeSeconds": 100,
+    "timeSeconds": 125,
     "columns": 10,
     "rows": 11,
     "boardScale": 1.0700000524520875,

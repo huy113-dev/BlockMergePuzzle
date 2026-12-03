@@ -29,6 +29,15 @@ namespace BlockMergePuzzle.Utils
             if (sprite == null) sprite = Resources.Load<Sprite>($"Sprites/Blocks/{spriteName}");
             if (sprite == null) sprite = Resources.Load<Sprite>($"Sprites/UI B1 (1)/{spriteName}");
             if (sprite == null) sprite = Resources.Load<Sprite>($"Sprites/Background/{spriteName}");
+            if (sprite == null) sprite = Resources.Load<Sprite>($"Sprites/Main Scene/UI/{spriteName}");
+            if (sprite == null) sprite = Resources.Load<Sprite>($"Sprites/Main Scene/UI/setting/{spriteName}");
+            if (sprite == null) sprite = Resources.Load<Sprite>($"Sprites/Main Scene/Block/Block/{spriteName}");
+            if (sprite == null) sprite = Resources.Load<Sprite>($"Sprites/Main Scene/Map/{spriteName}");
+            if (sprite == null) sprite = Resources.Load<Sprite>($"Sprites/Main Scene/Pause game/{spriteName}");
+            if (sprite == null) sprite = Resources.Load<Sprite>($"Sprites/Main Scene/{spriteName}");
+            if (sprite == null) sprite = Resources.Load<Sprite>($"Sprites/Home scene/UI B1 (16)/{spriteName}");
+            if (sprite == null) sprite = Resources.Load<Sprite>($"Sprites/shop scene/UI B1 (17)/{spriteName}");
+            if (sprite == null) sprite = Resources.Load<Sprite>($"Sprites/Win&Lose scene/win scene/UI B1 (15)/{spriteName}");
 
             if (sprite != null)
             {

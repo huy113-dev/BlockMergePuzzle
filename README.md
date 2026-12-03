@@ -1,6 +1,6 @@
 # 💎 Block Merge Puzzle — Unity Project
 
-Dự án game giải đố trượt khối đá quý (**Sliding Block Merge & Escape Puzzle**) xây dựng trên **Unity `6000.0.74f1`** (Target: **Android**), tại `D:\BlockMergePuzzle`. Hiện tại dự án đã hoàn thiện **20 màn chơi (`Level 1` – `Level 20`)**, màn hình khởi động **`LoadingScene`** (`StartupLoadingUI` — *Merge Block Out - GAME BY HUY*), hiệu ứng chuyển cảnh **`LevelLoadingTransition`** (`LoadingIrisCurtain.shader`), màn hình chính **`HomeScene`**, scene khởi động lại từ đầu **`FreshStart`**, hệ thống **3 Booster hoàn chỉnh (Freeze / Magnet / Magic Wand)** với tutorial từng mốc mở khóa (**Level 8 / 13 / 16**), cơ chế **Khối Đóng Băng (`IceBlocks` — Intro Lv 6)** & **Cổng Đóng Băng (`IceGate` — Intro Lv 11)**, **cảnh báo độ khó (`Hard` / `SuperHard`)**, **cảnh báo sắp hết giờ (`<= 15s`)**, hệ thống **Shop / Add More Lives / Settings nâng cấp / Replay-Quit Confirm**, hệ thống âm thanh **FMOD Studio (BGM + SFX)**, **Level Editor** (Unity & Web HTML) và **Trailer Studio (`Unity Recorder 5.1.8`)**.
+Dự án game giải đố trượt khối đá quý (**Sliding Block Merge & Escape Puzzle**) xây dựng trên **Unity `6000.0.74f1`** (Version **`1.1`**, Target: **Android & WebGL**), tại `D:\BlockMergePuzzle`. Hiện tại dự án đã hoàn thiện và cân bằng lại **20 màn chơi (`Level 1` – `Level 20`)**, màn hình khởi động **`LoadingScene`** (`StartupLoadingUI` — *Merge Block Out - GAME BY HUY*), hiệu ứng chuyển cảnh **`LevelLoadingTransition`** (`LoadingIrisCurtain.shader`), màn hình chính **`HomeScene`**, scene khởi động lại từ đầu **`FreshStart`**, hệ thống **3 Booster hoàn chỉnh (Freeze / Magnet / Magic Wand)** với tutorial từng mốc mở khóa (**Level 8 / 13 / 16**), cơ chế **Khối Đóng Băng (`IceBlocks` — Intro Lv 6)** & **Cổng Đóng Băng (`IceGate` — Intro Lv 11)**, **cảnh báo độ khó (`Hard` / `SuperHard`)**, **cảnh báo sắp hết giờ (`<= 15s`)**, hệ thống **Shop / Add More Lives / Settings nâng cấp / Replay-Quit Confirm**, hệ thống âm thanh **FMOD Studio (BGM + SFX)** kèm **`StreamingAssets` bank**, **Playtest Telemetry (Google Sheets Dashboard)**, **Tối ưu hiệu năng Mobile & Haptics Android native**, **Custom WebGL Template (`PROJECT:MergeBlockOut`)**, **Level Editor** (Unity & Web HTML) và **Trailer Studio (`Unity Recorder 5.1.8`)**.
 
 ---
 
@@ -53,8 +53,8 @@ Giữ nguyên toàn bộ hình dáng icon & khung nút booster gốc (`BG booste
 ## 🗺️ Hệ Thống 20 Màn Chơi (`Level 1` – `Level 20`), `LoadingScene`, `HomeScene` & `FreshStart`
 
 ### 1. Màn hình Khởi Động, Chuyển Cảnh, Home & Scene Reset
-- **`FreshStart.unity` (`FreshGameLauncher.cs`)**: Scene khởi điểm (`Index 0`) để chạy lại toàn bộ game từ trạng thái mới hoàn toàn. Khi chạy, script tự xóa 14 key tiến trình & intro/tutorial (`BMP_CurrentLevel`, `BMP_JustWonLevel`, `BMP_TotalCoins`, `BMP_Lives`, `BMP_FbRewardClaimed`, `BMP_NoAdsPurchased`, `BMP_BoosterFreeze/Magnet/Wand`, `BMP_Freeze/Magnet/WandTutorialSeen`, `BMP_IceBlocksIntroSeen`, `BMP_IceGateIntroSeen`, `BlockMerge_BestScore`) rồi nạp sang **`LoadingScene`** (có thể đổi `_startSceneName` sang `HomeScene` hoặc `Level1` trong Inspector; tùy chọn `_resetAudioAndVibrationSettings` để đặt lại `BMP_SoundEnabled`, `BMP_MusicEnabled`, `BMP_MasterVolume`, `BMP_AudioMuted`, `BMP_VibrationEnabled`).
-  - *Lưu ý khi kiểm thử trên Unity Editor*: Hãy mở [FreshStart.unity](file:///D:/BlockMergePuzzle/Assets/Scenes/FreshStart.unity) rồi bấm **Play (▶)** (vì bấm Play trong Editor luôn chạy scene đang mở trong Hierarchy; còn `index 0` trong Build Profiles áp dụng khi build APK/EXE).
+- **`FreshStart.unity` (`FreshGameLauncher.cs`)**: Scene reset toàn bộ game về trạng thái mới hoàn toàn (`Index 0` trong `EditorBuildSettings`, hiện đang đặt **`enabled: 0`** để các bản build WebGL/Android mở thẳng `LoadingScene` và giữ nguyên tiến trình chơi của người test). Khi mở chạy trực tiếp, script tự xóa các key tiến trình & intro/tutorial (`BMP_CurrentLevel`, `BMP_JustWonLevel`, `BMP_TotalCoins`, `BMP_Lives`, `BMP_FbRewardClaimed`, `BMP_NoAdsPurchased`, `BMP_BoosterFreeze/Magnet/Wand`, `BMP_Freeze/Magnet/WandTutorialSeen`, `BMP_IceBlocksIntroSeen`, `BMP_IceGateIntroSeen`, `BlockMerge_BestScore`) rồi nạp sang **`LoadingScene`** (có thể đổi `_startSceneName` sang `HomeScene` hoặc `Level1` trong Inspector; tùy chọn `_resetAudioAndVibrationSettings` để đặt lại `BMP_SoundEnabled`, `BMP_MusicEnabled`, `BMP_MasterVolume`, `BMP_AudioMuted`, `BMP_VibrationEnabled`).
+  - *Lưu ý khi kiểm thử trên Unity Editor*: Hãy mở [FreshStart.unity](file:///D:/BlockMergePuzzle/Assets/Scenes/FreshStart.unity) rồi bấm **Play (▶)** khi muốn xóa sạch `PlayerPrefs` chơi lại từ đầu.
 - **`LoadingScene.unity` (`StartupLoadingUI.cs`)**: Màn hình splash/loading vũ trụ với vòng xoáy năng lượng, logo *Merge Block Out - GAME BY HUY*, thanh tiến trình lục giác và chuyển mượt sang `HomeScene`.
 - **`LevelLoadingTransition.cs` + `LoadingIrisCurtain.shader`**: Hệ thống chuyển cảnh `DontDestroyOnLoad` dạng màn trập iris tỏa ra → giữ nạp → thu vào giữa `HomeScene` và các màn chơi.
 - **`HomeScene.unity` (`HomeUI.cs`)**: Thang tiến trình 20 màn chơi, hiển thị Tim (`5/5`), Xu (`356` mặc định), nút Play vào thẳng level hiện tại, nhận thưởng Facebook (`+20` xu), **Shop Tab** (`ShopUI`: Drop Pass, Remove Ads, Cooler Remove Ads, Starter Brick, các gói Coin), **Add More Lives Popup** (`AddLivesUI`: hồi đầy tim bằng xu, xem quảng cáo nhận tim miễn phí, Starter Brick), **Collection / Levels**, **Remove Ads Popup**, và **Settings Panel nâng cấp** (`SettingUI`: thanh trượt Master Volume + nút `+/-`, Mute, Sound, Music, Vibration).
@@ -72,17 +72,17 @@ Giữ nguyên toàn bộ hình dáng icon & khung nút booster gốc (`BG booste
 | **Level 7** | `10×12` | 3 (`0`) | 11 (`2`) | `120s` | `Easy` | Kết hợp 3 cổng và 2 khối băng |
 | **Level 8** | `8×9` | 5 (`0`) | 15 (`2`) | `100s` | `Easy` | **Mở khóa Booster #1 (Freeze)** + Tutorial + 2 lỗ chướng ngại |
 | **Level 9** | `8×11` | 5 (`0`) | 12 (`1`) | `120s` | `Easy` | 5 cổng xung quanh kết hợp 1 khối băng |
-| **Level 10** | `9×11` | 4 (`0`) | 26 (`0`) | `120s` | `SuperHard` | Bản đồ cây thông, cảnh báo **Super Hard Level** |
+| **Level 10** | `8×11` | 7 (`0`) | 16 (`1`) | `150s` | `SuperHard` | Cảnh báo **Super Hard Level**, 7 cổng + 1 khối băng (`iceCount=9`) |
 | **Level 11** | `4×5` | 3 (`2`) | 7 (`0`) | `120s` | `Easy` | **Intro Cổng Đóng Băng (`IceGate`)** |
-| **Level 12** | `8×10` | 4 (`3`) | 12 (`0`) | `100s` | `Hard` | Cảnh báo **Hard Level**, 3 cổng đóng băng |
+| **Level 12** | `8×10` | 4 (`3`) | 12 (`0`) | `115s` | `Hard` | Cảnh báo **Hard Level**, 3 cổng đóng băng |
 | **Level 13** | `10×12` | 2 (`1`) | 4 (`0`) | `120s` | `Easy` | **Mở khóa Booster #2 (Magnet)** + Tutorial + 1 cổng băng |
 | **Level 14** | `10×12` | 4 (`0`) | 18 (`0`) | `120s` | `Easy` | Mật độ 18 khối đa hình dạng |
-| **Level 15** | `10×11` | 4 (`0`) | 15 (`2`) | `100s` | `Hard` | Cảnh báo **Hard Level**, 2 khối băng |
-| **Level 16** | `10×12` | 4 (`0`) | 12 (`0`) | `80s` | `Easy` | **Mở khóa Booster #3 (Magic Wand)** + Tutorial |
+| **Level 15** | `10×11` | 4 (`0`) | 15 (`2`) | `125s` | `Hard` | Cảnh báo **Hard Level**, 2 khối băng |
+| **Level 16** | `10×12` | 4 (`0`) | 12 (`0`) | `100s` | `Easy` | **Mở khóa Booster #3 (Magic Wand)** + Tutorial |
 | **Level 17** | `10×12` | 5 (`0`) | 19 (`1`) | `120s` | `Easy` | 19 khối đa hình + 1 khối băng |
-| **Level 18** | `10×12` | 5 (`4`) | 18 (`0`) | `120s` | `Easy` | 4/5 cổng thoát bị đóng băng |
-| **Level 19** | `10×12` | 2 (`1`) | 17 (`0`) | `120s` | `Easy` | 2 cổng (1 cổng băng), 17 khối |
-| **Level 20** | `8×11` | 7 (`0`) | 16 (`1`) | `100s` | `SuperHard` | Cảnh báo **Super Hard Level**, 7 cổng + 1 khối băng |
+| **Level 18** | `10×12` | 5 (`4`) | 18 (`0`) | `130s` | `Easy` | 4/5 cổng thoát bị đóng băng |
+| **Level 19** | `10×12` | 2 (`1`) | 17 (`0`) | `130s` | `Easy` | 2 cổng (1 cổng băng), 17 khối |
+| **Level 20** | `9×11` | 4 (`0`) | 26 (`0`) | `170s` | `SuperHard` | Bản đồ cây thông, cảnh báo **Super Hard Level** |
 
 ---
 
@@ -96,6 +96,12 @@ Giữ nguyên toàn bộ hình dáng icon & khung nút booster gốc (`BG booste
   - Tích hợp **FMOD Studio** (`Assets/Plugins/FMOD`) với project `FMODProject/FMODProject.fspro` và bank `Master.bank` / `Master.strings.bank`.
   - Nhạc nền: `event:/music/BGM_Planet` (`StartBackgroundMusic` / `StopBackgroundMusic`).
   - Các event SFX FMOD: `block_move`, `merge_block` (combo 4 bậc trong `1.5s`), `block_vanish`, `icecrak`, `clock_tick` (hỗ trợ loop cảnh báo `<= 15s`), `collect_coin`, `coin_single`, `coin_reward_burst`, `click`, `victory`, `warning` — tự động fallback sang Unity Audio / procedural SFX (`FreezeTimeTone`, `MagnetPullTone`, `WandCastTone`, `HeartBreakTone`, `ReviveTone`, v.v.) nếu chưa nạp event/bank.
+- **Playtest Telemetry & Google Sheets Dashboard (`PlaytestTelemetryManager.cs`, `TelemetryConfig.json`, `Tools/GoogleSheetsTelemetry.gs`)**:
+  - Tự động ghi nhận sự kiện playtest (`level_start`, `level_win`, `level_lose`, `level_quit`, `revive`, `ad_reward`, `ad_inter`, `booster_in`, `booster_out`, `currency`, `hard_currency`) kèm `app_version`, lưu hàng đợi offline `.jsonl` và gửi batch qua `UnityWebRequest` lên Google Apps Script để tổng hợp tab `RawEvents` & `Detail Metrics by Level`.
+- **Hiệu Năng Mobile & Rung Phản Hồi Android (`MobilePerformanceAndHaptics.cs`, `LevelManager.cs`, `PlayerPieceController.cs`)**:
+  - `MobilePerformanceBootstrap` tự cấu hình FPS mục tiêu theo tần số quét thiết bị (`60/90/120fps`), bật multi-touch và tối ưu đồ họa mobile; `LevelManager` dùng buffer cố định zero-allocation khi kiểm tra lưới; `HapticFeedback` gọi Android `Vibrator` / `VibrationEffect` native (Light/Medium/Heavy/ErrorBump) đồng bộ theo cài đặt âm thanh/mute.
+- **WebGL Template Mobile & FMOD StreamingAssets (`Assets/WebGLTemplates/MergeBlockOut/index.html`, `Assets/StreamingAssets/`)**:
+  - Template WebGL `PROJECT:MergeBlockOut` tối ưu màn hình cảm ứng di động (`touch-action: none`, fullscreen canvas, progress overlay riêng) cùng `Master.bank` / `Master.strings.bank` đặt sẵn trong `Assets/StreamingAssets/` cho build WebGL & Android.
 - **Level Editor & Web Tool (`LevelEditorWindow.cs`, `CustomLevelSceneBaker.cs`, `Tools/LevelEditor.html`)**:
   - Cho phép xếp bàn cờ trực quan trong Unity Editor hoặc import JSON từ `Tools/LevelEditor.html` (đã hỗ trợ cấu hình **Ice Gate** qua `setGateIce`), tự render bàn cờ (`ProceduralBoardRenderer.cs`), bake thành `.unity` + `_Board.prefab` và Play Test ngay mà không ghi đè tiến trình người chơi (`EditorPrefs`).
 - **Trailer Studio (`TrailerStudioWindow.cs`, `TrailerHotkeysRuntime.cs`, `com.unity.recorder 5.1.8`)**:
@@ -116,16 +122,18 @@ D:\BlockMergePuzzle\
 │   │   ├── Shaders\
 │   │   │   ├── LoadingIrisCurtain.shader                  # Shader chuyển cảnh iris
 │   │   │   └── SpritePortalDissolve.shader                # Shader tan biến khi thoát cổng
-│   │   ├── Sound\                                         # block_move, merge_block, block_vanish, icecrak, clock_tick, coin_*
-│   │   └── Sprites\                                       # AddLivesUI, Blocks, BoosterUI, CustomMaps, HomeUI, LoadingUI, LoseUI, RemoveAdsUI, ReplayUI, SettingUI, ShopUI, WinUI
+│   │   ├── Sound\                                         # block_move, merge_block, block_vanish, icecrak, clock_tick, coin_*, bgm_planet, button_click, win_jingle
+│   │   ├── Sprites\                                       # AddLivesUI, Blocks, BoosterUI, CustomMaps, HomeUI, LoadingUI, LoseUI, RemoveAdsUI, ReplayUI, SettingUI, ShopUI, WinUI & asset runtime
+│   │   └── TelemetryConfig.json                           # Cấu hình webhook Google Apps Script & batching telemetry
 │   ├── Scenes\
-│   │   ├── FreshStart.unity                               # Scene reset toàn bộ game về mới (Index 0)
+│   │   ├── FreshStart.unity                               # Scene reset toàn bộ game về mới (Index 0, disabled khi build)
 │   │   ├── LoadingScene.unity                             # Màn hình splash/loading khởi động (Index 1)
 │   │   ├── HomeScene.unity                                # Màn hình Home / Shop / Collection (Index 2)
 │   │   ├── MainScene.unity                                # Scene mặc định dự phòng (Index 3)
 │   │   └── Level1.unity .. Level20.unity                  # 20 scene màn chơi
 │   ├── Screenshots\                                       # Ảnh kiểm chứng UI, chuyển cảnh & các level
 │   ├── Scripts\
+│   │   ├── Analytics\PlaytestTelemetryManager.cs          # Thu thập & đồng bộ event playtest lên Google Sheets
 │   │   ├── Audio\SoundManager.cs                          # FMOD Studio + Audio 2D + combo + procedural SFX
 │   │   ├── Core\
 │   │   │   ├── CustomLevelData.cs                         # Schema JSON level, gate (kèm iceCount), piece, moveAxis, isStone
@@ -133,7 +141,7 @@ D:\BlockMergePuzzle\
 │   │   │   ├── FreshGameLauncher.cs                       # Reset toàn bộ tiến trình & mở LoadingScene
 │   │   │   ├── GameBootstrapper.cs                        # Tự khởi tạo hệ thống (guard HomeScene, FreshStart & LoadingScene)
 │   │   │   ├── GameConfig.cs                              # Enum màu, hình khối, gate side, tên TV
-│   │   │   └── LevelManager.cs                            # Grid 1..20, merge, escape, băng khối/cổng, Magnet/Wand jump
+│   │   │   └── LevelManager.cs                            # Grid 1..20, merge, escape, băng khối/cổng, Magnet/Wand jump, zero-alloc buffers
 │   │   ├── Debug\TrailerHotkeysRuntime.cs                 # Phím tắt Play Mode quay trailer (Editor-only)
 │   │   ├── Editor\
 │   │   │   ├── CustomLevelSceneBaker.cs                   # Bake CustomLevelData ra Scene & Prefab
@@ -157,14 +165,19 @@ D:\BlockMergePuzzle\
 │   │   │   └── WandBoosterController.cs                   # Tutorial, Spotlight & VFX Booster 3 (Magic Wand)
 │   │   └── Utils\
 │   │       ├── GemSpriteManager.cs                        # Nạp sprite từ Resources / AssetDatabase / disk
+│   │       ├── MobilePerformanceAndHaptics.cs             # FPS mục tiêu 60/90/120Hz & Android native Vibrator haptics
 │   │       ├── ProceduralBoardRenderer.cs                 # Vẽ bàn cờ & viền tường procedural cho Level Editor
 │   │       └── SpriteGenerator.cs                         # Tạo sprite procedural cho UI, băng, tuyết & VFX
 │   ├── Sound\                                             # Clip âm thanh gốc dự phòng
-│   └── Sprites\                                           # Asset gốc (Background, Home scene, Main Scene, shop scene, Win&Lose scene)
+│   ├── Sprites\                                           # Asset gốc (Background, Home scene, Main Scene, shop scene, Win&Lose scene)
+│   ├── StreamingAssets\                                   # Master.bank & Master.strings.bank cho bản build WebGL/Android
+│   └── WebGLTemplates\MergeBlockOut\index.html            # Template WebGL fullscreen & hỗ trợ cảm ứng mobile
 ├── FMODProject\                                           # Project FMOD Studio (FMODProject.fspro, Assets, Build, Metadata)
-├── Packages\manifest.json                                 # Unity MCP, Recorder 5.1.8, uGUI, 2D Sprite
-├── ProjectSettings\EditorBuildSettings.asset              # 24 scenes (0..23): FreshStart, LoadingScene, HomeScene, MainScene, Level 1..20
-├── Tools\LevelEditor.html                                 # Web tool thiết kế JSON màn chơi (có Ice Gate)
+├── Packages\manifest.json                                 # Unity MCP, Recorder 5.1.8, uGUI, 2D Sprite, UnityWebRequest, AndroidJNI
+├── ProjectSettings\EditorBuildSettings.asset              # 24 scenes (0..23): FreshStart (disabled), LoadingScene, HomeScene, MainScene, Level 1..20
+├── Tools\
+│   ├── GoogleSheetsTelemetry.gs                           # Google Apps Script nhận event & dựng dashboard Detail Metrics by Level
+│   └── LevelEditor.html                                   # Web tool thiết kế JSON màn chơi (có Ice Gate)
 ├── PROJECT_HANDOVER.md                                    # Báo cáo bàn giao kỹ thuật chi tiết
 └── README.md                                              # Tài liệu tổng quan dự án
 ```

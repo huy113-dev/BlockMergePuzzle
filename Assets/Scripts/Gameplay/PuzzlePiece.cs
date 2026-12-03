@@ -63,7 +63,12 @@ namespace BlockMergePuzzle.Gameplay
 
         private void Update()
         {
-            SyncIceCountFromChildTextIfEdited();
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+            {
+                SyncIceCountFromChildTextIfEdited();
+            }
+#endif
         }
 
         private void SyncIceCountFromChildTextIfEdited()
@@ -262,6 +267,15 @@ namespace BlockMergePuzzle.Gameplay
                 cells.Add(origin + off);
             }
             return cells;
+        }
+
+        public void FillOccupiedCellsForOrigin(Vector2Int origin, List<Vector2Int> buffer)
+        {
+            buffer.Clear();
+            for (int i = 0; i < ShapeOffsets.Count; i++)
+            {
+                buffer.Add(origin + ShapeOffsets[i]);
+            }
         }
 
         private Vector3 GetOffsetLocalCenter(Vector2Int cellOffset, Vector2 cellSize)

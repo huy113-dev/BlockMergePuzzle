@@ -345,6 +345,10 @@ namespace BlockMergePuzzle.Core
                 FitCameraToBoard();
                 FitBackgroundToCamera();
                 OnLevelInitialized?.Invoke();
+                if (Application.isPlaying && !CustomLevelRepository.IsEditorPlayTestActive)
+                {
+                    Analytics.PlaytestTelemetryManager.Instance?.TrackLevelStart((int)_currentLevel);
+                }
                 return;
             }
 
@@ -391,6 +395,10 @@ namespace BlockMergePuzzle.Core
             FitBackgroundToCamera();
             ApplyLevel25DTilt();
             OnLevelInitialized?.Invoke();
+            if (Application.isPlaying && !CustomLevelRepository.IsEditorPlayTestActive)
+            {
+                Analytics.PlaytestTelemetryManager.Instance?.TrackLevelStart((int)_currentLevel);
+            }
         }
 
         private void ApplyLevel25DTilt()
@@ -2109,12 +2117,17 @@ namespace BlockMergePuzzle.Core
             return null;
         }
 
+        private readonly List<Vector2Int> _fitCellsBuffer = new List<Vector2Int>(9);
+        private readonly List<Vector2Int> _mergeCellsBuffer = new List<Vector2Int>(9);
+        private readonly List<Vector2Int> _escapeCellsBuffer = new List<Vector2Int>(9);
+
         public bool CanPieceFitAt(PuzzlePiece piece, Vector2Int origin)
         {
             if (piece == null) return false;
-            List<Vector2Int> cells = piece.GetOccupiedCellsForOrigin(origin);
-            foreach (var c in cells)
+            piece.FillOccupiedCellsForOrigin(origin, _fitCellsBuffer);
+            for (int i = 0; i < _fitCellsBuffer.Count; i++)
             {
+                Vector2Int c = _fitCellsBuffer[i];
                 if (!IsValidCoord(c.x, c.y)) return false;
                 if (GetGateAt(c) != null) return false;
                 PuzzlePiece occupant = _grid[c.x, c.y];
@@ -2164,17 +2177,19 @@ namespace BlockMergePuzzle.Core
             if (piece == null || piece.IsFrozen || piece.IsStone || !CanPieceMoveInDirection(piece, direction)) return false;
 
             Vector2Int candidateOrigin = origin + direction;
-            List<Vector2Int> candidateCells = piece.GetOccupiedCellsForOrigin(candidateOrigin);
+            piece.FillOccupiedCellsForOrigin(candidateOrigin, _mergeCellsBuffer);
 
-            foreach (var c in candidateCells)
+            for (int i = 0; i < _mergeCellsBuffer.Count; i++)
             {
+                Vector2Int c = _mergeCellsBuffer[i];
                 if (!IsValidCoord(c.x, c.y)) return false;
             }
 
             PuzzlePiece hit = null;
             bool multiple = false;
-            foreach (var c in candidateCells)
+            for (int i = 0; i < _mergeCellsBuffer.Count; i++)
             {
+                Vector2Int c = _mergeCellsBuffer[i];
                 PuzzlePiece occ = GetPieceAt(c.x, c.y);
                 if (occ != null && occ != piece)
                 {
@@ -2227,19 +2242,20 @@ namespace BlockMergePuzzle.Core
             if (piece == null || piece.IsFrozen || piece.IsStone || !CanPieceMoveInDirection(piece, direction)) return false;
 
             Vector2Int candidateOrigin = origin + direction;
-            List<Vector2Int> candidateCells = piece.GetOccupiedCellsForOrigin(candidateOrigin);
+            piece.FillOccupiedCellsForOrigin(candidateOrigin, _escapeCellsBuffer);
 
             ExitGateView gate = null;
-            foreach (var cell in candidateCells)
+            for (int i = 0; i < _escapeCellsBuffer.Count; i++)
             {
-                gate = GetGateAt(cell);
+                gate = GetGateAt(_escapeCellsBuffer[i]);
                 if (gate != null) break;
             }
 
             bool anyOutside = false;
             bool hitOtherPiece = false;
-            foreach (var c in candidateCells)
+            for (int i = 0; i < _escapeCellsBuffer.Count; i++)
             {
+                Vector2Int c = _escapeCellsBuffer[i];
                 if (!IsValidCoord(c.x, c.y))
                 {
                     anyOutside = true;
@@ -2256,11 +2272,11 @@ namespace BlockMergePuzzle.Core
 
             if (gate != null)
             {
-                if (anyOutside || hitOtherPiece || !IsPieceSpanAlignedWithGate(gate, direction, candidateCells)) return false;
+                if (anyOutside || hitOtherPiece || !IsPieceSpanAlignedWithGate(gate, direction, _escapeCellsBuffer)) return false;
             }
             else if (anyOutside && !hitOtherPiece)
             {
-                gate = CheckGateAlignment(piece, direction, candidateCells);
+                gate = CheckGateAlignment(piece, direction, _escapeCellsBuffer);
             }
 
             if (gate != null && !gate.IsFrozen && gate.TriggerDirection == direction && piece.PieceColor == gate.GateColor && piece.Value == gate.RequiredValue)
@@ -2669,6 +2685,7 @@ namespace BlockMergePuzzle.Core
                     OnRemainingBlocksChanged?.Invoke(RemainingBlocksCount);
 
                     SoundManager.Instance?.PlayMerge(piece.Value);
+                    HapticFeedback.MediumImpact();
                     SpawnMergeFlash(targetWorldPos);
                 },
                 onArrival: null,
@@ -2725,10 +2742,22 @@ namespace BlockMergePuzzle.Core
         }
 
         private Coroutine _cameraKickCoroutine;
+        private Vector3 _cameraKickBasePos;
+        private bool _isCameraKicking;
 
         public void KickCameraImpact(float intensity = 0.045f, float duration = 0.07f)
         {
-            if (_cameraKickCoroutine != null) StopCoroutine(_cameraKickCoroutine);
+            Camera cam = Camera.main;
+            if (_cameraKickCoroutine != null)
+            {
+                StopCoroutine(_cameraKickCoroutine);
+                _cameraKickCoroutine = null;
+                if (_isCameraKicking && cam != null)
+                {
+                    cam.transform.position = _cameraKickBasePos;
+                }
+                _isCameraKicking = false;
+            }
             _cameraKickCoroutine = StartCoroutine(CoCameraKick(intensity, duration));
         }
 
@@ -2736,7 +2765,8 @@ namespace BlockMergePuzzle.Core
         {
             Camera cam = Camera.main;
             if (cam == null) yield break;
-            Vector3 basePos = cam.transform.position;
+            _cameraKickBasePos = cam.transform.position;
+            _isCameraKicking = true;
             float elapsed = 0f;
 
             while (elapsed < duration)
@@ -2744,11 +2774,18 @@ namespace BlockMergePuzzle.Core
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
                 float kickY = -Mathf.Sin(t * Mathf.PI) * intensity;
-                cam.transform.position = new Vector3(basePos.x, basePos.y + kickY, basePos.z);
+                if (cam != null)
+                {
+                    cam.transform.position = new Vector3(_cameraKickBasePos.x, _cameraKickBasePos.y + kickY, _cameraKickBasePos.z);
+                }
                 yield return null;
             }
 
-            cam.transform.position = basePos;
+            if (cam != null)
+            {
+                cam.transform.position = _cameraKickBasePos;
+            }
+            _isCameraKicking = false;
             _cameraKickCoroutine = null;
         }
 
@@ -2796,6 +2833,7 @@ namespace BlockMergePuzzle.Core
                 });
 
                 SoundManager.Instance.PlayEscape();
+                HapticFeedback.MediumImpact();
             });
         }
 
@@ -2832,6 +2870,7 @@ namespace BlockMergePuzzle.Core
                     OnRemainingBlocksChanged?.Invoke(RemainingBlocksCount);
 
                     SoundManager.Instance?.PlayMerge(piece.Value);
+                    HapticFeedback.MediumImpact();
                     SpawnMergeFlash(targetWorldPos);
                     KickCameraImpact(0.08f, 0.11f);
                 },

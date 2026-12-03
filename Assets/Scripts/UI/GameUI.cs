@@ -3256,7 +3256,6 @@ namespace BlockMergePuzzle.UI
                 _wandController.CancelTargeting();
             }
             Gameplay.PlayerPieceController.Instance?.CancelActiveDragIfNeeded();
-
             if (SoundManager.Instance != null) SoundManager.Instance.PlayButton();
             if (_returnButtonImg != null) StartCoroutine(CoButtonPunch(_returnButtonImg.transform));
             OpenLifeConfirmPanel(LifeConfirmMode.ReplayLevel);
@@ -3310,6 +3309,10 @@ namespace BlockMergePuzzle.UI
 
             _freezeCount--;
             SaveBoosterCounts();
+            if (!CustomLevelRepository.IsEditorPlayTestActive)
+            {
+                Analytics.PlaytestTelemetryManager.Instance?.TrackBoosterOut(lvl, "Freeze", 1);
+            }
             RefreshSingleBoosterVisual("Booster_Freeze", _freezeCount, animatePulse: true);
 
             _freezeTimerRemaining = FreezeBoosterDuration;
@@ -3379,6 +3382,10 @@ namespace BlockMergePuzzle.UI
             {
                 _magnetCount = Mathf.Max(0, _magnetCount - 1);
                 SaveBoosterCounts();
+                if (!CustomLevelRepository.IsEditorPlayTestActive)
+                {
+                    Analytics.PlaytestTelemetryManager.Instance?.TrackBoosterOut(lvl, "Magnet", 1);
+                }
                 RefreshSingleBoosterVisual("Booster_Magnet", _magnetCount, animatePulse: true);
             });
         }
@@ -3434,6 +3441,10 @@ namespace BlockMergePuzzle.UI
             {
                 _wandCount = Mathf.Max(0, _wandCount - 1);
                 SaveBoosterCounts();
+                if (!CustomLevelRepository.IsEditorPlayTestActive)
+                {
+                    Analytics.PlaytestTelemetryManager.Instance?.TrackBoosterOut(lvl, "Wand", 1);
+                }
                 RefreshSingleBoosterVisual("Booster_Wand", _wandCount, animatePulse: true);
             });
         }
@@ -3496,6 +3507,7 @@ namespace BlockMergePuzzle.UI
                 _pausePanel.SetActive(_isPaused);
             }
             Time.timeScale = _isPaused ? 0f : 1f;
+            Analytics.PlaytestTelemetryManager.Instance?.SetPaused(_isPaused);
         }
 
         public void ResumeGame()
@@ -3509,6 +3521,7 @@ namespace BlockMergePuzzle.UI
                 _pausePanel.SetActive(false);
             }
             Time.timeScale = 1f;
+            Analytics.PlaytestTelemetryManager.Instance?.SetPaused(false);
         }
 
         public void OnPauseHomeClicked()
@@ -3554,6 +3567,7 @@ namespace BlockMergePuzzle.UI
             if (_pausePanel != null) _pausePanel.SetActive(false);
             _isPaused = true;
             Time.timeScale = 0f;
+            Analytics.PlaytestTelemetryManager.Instance?.SetPaused(true);
 
             EnsureQuitConfirmPanel();
 
@@ -3608,6 +3622,7 @@ namespace BlockMergePuzzle.UI
             _isPaused = false;
             if (_pausePanel != null) _pausePanel.SetActive(false);
             Time.timeScale = 1f;
+            Analytics.PlaytestTelemetryManager.Instance?.SetPaused(false);
         }
 
         public void OnConfirmQuitToHomeClicked()
@@ -3925,6 +3940,10 @@ namespace BlockMergePuzzle.UI
             lives = Mathf.Max(0, lives - 1);
             PlayerPrefs.SetInt(PrefLivesKey, lives);
             PlayerPrefs.Save();
+            if (!CustomLevelRepository.IsEditorPlayTestActive)
+            {
+                Analytics.PlaytestTelemetryManager.Instance?.TrackLevelLose(GetCurrentLevelNumber(), "timeout");
+            }
 
             if (_quitLivesCountText != null) _quitLivesCountText.text = lives.ToString();
             if (_quitLivesStatusText != null) _quitLivesStatusText.text = lives >= MaxLives ? "Full" : "30:00";
@@ -3962,6 +3981,13 @@ namespace BlockMergePuzzle.UI
 
             Time.timeScale = 1f;
             _isPaused = false;
+            Analytics.PlaytestTelemetryManager.Instance?.SetPaused(false);
+            if (!CustomLevelRepository.IsEditorPlayTestActive)
+            {
+                Analytics.PlaytestTelemetryManager.Instance?.TrackLevelQuit(
+                    GetCurrentLevelNumber(),
+                    mode == LifeConfirmMode.ReplayLevel ? "replay" : "quit_home");
+            }
             _freezeTimerRemaining = 0f;
             _freezeEffectController?.StopImmediate();
             _magnetController?.StopImmediate();
@@ -4010,6 +4036,10 @@ namespace BlockMergePuzzle.UI
 
         public void OnVictoryAdsClicked()
         {
+            if (!CustomLevelRepository.IsEditorPlayTestActive)
+            {
+                Analytics.PlaytestTelemetryManager.Instance?.TrackAdReward(GetCurrentLevelNumber(), "victory_x2_coins");
+            }
             ClaimWinRewardAndAdvance(AdsWinRewardCoins, _winAdsBtnRect);
         }
 
@@ -4030,6 +4060,10 @@ namespace BlockMergePuzzle.UI
                 PlayerPrefs.SetInt(PrefCurrentLevelKey, nextLevel);
                 PlayerPrefs.SetInt(PrefJustWonLevelKey, 1);
                 PlayerPrefs.Save();
+
+                Analytics.PlaytestTelemetryManager.Instance?.TrackCoins(
+                    currentLevel, coinAmount, 0,
+                    coinAmount >= AdsWinRewardCoins ? "victory_ad_reward" : "victory_reward");
             }
 
             _winIntroComplete = false;
@@ -4081,6 +4115,7 @@ namespace BlockMergePuzzle.UI
 
             Time.timeScale = 1f;
             _isPaused = false;
+            Analytics.PlaytestTelemetryManager.Instance?.SetPaused(false);
             if (_pausePanel != null) _pausePanel.SetActive(false);
             HideGameOver();
             HideTimeOutPopup();
@@ -4135,6 +4170,7 @@ namespace BlockMergePuzzle.UI
             _isQuittingToHome = false;
             Time.timeScale = 1f;
             _isPaused = false;
+            Analytics.PlaytestTelemetryManager.Instance?.SetPaused(false);
             HideQuitConfirmPanel();
             if (_pausePanel != null) _pausePanel.SetActive(false);
             HideGameOver();
@@ -4316,6 +4352,10 @@ namespace BlockMergePuzzle.UI
 
             if (Application.isPlaying)
             {
+                if (!CustomLevelRepository.IsEditorPlayTestActive)
+                {
+                    Analytics.PlaytestTelemetryManager.Instance?.TrackLevelWin(GetCurrentLevelNumber());
+                }
                 CleanupWinEffects();
                 _victoryAnimCoroutine = StartCoroutine(CoAnimateVictoryBanner());
             }
@@ -6440,6 +6480,10 @@ namespace BlockMergePuzzle.UI
             if (_pausePanel != null) _pausePanel.SetActive(false);
 
             Gameplay.PlayerPieceController.Instance?.CancelActiveDragIfNeeded();
+            if (Application.isPlaying)
+            {
+                Analytics.PlaytestTelemetryManager.Instance?.SetPaused(true);
+            }
 
             if (!PlayerPrefs.HasKey(PrefLivesKey))
             {
@@ -6575,6 +6619,10 @@ namespace BlockMergePuzzle.UI
             coins -= _reviveCoinCost;
             PlayerPrefs.SetInt(PrefCoinsKey, coins);
             PlayerPrefs.Save();
+            if (!CustomLevelRepository.IsEditorPlayTestActive)
+            {
+                Analytics.PlaytestTelemetryManager.Instance?.TrackRevive(GetCurrentLevelNumber(), "coins", _reviveCoinCost, false);
+            }
             if (_timeOutCoinsCountText != null) _timeOutCoinsCountText.text = coins.ToString();
 
             _timeOutReviveCoroutine = StartCoroutine(CoReviveWithExtraTime(_reviveExtraSeconds, _buyTimeBtnRect));
@@ -6588,6 +6636,10 @@ namespace BlockMergePuzzle.UI
                 return;
             }
 
+            if (!CustomLevelRepository.IsEditorPlayTestActive)
+            {
+                Analytics.PlaytestTelemetryManager.Instance?.TrackRevive(GetCurrentLevelNumber(), "rewarded_ad", 0, true);
+            }
             _timeOutReviveCoroutine = StartCoroutine(CoReviveWithExtraTime(_reviveExtraSeconds, _adTimeBtnRect));
         }
 
@@ -6608,6 +6660,13 @@ namespace BlockMergePuzzle.UI
             _wandCount++;
             SaveBoosterCounts();
             UpdateBoosterUnlockStates();
+            if (!CustomLevelRepository.IsEditorPlayTestActive)
+            {
+                int curLvl = GetCurrentLevelNumber();
+                Analytics.PlaytestTelemetryManager.Instance?.TrackRevive(curLvl, "revive_bundle", 0, false);
+                Analytics.PlaytestTelemetryManager.Instance?.TrackBoosterIn(curLvl, "revive_bundle", 3);
+                Analytics.PlaytestTelemetryManager.Instance?.TrackCoins(curLvl, _reviveBundleCoins, 0, "revive_bundle");
+            }
             if (_timeOutCoinsCountText != null) _timeOutCoinsCountText.text = coins.ToString();
 
             _timeOutReviveCoroutine = StartCoroutine(CoReviveWithExtraTime(_reviveExtraSeconds, _buyRevivePackBtnRect));
@@ -6629,6 +6688,12 @@ namespace BlockMergePuzzle.UI
             _wandCount++;
             SaveBoosterCounts();
             UpdateBoosterUnlockStates();
+            if (!CustomLevelRepository.IsEditorPlayTestActive)
+            {
+                int curLvl = GetCurrentLevelNumber();
+                Analytics.PlaytestTelemetryManager.Instance?.TrackBoosterIn(curLvl, "starter_bundle", 3);
+                Analytics.PlaytestTelemetryManager.Instance?.TrackCoins(curLvl, _starterBundleCoins, 0, "starter_bundle");
+            }
             if (_timeOutCoinsCountText != null) _timeOutCoinsCountText.text = coins.ToString();
             if (_timeOutCoinsPillRect != null) StartCoroutine(CoPulseTransform(_timeOutCoinsPillRect, 1.14f, 0.28f));
 
@@ -6798,6 +6863,10 @@ namespace BlockMergePuzzle.UI
             lives = Mathf.Max(0, lives - 1);
             PlayerPrefs.SetInt(PrefLivesKey, lives);
             PlayerPrefs.Save();
+            if (!CustomLevelRepository.IsEditorPlayTestActive)
+            {
+                Analytics.PlaytestTelemetryManager.Instance?.TrackLevelLose(GetCurrentLevelNumber(), "timeout");
+            }
             if (_timeOutLivesCountText != null) _timeOutLivesCountText.text = lives.ToString();
             if (_timeOutLivesTimerText != null) _timeOutLivesTimerText.text = lives >= MaxLives ? "Full" : FormatTimeMMSS(_timeOutLifeRegenSeconds);
 
@@ -6999,6 +7068,7 @@ namespace BlockMergePuzzle.UI
             _hasTimerStartedByInput = true;
             _isTimerRunning = true;
             _isPaused = false;
+            Analytics.PlaytestTelemetryManager.Instance?.SetPaused(false);
             UpdateTimeDisplay();
 
             if (_timeBannerImg != null)

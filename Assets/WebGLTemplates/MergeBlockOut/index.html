@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>{{{ PRODUCT_NAME }}}</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #140e2b;
+        touch-action: none;
+        overscroll-behavior: none;
+        user-select: none;
+        -webkit-user-select: none;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      #unity-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        background: #140e2b;
+      }
+      #loading-overlay {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at 50% 35%, #281959 0%, #140e2b 75%);
+        color: #ffffff;
+        z-index: 10;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+      #loading-title {
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        margin-bottom: 18px;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      }
+      #progress-track {
+        width: min(280px, 78vw);
+        height: 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+      }
+      #progress-fill {
+        width: 4%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #9d5cff 0%, #37e2ff 100%);
+        transition: width 0.15s ease-out;
+      }
+      #loading-status {
+        margin-top: 10px;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.78);
+        text-align: center;
+        word-break: break-word;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="loading-overlay">
+      <div id="loading-title">Merge Block Out</div>
+      <div id="progress-track"><div id="progress-fill"></div></div>
+      <div id="loading-status">Loading... 0%</div>
+    </div>
+    <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+    <script>
+      (function () {
+        var canvas = document.querySelector("#unity-canvas");
+        var overlay = document.querySelector("#loading-overlay");
+        var fill = document.querySelector("#progress-fill");
+        var statusEl = document.querySelector("#loading-status");
+
+        var config = {
+          arguments: [],
+          dataUrl: "Build/{{{ DATA_FILENAME }}}",
+          frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+          codeUrl: "Build/{{{ CODE_FILENAME }}}",
+          streamingAssetsUrl: "StreamingAssets",
+          companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+          productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+          productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}}
+        };
+
+        if (typeof createUnityInstance !== "function") {
+          statusEl.textContent = "Failed to load {{{ LOADER_FILENAME }}}";
+          return;
+        }
+
+        createUnityInstance(canvas, config, function (progress) {
+          var pct = Math.round(progress * 100);
+          fill.style.width = Math.max(4, pct) + "%";
+          statusEl.textContent = "Loading... " + pct + "%";
+        }).then(function () {
+          overlay.style.display = "none";
+        }).catch(function (message) {
+          fill.style.background = "#ff5c7a";
+          statusEl.textContent = "Error: " + message;
+        });
+      })();
+    </script>
+  </body>
+</html>

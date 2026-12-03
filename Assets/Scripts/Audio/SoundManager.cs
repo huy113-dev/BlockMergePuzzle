@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using FMODUnity;
 using FMOD.Studio;
 
@@ -31,6 +32,9 @@ namespace BlockMergePuzzle.Audio
 
         private AudioSource _effectsSource;
         private AudioSource _lowTimeLoopSource;
+        private AudioSource _fallbackBgmSource;
+        private AudioListener _cachedAudioListener;
+        private StudioListener _cachedFmodListener;
 
         [Header("FMOD Toggles")]
         [SerializeField] private bool useFmodBlockMove = true;
@@ -61,12 +65,18 @@ namespace BlockMergePuzzle.Audio
         private EventInstance _fmodClockLoopInstance;
         private EventInstance _fmodBgmInstance;
         private bool _fmodBgmLoadFailed = false;
+        private bool _fmodUnavailable = false;
+        private float _fmodWaitElapsed = 0f;
         private float _lastAppliedBgmVolume = -1f;
 
         [Header("FMOD Background Music")]
         [SerializeField] private bool useFmodBgm = true;
         [SerializeField] private EventReference fmodBgmEvent;
         [SerializeField, Range(0f, 1.5f)] private float fmodBgmVolume = 1.0f;
+
+        private AudioClip _bgmFallbackClip;
+        private AudioClip _buttonAssetClip;
+        private AudioClip _victoryAssetClip;
 
         private AudioClip _moveBlockClip;
         private AudioClip _mergeBlockClip;
@@ -263,9 +273,31 @@ namespace BlockMergePuzzle.Audio
             _fmodBusNeedsSync = true;
 
             EnsureAudioSourceAndListener();
-            ApplyAudioState();
             LoadAudioClips();
             GenerateProceduralAudio();
+            ApplyAudioState();
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            _cachedAudioListener = null;
+            EnsureAudioSourceAndListener();
+        }
+
+        private bool IsFmodReady()
+        {
+            if (_fmodUnavailable) return false;
+            try
+            {
+                return RuntimeManager.IsInitialized && RuntimeManager.HaveAllBanksLoaded;
+            }
+            catch (System.Exception e)
+            {
+                _fmodUnavailable = true;
+                Debug.LogWarning($"[FMOD] Unavailable, using Unity Audio fallback: {e.Message}");
+                return false;
+            }
         }
 
         private void Start()
@@ -275,7 +307,10 @@ namespace BlockMergePuzzle.Audio
 
         private void Update()
         {
-            if (_fmodBusNeedsSync && RuntimeManager.HaveAllBanksLoaded)
+            _fmodWaitElapsed += Time.unscaledDeltaTime;
+            bool fmodReady = IsFmodReady();
+
+            if (_fmodBusNeedsSync && fmodReady)
             {
                 ApplyAudioState();
             }
@@ -284,10 +319,12 @@ namespace BlockMergePuzzle.Audio
             {
                 if (IsEffectivelyMusicAudible)
                 {
-                    if (!_fmodBgmInstance.isValid() && !_fmodBgmLoadFailed && RuntimeManager.HaveAllBanksLoaded)
+                    if (!_fmodBgmInstance.isValid() && !_fmodBgmLoadFailed && fmodReady)
                     {
                         StartBackgroundMusic();
                     }
+
+                    bool fmodBgmPlaying = false;
                     if (_fmodBgmInstance.isValid())
                     {
                         _fmodBgmInstance.getPaused(out bool isPaused);
@@ -299,16 +336,31 @@ namespace BlockMergePuzzle.Audio
                             _fmodBgmInstance.setVolume(targetBgmVol);
                             _lastAppliedBgmVolume = targetBgmVol;
                         }
+                        _fmodBgmInstance.getPlaybackState(out PLAYBACK_STATE pbState);
+                        fmodBgmPlaying = pbState == PLAYBACK_STATE.PLAYING || pbState == PLAYBACK_STATE.STARTING;
+                    }
+
+                    if (!fmodBgmPlaying && (_fmodUnavailable || _fmodBgmLoadFailed || (!fmodReady && _fmodWaitElapsed >= 2.0f)))
+                    {
+                        StartOrUpdateFallbackBgm();
+                    }
+                    else if (fmodBgmPlaying)
+                    {
+                        StopFallbackBgm();
                     }
                 }
-                else if (_fmodBgmInstance.isValid())
+                else
                 {
-                    _fmodBgmInstance.setPaused(true);
-                    if (!Mathf.Approximately(_lastAppliedBgmVolume, 0f))
+                    if (_fmodBgmInstance.isValid())
                     {
-                        _fmodBgmInstance.setVolume(0f);
-                        _lastAppliedBgmVolume = 0f;
+                        _fmodBgmInstance.setPaused(true);
+                        if (!Mathf.Approximately(_lastAppliedBgmVolume, 0f))
+                        {
+                            _fmodBgmInstance.setVolume(0f);
+                            _lastAppliedBgmVolume = 0f;
+                        }
                     }
+                    StopFallbackBgm();
                 }
             }
             else
@@ -318,11 +370,13 @@ namespace BlockMergePuzzle.Audio
                 {
                     StopBackgroundMusic(immediate: true);
                 }
+                StopFallbackBgm();
             }
         }
 
         private void OnDestroy()
         {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
             StopLowTimeTickLoop();
             StopBackgroundMusic(immediate: true);
             if (_instance == this)
@@ -338,7 +392,8 @@ namespace BlockMergePuzzle.Audio
             AudioListener.pause = false;
 
             _fmodMasterBusControlSucceeded = false;
-            if (RuntimeManager.HaveAllBanksLoaded)
+            bool fmodReady = IsFmodReady();
+            if (fmodReady)
             {
                 try
                 {
@@ -362,7 +417,7 @@ namespace BlockMergePuzzle.Audio
             }
             else
             {
-                _fmodBusNeedsSync = true;
+                _fmodBusNeedsSync = !_fmodUnavailable;
             }
 
             if (!useFmodBgm || !_musicEnabled)
@@ -377,8 +432,9 @@ namespace BlockMergePuzzle.Audio
                     _fmodBgmInstance.setVolume(0f);
                     _lastAppliedBgmVolume = 0f;
                 }
+                StopFallbackBgm();
             }
-            else if (RuntimeManager.HaveAllBanksLoaded)
+            else if (fmodReady)
             {
                 if (!_fmodBgmInstance.isValid() && !_fmodBgmLoadFailed)
                 {
@@ -393,15 +449,36 @@ namespace BlockMergePuzzle.Audio
                     _fmodBgmInstance.getPlaybackState(out PLAYBACK_STATE state);
                     if (state != PLAYBACK_STATE.PLAYING && state != PLAYBACK_STATE.STARTING)
                     {
-                        _fmodBgmInstance.start();
+                        FMOD.RESULT rStart = _fmodBgmInstance.start();
+                        if (rStart != FMOD.RESULT.OK)
+                        {
+                            _fmodBgmLoadFailed = true;
+                            StartOrUpdateFallbackBgm();
+                        }
                     }
                 }
+                else if (_fmodBgmLoadFailed)
+                {
+                    StartOrUpdateFallbackBgm();
+                }
+            }
+            else if (_fmodUnavailable || _fmodBgmLoadFailed || _fmodWaitElapsed >= 2.0f)
+            {
+                StartOrUpdateFallbackBgm();
             }
         }
 
         public void StartBackgroundMusic()
         {
-            if (!useFmodBgm || !_musicEnabled || !RuntimeManager.HaveAllBanksLoaded) return;
+            if (!useFmodBgm || !_musicEnabled) return;
+            if (!IsFmodReady())
+            {
+                if (IsEffectivelyMusicAudible && (_fmodUnavailable || _fmodWaitElapsed >= 2.0f))
+                {
+                    StartOrUpdateFallbackBgm();
+                }
+                return;
+            }
 
             EnsureAudioSourceAndListener();
 
@@ -417,6 +494,7 @@ namespace BlockMergePuzzle.Audio
                 {
                     Debug.LogWarning($"[FMOD] Failed to start BGM 'event:/music/BGM_Planet': {e.Message}");
                     _fmodBgmLoadFailed = true;
+                    if (IsEffectivelyMusicAudible) StartOrUpdateFallbackBgm();
                     return;
                 }
             }
@@ -433,8 +511,19 @@ namespace BlockMergePuzzle.Audio
                 _fmodBgmInstance.getPlaybackState(out PLAYBACK_STATE state);
                 if (state != PLAYBACK_STATE.PLAYING && state != PLAYBACK_STATE.STARTING)
                 {
-                    _fmodBgmInstance.start();
+                    FMOD.RESULT startRes = _fmodBgmInstance.start();
+                    if (startRes != FMOD.RESULT.OK)
+                    {
+                        _fmodBgmLoadFailed = true;
+                        StartOrUpdateFallbackBgm();
+                        return;
+                    }
                 }
+                StopFallbackBgm();
+            }
+            else
+            {
+                StopFallbackBgm();
             }
         }
 
@@ -447,14 +536,54 @@ namespace BlockMergePuzzle.Audio
                 _fmodBgmInstance.clearHandle();
             }
             _lastAppliedBgmVolume = -1f;
+            StopFallbackBgm();
+        }
+
+        private void StartOrUpdateFallbackBgm()
+        {
+            if (!IsEffectivelyMusicAudible) return;
+            EnsureAudioSourceAndListener();
+            if (_bgmFallbackClip == null)
+            {
+                _bgmFallbackClip = Resources.Load<AudioClip>("Sound/bgm_planet");
+                EnsureClipLoaded(_bgmFallbackClip);
+            }
+            if (_fallbackBgmSource == null || _bgmFallbackClip == null) return;
+
+            _fallbackBgmSource.clip = _bgmFallbackClip;
+            _fallbackBgmSource.loop = true;
+            _fallbackBgmSource.volume = Mathf.Clamp01(fmodBgmVolume * 0.55f);
+            if (!_fallbackBgmSource.isPlaying)
+            {
+                _fallbackBgmSource.Play();
+            }
+        }
+
+        private void StopFallbackBgm()
+        {
+            if (_fallbackBgmSource != null && _fallbackBgmSource.isPlaying)
+            {
+                _fallbackBgmSource.Stop();
+            }
         }
 
         private void EnsureAudioSourceAndListener()
         {
-            AudioSource[] sources = GetComponents<AudioSource>();
+            bool fmodReady = IsFmodReady();
+            if (_effectsSource != null && _lowTimeLoopSource != null && _fallbackBgmSource != null
+                && _cachedAudioListener != null && _cachedAudioListener.enabled
+                && (!fmodReady || _cachedFmodListener != null))
+            {
+                return;
+            }
+
+            AudioSource[] sources = (_effectsSource == null || _lowTimeLoopSource == null || _fallbackBgmSource == null)
+                ? GetComponents<AudioSource>()
+                : null;
+
             if (_effectsSource == null)
             {
-                _effectsSource = sources.Length > 0 ? sources[0] : gameObject.AddComponent<AudioSource>();
+                _effectsSource = (sources != null && sources.Length > 0) ? sources[0] : gameObject.AddComponent<AudioSource>();
             }
             _effectsSource.playOnAwake = false;
             _effectsSource.loop = false;
@@ -489,46 +618,71 @@ namespace BlockMergePuzzle.Audio
             _lowTimeLoopSource.bypassListenerEffects = true;
             _lowTimeLoopSource.bypassReverbZones = true;
 
+            if (_fallbackBgmSource == null)
+            {
+                sources = GetComponents<AudioSource>();
+                for (int i = 0; i < sources.Length; i++)
+                {
+                    if (sources[i] != null && sources[i] != _effectsSource && sources[i] != _lowTimeLoopSource)
+                    {
+                        _fallbackBgmSource = sources[i];
+                        break;
+                    }
+                }
+                if (_fallbackBgmSource == null)
+                {
+                    _fallbackBgmSource = gameObject.AddComponent<AudioSource>();
+                }
+            }
+            _fallbackBgmSource.playOnAwake = false;
+            _fallbackBgmSource.loop = true;
+            _fallbackBgmSource.mute = false;
+            _fallbackBgmSource.spatialBlend = 0f;
+            _fallbackBgmSource.bypassEffects = true;
+            _fallbackBgmSource.bypassListenerEffects = true;
+            _fallbackBgmSource.bypassReverbZones = true;
+
             AudioListener.volume = EffectiveMasterVolume;
             AudioListener.pause = false;
 
-#if UNITY_2023_1_OR_NEWER
-            AudioListener listener = FindAnyObjectByType<AudioListener>();
-#else
-            AudioListener listener = FindObjectOfType<AudioListener>();
-#endif
-            if (listener == null)
+            if (_cachedAudioListener == null)
             {
-                Camera cam = Camera.main;
-                if (cam != null)
+#if UNITY_2023_1_OR_NEWER
+                _cachedAudioListener = FindAnyObjectByType<AudioListener>();
+#else
+                _cachedAudioListener = FindObjectOfType<AudioListener>();
+#endif
+                if (_cachedAudioListener == null)
                 {
-                    cam.gameObject.AddComponent<AudioListener>();
-                }
-                else
-                {
-                    gameObject.AddComponent<AudioListener>();
+                    Camera cam = Camera.main;
+                    _cachedAudioListener = cam != null
+                        ? cam.gameObject.AddComponent<AudioListener>()
+                        : gameObject.AddComponent<AudioListener>();
                 }
             }
-            else if (!listener.enabled)
+            if (!_cachedAudioListener.enabled)
             {
-                listener.enabled = true;
+                _cachedAudioListener.enabled = true;
             }
 
-#if UNITY_2023_1_OR_NEWER
-            StudioListener fmodListener = FindAnyObjectByType<StudioListener>();
-#else
-            StudioListener fmodListener = FindObjectOfType<StudioListener>();
-#endif
-            if (fmodListener == null)
+            if (fmodReady && _cachedFmodListener == null)
             {
-                Camera cam = Camera.main;
-                if (cam != null)
+                try
                 {
-                    cam.gameObject.AddComponent<StudioListener>();
+#if UNITY_2023_1_OR_NEWER
+                    _cachedFmodListener = FindAnyObjectByType<StudioListener>();
+#else
+                    _cachedFmodListener = FindObjectOfType<StudioListener>();
+#endif
+                    if (_cachedFmodListener == null)
+                    {
+                        _cachedFmodListener = gameObject.AddComponent<StudioListener>();
+                    }
                 }
-                else
+                catch (System.Exception e)
                 {
-                    gameObject.AddComponent<StudioListener>();
+                    _fmodUnavailable = true;
+                    Debug.LogWarning($"[FMOD] StudioListener init failed, continuing with Unity Audio: {e.Message}");
                 }
             }
         }
@@ -548,6 +702,9 @@ namespace BlockMergePuzzle.Audio
             _lowTimeTickClip = Resources.Load<AudioClip>("Sound/clock_tick");
             _coinSingleSourceClip = Resources.Load<AudioClip>("Sound/collect_coin")
                 ?? Resources.Load<AudioClip>("Sound/coin_single");
+            _bgmFallbackClip = Resources.Load<AudioClip>("Sound/bgm_planet");
+            _buttonAssetClip = Resources.Load<AudioClip>("Sound/button_click");
+            _victoryAssetClip = Resources.Load<AudioClip>("Sound/win_jingle");
 
 #if UNITY_EDITOR
             if (_moveBlockClip == null)
@@ -596,6 +753,9 @@ namespace BlockMergePuzzle.Audio
             EnsureClipLoaded(_iceFractureClip);
             EnsureClipLoaded(_lowTimeTickClip);
             EnsureClipLoaded(_coinSingleSourceClip);
+            EnsureClipLoaded(_bgmFallbackClip);
+            EnsureClipLoaded(_buttonAssetClip);
+            EnsureClipLoaded(_victoryAssetClip);
         }
 
         private static void EnsureClipLoaded(AudioClip clip)
@@ -619,6 +779,7 @@ namespace BlockMergePuzzle.Audio
         {
             if (!useFmod) return false;
             if (!IsEffectivelySfxAudible) return true;
+            if (!IsFmodReady()) return false;
 
             try
             {
@@ -630,9 +791,9 @@ namespace BlockMergePuzzle.Audio
                 float finalVolume = _fmodMasterBusControlSucceeded ? volume : (volume * EffectiveMasterVolume);
                 instance.setVolume(finalVolume);
                 instance.setPitch(pitch);
-                instance.start();
+                FMOD.RESULT res = instance.start();
                 instance.release();
-                return true;
+                return res == FMOD.RESULT.OK;
             }
             catch (System.Exception e)
             {
@@ -743,7 +904,7 @@ namespace BlockMergePuzzle.Audio
         public void PlayVictory()
         {
             if (TryPlayFmod(useFmodVictory, fmodVictory, "event:/SFX/victory", 0.90f, 1.0f)) return;
-            PlayClip(_victoryClip, 0.85f, 1.0f);
+            PlayClip(_victoryAssetClip != null ? _victoryAssetClip : _victoryClip, 0.85f, 1.0f);
         }
 
         public void PlayTimeOut()
@@ -1031,7 +1192,7 @@ namespace BlockMergePuzzle.Audio
             }
 
             EnsureAudioSourceAndListener();
-            if (useFmodClockTick)
+            if (useFmodClockTick && IsFmodReady())
             {
                 if (_lowTimeLoopSource != null && _lowTimeLoopSource.isPlaying)
                 {
@@ -1051,7 +1212,11 @@ namespace BlockMergePuzzle.Audio
                     _fmodClockLoopInstance.getPlaybackState(out PLAYBACK_STATE state);
                     if (state != PLAYBACK_STATE.PLAYING && state != PLAYBACK_STATE.STARTING)
                     {
-                        _fmodClockLoopInstance.start();
+                        FMOD.RESULT startRes = _fmodClockLoopInstance.start();
+                        if (startRes != FMOD.RESULT.OK)
+                        {
+                            throw new System.Exception($"FMOD clock loop start failed: {startRes}");
+                        }
                     }
                     return;
                 }
@@ -1094,7 +1259,7 @@ namespace BlockMergePuzzle.Audio
         public void PlayButton()
         {
             if (TryPlayFmod(useFmodButtonClick, fmodButtonClick, "event:/SFX/click", 0.85f, 1.0f)) return;
-            PlayClip(_buttonClip, 0.5f, 1.0f);
+            PlayClip(_buttonAssetClip != null ? _buttonAssetClip : _buttonClip, 0.5f, 1.0f);
         }
 
         public void PlayPickup()

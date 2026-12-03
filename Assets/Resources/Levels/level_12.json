@@ -3,7 +3,7 @@
     "levelNumber": 12,
     "name": "Level 12",
     "difficulty": "Hard",
-    "timeSeconds": 100,
+    "timeSeconds": 115,
     "columns": 8,
     "rows": 10,
     "boardScale": 1.0,

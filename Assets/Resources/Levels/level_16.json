@@ -3,7 +3,7 @@
     "levelNumber": 16,
     "name": "Cosmic Ice Vault",
     "difficulty": "Easy",
-    "timeSeconds": 80,
+    "timeSeconds": 100,
     "columns": 10,
     "rows": 12,
     "boardScale": 0.9700000286102295,

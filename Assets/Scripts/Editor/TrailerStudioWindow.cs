@@ -47,6 +47,8 @@ namespace BlockMergePuzzle.Editor
                 "Lướt map 20 Level, bấm Shift+S xem Shop/Collection, Shift+G mở Settings."),
             new ShotPreset("03_Gameplay_Core_Lv1", "3. Gameplay ghép khối (Lv 1)", "Level1", "~7s",
                 "Kéo trượt khối màu vào cổng thoát, ghi hiệu ứng nổ khối mượt mà."),
+            new ShotPreset("03b_MergeRule_Lv9", "3b. Luật Merge đa hình (Lv 9)", "Level9", "~7s",
+                "Quay màn Level 9: kéo ghép 2 khối cùng màu, cùng số, cùng hình dạng (1x2 hoặc 1x1) đủ điều kiện rồi đưa ra đúng cổng!"),
             new ShotPreset("04_IceBlocks_Lv6", "4. Cơ chế Khối Băng (Lv 6)", "Level6", "~6s",
                 "Hiện intro Khối Băng (Ice Blocks) và ghép phá lớp băng trên bàn cờ.", resetIceIntro: true),
             new ShotPreset("05_SuperHard_Lv10", "5. Màn Super Hard (Lv 10)", "Level10", "~5s",
@@ -848,7 +850,7 @@ namespace BlockMergePuzzle.Editor
                 "• F9: Bắt đầu / Dừng quay MP4 (Shot đang chọn)     • F10: Chuyển sang Shot tiếp theo\n" +
                 "• F1: LoadingScene     • F2: HomeScene     • F3: Level 1 (Core)     • F4: Level 6 (Ice Blocks)\n" +
                 "• F5: Level 10 (Super Hard!)     • F6: Level 16 (Full 3 Booster)     • F7: Level 5 (Hard!)     • F8: Nạp 99 Booster\n" +
-                "• F11: Level 14 (Tạo hình đẹp)\n" +
+                "• F11: Level 14 (Tạo hình đẹp)     • F12: Level 9 (Luật Merge đa hình)\n" +
                 "• Shift+V: Victory!     • Shift+T: Time Out! (+20s)     • Shift+F: Level Failed\n" +
                 "• Shift+S: Đổi tab Shop/Home/Collection (hoặc Pause)     • Shift+G: Mở/Đóng Settings (HomeScene)",
                 EditorStyles.wordWrappedMiniLabel);

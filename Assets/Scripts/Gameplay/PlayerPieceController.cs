@@ -3,12 +3,21 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using BlockMergePuzzle.Core;
 using BlockMergePuzzle.UI;
+using BlockMergePuzzle.Utils;
 
 namespace BlockMergePuzzle.Gameplay
 {
     public class PlayerPieceController : MonoBehaviour
     {
         public static PlayerPieceController Instance { get; private set; }
+
+        private enum PointerPhase
+        {
+            None,
+            Down,
+            Held,
+            Up
+        }
 
         private Camera _mainCamera;
         private PuzzlePiece _selectedPiece;
@@ -17,6 +26,13 @@ namespace BlockMergePuzzle.Gameplay
         private Vector3 _grabOffset;
         private bool _isDragging;
 
+        private int _activeFingerId = -1;
+        private Vector2 _lastPointerScreenPos;
+        private Vector3 _prevPointerWorld;
+        private Vector3 _pointerVelocityWorld;
+        private readonly Collider2D[] _pickupHits = new Collider2D[8];
+        private ContactFilter2D _pickupFilter;
+
         public bool IsDragging => _isDragging;
         public PuzzlePiece SelectedPiece => _selectedPiece;
 
@@ -24,6 +40,8 @@ namespace BlockMergePuzzle.Gameplay
         {
             _isDragging = false;
             _selectedPiece = null;
+            _activeFingerId = -1;
+            _pointerVelocityWorld = Vector3.zero;
         }
 
         public void CancelActiveDragIfNeeded()
@@ -46,6 +64,8 @@ namespace BlockMergePuzzle.Gameplay
                 return;
             }
             Instance = this;
+            _pickupFilter = new ContactFilter2D();
+            _pickupFilter.NoFilter();
         }
 
         private void OnDestroy()
@@ -67,17 +87,23 @@ namespace BlockMergePuzzle.Gameplay
             if (_mainCamera == null) _mainCamera = Camera.main;
             if (_mainCamera == null) return;
 
-            Vector3 mouseWorld = _mainCamera.ScreenToWorldPoint(Input.mousePosition);
-            mouseWorld.z = 0f;
+            TryGetPointerInput(out PointerPhase phase, out Vector2 screenPos, out int fingerId);
+            Vector3 pointerWorld = Vector3.zero;
+            if (phase != PointerPhase.None)
+            {
+                _lastPointerScreenPos = screenPos;
+                pointerWorld = _mainCamera.ScreenToWorldPoint(screenPos);
+                pointerWorld.z = 0f;
+            }
 
             if (GameUI.Instance != null && GameUI.Instance.IsMagnetBusy)
             {
                 if (_isDragging || _selectedPiece != null) CancelActiveDragIfNeeded();
-                if (GameUI.Instance.IsMagnetTargeting && Input.GetMouseButtonDown(0))
+                if (GameUI.Instance.IsMagnetTargeting && phase == PointerPhase.Down)
                 {
-                    if (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject())
+                    if (!IsPointerOverUI(fingerId))
                     {
-                        GameUI.Instance.HandleMagnetWorldTap(mouseWorld);
+                        GameUI.Instance.HandleMagnetWorldTap(pointerWorld);
                     }
                 }
                 return;
@@ -86,68 +112,208 @@ namespace BlockMergePuzzle.Gameplay
             if (GameUI.Instance != null && GameUI.Instance.IsWandBusy)
             {
                 if (_isDragging || _selectedPiece != null) CancelActiveDragIfNeeded();
-                if (GameUI.Instance.IsWandTargeting && Input.GetMouseButtonDown(0))
+                if (GameUI.Instance.IsWandTargeting && phase == PointerPhase.Down)
                 {
-                    if (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject())
+                    if (!IsPointerOverUI(fingerId))
                     {
-                        GameUI.Instance.HandleWandWorldTap(mouseWorld);
+                        GameUI.Instance.HandleWandWorldTap(pointerWorld);
                     }
                 }
                 return;
             }
 
-            HandleMouseOrTouchInput(mouseWorld);
+            HandleMouseOrTouchInput(phase, pointerWorld, fingerId);
             HandleKeyboardInput();
         }
 
-        private void HandleMouseOrTouchInput(Vector3 mouseWorld)
+        private bool TryGetPointerInput(out PointerPhase phase, out Vector2 screenPos, out int fingerId)
         {
+            if (Input.touchCount > 0)
+            {
+                if (_activeFingerId >= 0)
+                {
+                    for (int i = 0; i < Input.touchCount; i++)
+                    {
+                        Touch t = Input.GetTouch(i);
+                        if (t.fingerId != _activeFingerId) continue;
+
+                        screenPos = t.position;
+                        fingerId = t.fingerId;
+                        if (t.phase == TouchPhase.Began)
+                        {
+                            phase = PointerPhase.Down;
+                            return true;
+                        }
+                        if (t.phase == TouchPhase.Moved || t.phase == TouchPhase.Stationary)
+                        {
+                            phase = PointerPhase.Held;
+                            return true;
+                        }
+
+                        _activeFingerId = -1;
+                        phase = PointerPhase.Up;
+                        return true;
+                    }
+
+                    _activeFingerId = -1;
+                    screenPos = _lastPointerScreenPos;
+                    fingerId = -1;
+                    phase = PointerPhase.Up;
+                    return true;
+                }
+
+                for (int i = 0; i < Input.touchCount; i++)
+                {
+                    Touch t = Input.GetTouch(i);
+                    if (t.phase == TouchPhase.Began)
+                    {
+                        _activeFingerId = t.fingerId;
+                        screenPos = t.position;
+                        fingerId = t.fingerId;
+                        phase = PointerPhase.Down;
+                        return true;
+                    }
+                }
+
+                phase = PointerPhase.None;
+                screenPos = Vector2.zero;
+                fingerId = -1;
+                return false;
+            }
+
+            if (_activeFingerId >= 0)
+            {
+                _activeFingerId = -1;
+                screenPos = _lastPointerScreenPos;
+                fingerId = -1;
+                phase = PointerPhase.Up;
+                return true;
+            }
+
+            fingerId = -1;
+            screenPos = Input.mousePosition;
             if (Input.GetMouseButtonDown(0))
             {
-                if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+                phase = PointerPhase.Down;
+                return true;
+            }
+            if (Input.GetMouseButton(0))
+            {
+                phase = PointerPhase.Held;
+                return true;
+            }
+            if (Input.GetMouseButtonUp(0))
+            {
+                phase = PointerPhase.Up;
+                return true;
+            }
 
-                Collider2D hit = Physics2D.OverlapPoint(mouseWorld);
-                if (hit != null)
+            phase = PointerPhase.None;
+            return false;
+        }
+
+        private static bool IsPointerOverUI(int fingerId)
+        {
+            if (EventSystem.current == null) return false;
+            return fingerId >= 0
+                ? EventSystem.current.IsPointerOverGameObject(fingerId)
+                : EventSystem.current.IsPointerOverGameObject();
+        }
+
+        private PuzzlePiece FindPickupPieceAt(Vector3 pointerWorld, float cw)
+        {
+            Collider2D hit = Physics2D.OverlapPoint(pointerWorld);
+            if (hit != null)
+            {
+                PuzzlePiece direct = hit.GetComponentInParent<PuzzlePiece>();
+                if (direct != null && !direct.IsSliding && !direct.IsEscaping)
                 {
-                    PuzzlePiece piece = hit.GetComponentInParent<PuzzlePiece>();
-                    if (piece != null && !piece.IsSliding && !piece.IsEscaping)
+                    return direct;
+                }
+            }
+
+            float radius = Mathf.Max(0.18f, 0.28f * cw);
+            int count = Physics2D.OverlapCircle((Vector2)pointerWorld, radius, _pickupFilter, _pickupHits);
+            PuzzlePiece bestPiece = null;
+            float bestDistSq = float.MaxValue;
+            bool bestIsMovable = false;
+
+            for (int i = 0; i < count; i++)
+            {
+                Collider2D col = _pickupHits[i];
+                _pickupHits[i] = null;
+                if (col == null) continue;
+
+                PuzzlePiece candidate = col.GetComponentInParent<PuzzlePiece>();
+                if (candidate == null || candidate.IsSliding || candidate.IsEscaping) continue;
+
+                Vector2 closest = col.ClosestPoint(pointerWorld);
+                float distSq = ((Vector2)pointerWorld - closest).sqrMagnitude;
+                bool isMovable = !candidate.IsStone && !candidate.IsFrozen;
+
+                if (bestPiece == null
+                    || (isMovable && !bestIsMovable && distSq <= bestDistSq + 0.04f)
+                    || (isMovable == bestIsMovable && distSq < bestDistSq))
+                {
+                    bestPiece = candidate;
+                    bestDistSq = distSq;
+                    bestIsMovable = isMovable;
+                }
+            }
+
+            return bestPiece;
+        }
+
+        private void HandleMouseOrTouchInput(PointerPhase phase, Vector3 pointerWorld, int fingerId)
+        {
+            if (phase == PointerPhase.Down)
+            {
+                if (IsPointerOverUI(fingerId)) return;
+
+                float cw = LevelManager.Instance != null ? LevelManager.Instance.CurrentCellWidth : GameConfig.CellWidth;
+                PuzzlePiece piece = FindPickupPieceAt(pointerWorld, cw);
+                if (piece != null)
+                {
+                    if (piece.IsStone)
                     {
-                        if (piece.IsStone)
-                        {
-                            piece.PlayFrozenShake();
-                            GameUI.Instance?.ShowFeedbackError("Khối đá cố định không thể di chuyển!");
-                            _selectedPiece = null;
-                            return;
-                        }
-                        if (piece.IsFrozen)
-                        {
-                            piece.PlayFrozenShake();
-                            GameUI.Instance?.ShowFeedbackError($"Khối đang bị đóng băng! Hãy đưa {piece.IceCount} khối khác thoát cổng để phá băng.");
-                            _selectedPiece = null;
-                            return;
-                        }
-
-                        _selectedPiece = piece;
-                        _startOrigin = piece.GridOrigin;
-                        _currentOrigin = _startOrigin;
-                        _grabOffset = piece.transform.position - mouseWorld;
-                        _isDragging = true;
-
-                        // Game feel: Lift block on touch
-                        _selectedPiece.SetLifted(true);
-                        Audio.SoundManager.Instance?.PlayPickup();
-                        GameUI.Instance?.BeginTimerOnFirstInteraction();
-
-                        // Temporarily clear from grid so piece can move through its own start cells
-                        LevelManager.Instance.ClearPieceFromGrid(_selectedPiece);
+                        piece.PlayFrozenShake();
+                        HapticFeedback.ErrorBump();
+                        GameUI.Instance?.ShowFeedbackError("Khối đá cố định không thể di chuyển!");
+                        _selectedPiece = null;
+                        return;
                     }
+                    if (piece.IsFrozen)
+                    {
+                        piece.PlayFrozenShake();
+                        HapticFeedback.ErrorBump();
+                        GameUI.Instance?.ShowFeedbackError($"Khối đang bị đóng băng! Hãy đưa {piece.IceCount} khối khác thoát cổng để phá băng.");
+                        _selectedPiece = null;
+                        return;
+                    }
+
+                    _selectedPiece = piece;
+                    _startOrigin = piece.GridOrigin;
+                    _currentOrigin = _startOrigin;
+                    _grabOffset = piece.transform.position - pointerWorld;
+                    _prevPointerWorld = pointerWorld;
+                    _pointerVelocityWorld = Vector3.zero;
+                    _isDragging = true;
+
+                    // Game feel: Lift block on touch
+                    _selectedPiece.SetLifted(true);
+                    HapticFeedback.LightTick();
+                    Audio.SoundManager.Instance?.PlayPickup();
+                    GameUI.Instance?.BeginTimerOnFirstInteraction();
+
+                    // Temporarily clear from grid so piece can move through its own start cells
+                    LevelManager.Instance.ClearPieceFromGrid(_selectedPiece);
                 }
                 else
                 {
                     _selectedPiece = null;
                 }
             }
-            else if (_isDragging && Input.GetMouseButton(0))
+            else if (_isDragging && phase == PointerPhase.Held)
             {
                 if (_selectedPiece == null || _selectedPiece.IsSliding || _selectedPiece.IsEscaping)
                 {
@@ -155,13 +321,19 @@ namespace BlockMergePuzzle.Gameplay
                     return;
                 }
 
-                Vector3 targetWorld = mouseWorld + _grabOffset;
+                float dt = Mathf.Max(Time.deltaTime, 0.0001f);
+                Vector3 instVel = (pointerWorld - _prevPointerWorld) / dt;
+                _pointerVelocityWorld = Vector3.Lerp(_pointerVelocityWorld, instVel, 1f - Mathf.Exp(-24f * dt));
+                _prevPointerWorld = pointerWorld;
+
+                Vector3 targetWorld = pointerWorld + _grabOffset;
                 float cw = LevelManager.Instance != null ? LevelManager.Instance.CurrentCellWidth : GameConfig.CellWidth;
                 float ch = LevelManager.Instance != null ? LevelManager.Instance.CurrentCellHeight : GameConfig.CellHeight;
                 bool allowX = _selectedPiece.MoveAxis != MoveAxisConstraint.VerticalOnly;
                 bool allowY = _selectedPiece.MoveAxis != MoveAxisConstraint.HorizontalOnly;
 
                 // Advance current origin along open cells as finger moves
+                Vector2Int prevOrigin = _currentOrigin;
                 bool advanced = true;
                 int maxAdvances = 4;
                 Vector3 currentCellCenter = LevelManager.Instance.CalculatePieceWorldCenter(_selectedPiece.Shape, _currentOrigin);
@@ -207,6 +379,11 @@ namespace BlockMergePuzzle.Gameplay
                             continue;
                         }
                     }
+                }
+
+                if (_currentOrigin != prevOrigin)
+                {
+                    HapticFeedback.LightTick();
                 }
 
                 // Re-evaluate from current cell center
@@ -282,13 +459,15 @@ namespace BlockMergePuzzle.Gameplay
                     }
                 }
 
-                _selectedPiece.transform.position = currentCellCenter + new Vector3(moveX, moveY, 0f);
+                Vector3 desiredPos = currentCellCenter + new Vector3(moveX, moveY, 0f);
+                float smoothT = 1f - Mathf.Exp(-42f * dt);
+                _selectedPiece.transform.position = Vector3.Lerp(_selectedPiece.transform.position, desiredPos, smoothT);
 
                 // Subtle dynamic tilt
                 float tilt = -Mathf.Clamp(moveX * 3.0f, -3.5f, 3.5f);
                 _selectedPiece.SetTilt(tilt);
             }
-            else if (Input.GetMouseButtonUp(0))
+            else if (phase == PointerPhase.Up)
             {
                 if (_isDragging && _selectedPiece != null && !_selectedPiece.IsSliding && !_selectedPiece.IsEscaping)
                 {
@@ -299,10 +478,15 @@ namespace BlockMergePuzzle.Gameplay
                     bool allowX = _selectedPiece.MoveAxis != MoveAxisConstraint.VerticalOnly;
                     bool allowY = _selectedPiece.MoveAxis != MoveAxisConstraint.HorizontalOnly;
 
+                    bool flickX = allowX && Mathf.Abs(_pointerVelocityWorld.x) >= 3.2f * cw && Mathf.Abs(offset.x) >= 0.14f * cw
+                        && Mathf.Sign(_pointerVelocityWorld.x) == Mathf.Sign(offset.x);
+                    bool flickY = allowY && Mathf.Abs(_pointerVelocityWorld.y) >= 3.2f * ch && Mathf.Abs(offset.y) >= 0.14f * ch
+                        && Mathf.Sign(_pointerVelocityWorld.y) == Mathf.Sign(offset.y);
+
                     bool actionExecuted = false;
 
                     // Check Merge or Escape trigger along X
-                    if (allowX && Mathf.Abs(offset.x) >= 0.35f * cw)
+                    if ((allowX && Mathf.Abs(offset.x) >= 0.35f * cw) || flickX)
                     {
                         Vector2Int dirX = (offset.x > 0) ? new Vector2Int(1, 0) : new Vector2Int(-1, 0);
                         if (LevelManager.Instance.CheckMergeOpportunity(_selectedPiece, _currentOrigin, dirX, out PuzzlePiece mergeTarget))
@@ -318,7 +502,7 @@ namespace BlockMergePuzzle.Gameplay
                     }
 
                     // Check Merge or Escape trigger along Y
-                    if (!actionExecuted && allowY && Mathf.Abs(offset.y) >= 0.35f * ch)
+                    if (!actionExecuted && ((allowY && Mathf.Abs(offset.y) >= 0.35f * ch) || flickY))
                     {
                         Vector2Int dirY = (offset.y > 0) ? new Vector2Int(0, -1) : new Vector2Int(0, 1);
                         if (LevelManager.Instance.CheckMergeOpportunity(_selectedPiece, _currentOrigin, dirY, out PuzzlePiece mergeTarget))
@@ -337,9 +521,9 @@ namespace BlockMergePuzzle.Gameplay
                     if (!actionExecuted)
                     {
                         Vector2Int attemptedDir = Vector2Int.zero;
-                        if (allowX && Mathf.Abs(offset.x) >= 0.35f * cw)
+                        if ((allowX && Mathf.Abs(offset.x) >= 0.35f * cw) || flickX)
                             attemptedDir = (offset.x > 0) ? new Vector2Int(1, 0) : new Vector2Int(-1, 0);
-                        else if (allowY && Mathf.Abs(offset.y) >= 0.35f * ch)
+                        else if ((allowY && Mathf.Abs(offset.y) >= 0.35f * ch) || flickY)
                             attemptedDir = (offset.y > 0) ? new Vector2Int(0, -1) : new Vector2Int(0, 1);
 
                         if (attemptedDir != Vector2Int.zero)
@@ -348,6 +532,7 @@ namespace BlockMergePuzzle.Gameplay
                             if (slideCheck.TargetGate != null && slideCheck.TargetGate.IsFrozen)
                             {
                                 slideCheck.TargetGate.PlayFrozenShake();
+                                HapticFeedback.ErrorBump();
                             }
                             if (!string.IsNullOrEmpty(slideCheck.FailReason))
                             {
@@ -363,6 +548,8 @@ namespace BlockMergePuzzle.Gameplay
 
                 _isDragging = false;
                 _selectedPiece = null;
+                _activeFingerId = -1;
+                _pointerVelocityWorld = Vector3.zero;
             }
         }
 
@@ -376,6 +563,8 @@ namespace BlockMergePuzzle.Gameplay
             }
             _isDragging = false;
             _selectedPiece = null;
+            _activeFingerId = -1;
+            _pointerVelocityWorld = Vector3.zero;
         }
 
         private void HandleKeyboardInput()

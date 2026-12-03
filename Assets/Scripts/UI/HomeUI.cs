@@ -3000,6 +3000,8 @@ namespace BlockMergePuzzle.UI
             PlayerPrefs.SetInt(PrefCoinsKey, coins - _refillLivesCoinCost);
             PlayerPrefs.SetInt(PrefLivesKey, MaxLives);
             PlayerPrefs.Save();
+            Analytics.PlaytestTelemetryManager.Instance?.TrackCoins(
+                PlayerPrefs.GetInt(PrefCurrentLevelKey, 1), 0, _refillLivesCoinCost, "refill_lives");
 
             RefreshHomeDisplay();
             RefreshAddLivesPanelContent();
@@ -3023,6 +3025,8 @@ namespace BlockMergePuzzle.UI
 
             PlayerPrefs.SetInt(PrefLivesKey, Mathf.Min(MaxLives, lives + 1));
             PlayerPrefs.Save();
+            Analytics.PlaytestTelemetryManager.Instance?.TrackAdReward(
+                PlayerPrefs.GetInt(PrefCurrentLevelKey, 1), "free_ad_life");
 
             RefreshHomeDisplay();
             RefreshAddLivesPanelContent();
@@ -3055,6 +3059,9 @@ namespace BlockMergePuzzle.UI
             }
 
             PlayerPrefs.Save();
+            int curLvl = PlayerPrefs.GetInt(PrefCurrentLevelKey, 1);
+            Analytics.PlaytestTelemetryManager.Instance?.TrackCoins(curLvl, _starterBrickCoins, 0, "add_lives_starter_brick");
+            Analytics.PlaytestTelemetryManager.Instance?.TrackBoosterIn(curLvl, "add_lives_starter_brick", addB * 3);
 
             RefreshHomeDisplay();
             RefreshAddLivesPanelContent();
@@ -3084,6 +3091,8 @@ namespace BlockMergePuzzle.UI
             PlayerPrefs.SetInt(PrefCoinsKey, coins);
             PlayerPrefs.SetInt(PrefFbClaimedKey, 1);
             PlayerPrefs.Save();
+            Analytics.PlaytestTelemetryManager.Instance?.TrackCoins(
+                PlayerPrefs.GetInt(PrefCurrentLevelKey, 1), 20, 0, "facebook_reward");
             RefreshHomeDisplay();
             ShowToast("Đã nhận +20 Xu thưởng kết nối!");
         }
@@ -3507,6 +3516,9 @@ namespace BlockMergePuzzle.UI
             PlayerPrefs.SetInt(PrefBoosterMagnetKey, magnet);
             PlayerPrefs.SetInt(PrefBoosterWandKey, wand);
             PlayerPrefs.Save();
+            int curLvl = PlayerPrefs.GetInt(PrefCurrentLevelKey, 1);
+            Analytics.PlaytestTelemetryManager.Instance?.TrackCoins(curLvl, 1000, 0, "shop_drop_pass");
+            Analytics.PlaytestTelemetryManager.Instance?.TrackBoosterIn(curLvl, "shop_drop_pass", 6);
 
             RefreshHomeDisplay();
             ShowToast("Đã kích hoạt Drop Pass! +1000 Xu & Đầy Tim!");
@@ -3540,6 +3552,9 @@ namespace BlockMergePuzzle.UI
             PlayerPrefs.SetInt(PrefBoosterMagnetKey, magnet);
             PlayerPrefs.SetInt(PrefBoosterWandKey, wand);
             PlayerPrefs.Save();
+            int curLvl = PlayerPrefs.GetInt(PrefCurrentLevelKey, 1);
+            Analytics.PlaytestTelemetryManager.Instance?.TrackCoins(curLvl, 600, 0, "shop_cooler_remove_ads");
+            Analytics.PlaytestTelemetryManager.Instance?.TrackBoosterIn(curLvl, "shop_cooler_remove_ads", 7);
 
             RefreshHomeDisplay();
             ShowToast("Đã nhận Cooler Remove Ads! +600 Xu & Booster!");
@@ -3560,6 +3575,9 @@ namespace BlockMergePuzzle.UI
             PlayerPrefs.SetInt(PrefBoosterMagnetKey, magnet);
             PlayerPrefs.SetInt(PrefBoosterWandKey, wand);
             PlayerPrefs.Save();
+            int curLvl = PlayerPrefs.GetInt(PrefCurrentLevelKey, 1);
+            Analytics.PlaytestTelemetryManager.Instance?.TrackCoins(curLvl, 450, 0, "shop_starter_brick");
+            Analytics.PlaytestTelemetryManager.Instance?.TrackBoosterIn(curLvl, "shop_starter_brick", 3);
 
             RefreshHomeDisplay();
             ShowToast("Đã nhận Starter Brick! +450 Xu & +1 mỗi Booster!");
@@ -3573,6 +3591,8 @@ namespace BlockMergePuzzle.UI
             int coins = (PlayerPrefs.HasKey(PrefCoinsKey) ? PlayerPrefs.GetInt(PrefCoinsKey, DefaultCoins) : DefaultCoins) + coinGrant;
             PlayerPrefs.SetInt(PrefCoinsKey, coins);
             PlayerPrefs.Save();
+            Analytics.PlaytestTelemetryManager.Instance?.TrackCoins(
+                PlayerPrefs.GetInt(PrefCurrentLevelKey, 1), coinGrant, 0, "shop_offer_" + title);
             RefreshHomeDisplay();
             ShowToast($"{title}: +{coinGrant} Xu!");
         }

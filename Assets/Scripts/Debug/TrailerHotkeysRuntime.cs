@@ -112,6 +112,10 @@ namespace BlockMergePuzzle.Debugging
             {
                 LoadSceneForTrailer("Level14");
             }
+            else if (Input.GetKeyDown(KeyCode.F12))
+            {
+                LoadSceneForTrailer("Level9");
+            }
 
             bool shiftHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
             if (!shiftHeld) return;

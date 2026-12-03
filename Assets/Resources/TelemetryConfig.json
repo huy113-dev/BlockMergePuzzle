@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "webhookUrl": "https://script.google.com/macros/s/AKfycbzkShVL0Nr-2k6n4s1ltB8I4H3pvAaDC4yXeh-VtRajdGDedvAw5mA__kGAyTW3vfwU/exec",
+  "logInEditor": true,
+  "treatCoinsAsHardCurrency": false,
+  "flushBatchSize": 10,
+  "flushIntervalSeconds": 15
+}
